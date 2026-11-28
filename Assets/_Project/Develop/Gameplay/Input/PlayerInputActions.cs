@@ -192,7 +192,7 @@ namespace _Project.Develop.Gameplay.Input
                 {
                     ""name"": """",
                     ""id"": ""ac5d2d7a-5dac-41fb-869a-c12a7684fc92"",
-                    ""path"": ""<Mouse>/rightButton"",
+                    ""path"": ""<Mouse>/leftButton"",
                     ""interactions"": """",
                     ""processors"": """",
                     ""groups"": """",

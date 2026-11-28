@@ -18,7 +18,10 @@ namespace _Project.Develop.Gameplay.Input
         public PlayerInputActions Actions { get; } = new();
         private readonly IPublisher<ZoomModeChanged> _zoomModePublisher;
         public Vector2 PointerPosition => Actions.Player.MousePosition.ReadValue<Vector2>();
-        public bool IsPointerOverUI => EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
+        public bool IsPointerOverUI => Mouse.current != null
+            && EventSystem.current != null
+            && EventSystem.current.currentInputModule is UnityEngine.InputSystem.UI.InputSystemUIInputModule module
+            && module.GetLastRaycastResult(Mouse.current.deviceId).module is UnityEngine.UI.GraphicRaycaster;
         public bool IsZoomMode => Actions.Camera.Zoom.enabled;
 
         public InputController(IPublisher<ZoomModeChanged> zoomModePublisher)

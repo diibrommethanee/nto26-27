@@ -6,8 +6,8 @@ namespace _Project.Develop.UI
     // Runtime-only preview: no scene or prefab wiring required.
     public class CameraFeedbackView : MonoBehaviour
     {
-        private static readonly Color Gold = new(1f, 0.8f, 0.48f);
-        private static readonly Color Ivory = new(1f, 0.94f, 0.78f);
+        private static readonly Color Ink = new Color32(119, 108, 128, 255);
+        private static readonly Color Chalk = new Color32(251, 247, 243, 255);
         private CameraController _camera;
         private CanvasGroup _group;
         private RectTransform _frame;
@@ -17,6 +17,7 @@ namespace _Project.Develop.UI
         private readonly UnityEngine.UI.Image[] _trails = new UnityEngine.UI.Image[12];
         private Texture2D _softTexture;
         private Sprite _softSprite;
+        private Sprite _brush;
         private float _visibility;
         private float _pulse;
         private float _pulseVelocity;
@@ -46,7 +47,12 @@ namespace _Project.Develop.UI
             _group.interactable = false;
             _group.alpha = 0f;
 
-            // One shared soft mask for glows and trails; no imported assets or materials.
+            // The alpha silhouette comes from a painted sound wave on the hearing icon.
+            var brushTexture = Resources.Load<Texture2D>("CameraFeedback/Brush");
+            _brush = Sprite.Create(brushTexture, new Rect(0, 0, brushTexture.width, brushTexture.height),
+                Vector2.one * 0.5f);
+
+            // Keep the screen-edge shade diffuse.
             const int size = 64;
             _softTexture = new Texture2D(size, size, TextureFormat.RGBA32, false);
             _softTexture.wrapMode = TextureWrapMode.Clamp;
@@ -68,7 +74,7 @@ namespace _Project.Develop.UI
                 var horizontal = edge < 2;
                 var anchor = horizontal ? new Vector2(0.5f, edge) : new Vector2(edge - 2, 0.5f);
                 var shade = MakeImage("EdgeShade", transform, anchor, Vector2.zero,
-                    horizontal ? new Vector2(2600, 220) : new Vector2(220, 1600), true);
+                    horizontal ? new Vector2(2600, 220) : new Vector2(220, 1600), _softSprite);
                 _shade[edge] = shade;
             }
 
@@ -80,37 +86,39 @@ namespace _Project.Develop.UI
             {
                 var anchor = new Vector2(corner % 2, corner / 2);
                 var inward = new Vector2(anchor.x == 0 ? 1 : -1, anchor.y == 0 ? 1 : -1);
-                for (var glow = 0; glow < 2; glow++)
+                for (var layer = 0; layer < 2; layer++)
                 for (var axis = 0; axis < 2; axis++)
                 {
-                    var index = corner * 4 + glow * 2 + axis;
-                    var thickness = glow == 0 ? 16f : 1.5f;
+                    var index = corner * 4 + layer * 2 + axis;
+                    var thickness = layer == 0 ? 8f : 4.5f;
                     var length = axis == 0 ? 100f : 66f;
-                    var dimensions = axis == 0 ? new Vector2(length, thickness) : new Vector2(thickness, length);
+                    var dimensions = new Vector2(length, thickness);
                     var position = Vector2.Scale(inward, axis == 0
                         ? new Vector2(length * 0.5f, 0) : new Vector2(0, length * 0.5f));
-                    _lines[index] = MakeImage("Corner", _frame, anchor, position, dimensions, glow == 0);
+                    var line = MakeImage("Corner", _frame, anchor, position, dimensions, _brush);
+                    line.rectTransform.localRotation = Quaternion.Euler(0f, 0f, axis == 0 ? 0f : 90f);
+                    _lines[index] = line;
                 }
                 _details[corner * 3] = MakeImage("CornerGem", _frame, anchor,
-                    -inward * 7f, Vector2.one * 4f, false);
+                    -inward * 7f, Vector2.one * 4f);
                 _details[corner * 3].rectTransform.localRotation = Quaternion.Euler(0, 0, 45);
                 _details[corner * 3 + 1] = MakeImage("FineMark", _frame, anchor,
-                    Vector2.Scale(inward, new Vector2(114, 0)), new Vector2(8, 1), false);
+                    Vector2.Scale(inward, new Vector2(114, 0)), new Vector2(8, 2), _brush);
                 _details[corner * 3 + 2] = MakeImage("FineMark", _frame, anchor,
-                    Vector2.Scale(inward, new Vector2(0, 80)), new Vector2(1, 8), false);
+                    Vector2.Scale(inward, new Vector2(0, 80)), new Vector2(2, 8));
             }
             for (var i = 0; i < _trails.Length; i++)
                 _trails[i] = MakeImage("ScrollWisp", transform, new Vector2(i < 6 ? 0 : 1, 0.5f),
-                    Vector2.zero, new Vector2(180, 4), true);
+                    Vector2.zero, new Vector2(180, 4), _brush);
         }
 
         private UnityEngine.UI.Image MakeImage(string label, Transform parent, Vector2 anchor,
-            Vector2 position, Vector2 size, bool soft)
+            Vector2 position, Vector2 size, Sprite sprite = null)
         {
             var image = new GameObject(label, typeof(RectTransform), typeof(UnityEngine.UI.Image))
                 .GetComponent<UnityEngine.UI.Image>();
             image.raycastTarget = false;
-            if (soft) image.sprite = _softSprite;
+            image.sprite = sprite;
             var rect = image.rectTransform;
             rect.SetParent(parent, false);
             rect.anchorMin = rect.anchorMax = anchor;
@@ -138,14 +146,14 @@ namespace _Project.Develop.UI
             var inset = Mathf.Lerp(20f, 44f, ease) - _pulse * 3f;
             _frame.offsetMin = Vector2.one * inset;
             _frame.offsetMax = -Vector2.one * inset;
-            var breath = 0.78f + Mathf.Sin(Time.unscaledTime * 1.6f) * 0.07f;
+            var breath = 0.84f + Mathf.Sin(Time.unscaledTime * 1.6f) * 0.04f;
             for (var i = 0; i < _lines.Length; i++)
-                Tint(_lines[i], i % 4 < 2 ? Gold : Ivory,
-                    _visibility * (i % 4 < 2 ? 0.26f + _pulse * 0.12f : breath));
+                Tint(_lines[i], i % 4 < 2 ? Ink : Chalk,
+                    _visibility * (i % 4 < 2 ? 0.34f + _pulse * 0.05f : breath));
             for (var i = 0; i < _details.Length; i++)
-                Tint(_details[i], Gold, _visibility * (i % 3 == 0 ? 0.75f : 0.4f));
+                Tint(_details[i], Chalk, _visibility * (i % 3 == 0 ? 0.75f : 0.4f));
             for (var i = 0; i < _shade.Length; i++)
-                Tint(_shade[i], new Color(0.06f, 0.04f, 0.025f), _visibility * 0.32f);
+                Tint(_shade[i], Ink, _visibility * 0.16f);
 
             var direction = active ? _camera.ScrollDirection : 1f;
             _flow += Time.unscaledDeltaTime * (0.4f + _pulse * 2.2f);
@@ -158,10 +166,10 @@ namespace _Project.Develop.UI
                 var rect = _trails[i].rectTransform;
                 rect.anchoredPosition = new Vector2(side * (38f + lane % 3 * 24f) + travel,
                     (lane - 2.5f) * 108f);
-                rect.sizeDelta = new Vector2(95f + lane % 3 * 48f, lane % 2 == 0 ? 3f : 6f);
+                rect.sizeDelta = new Vector2(95f + lane % 3 * 48f, lane % 2 == 0 ? 4f : 7f);
                 var envelope = Mathf.Sin(phase * Mathf.PI);
-                Tint(_trails[i], Color.Lerp(Ivory, Gold, ease),
-                    _pulse * envelope * (zoom ? 0.42f : 0.62f));
+                Tint(_trails[i], Color.Lerp(Chalk, new Color32(238, 230, 239, 255), ease),
+                    _pulse * envelope * (zoom ? 0.36f : 0.50f));
             }
         }
 
@@ -173,6 +181,7 @@ namespace _Project.Develop.UI
 
         private void OnDestroy()
         {
+            Destroy(_brush);
             if (_softSprite != null) Destroy(_softSprite);
             if (_softTexture != null) Destroy(_softTexture);
         }
