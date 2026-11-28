@@ -39,6 +39,15 @@ namespace _Project.Develop.Gameplay.Quests
             TrackedQuestChanged?.Invoke(progress);
         }
 
+        public void TrackNextActiveQuest()
+        {
+            if (_activeQuests.Count == 0) return;
+
+            int nextIndex = (_activeQuests.IndexOf(TrackedQuest) + 1) % _activeQuests.Count;
+            var next = _activeQuests[nextIndex];
+            if (next != TrackedQuest) Track(next);
+        }
+
         private string _restoredTrackedKey;
 
         [Save] private string TrackedQuestKey
