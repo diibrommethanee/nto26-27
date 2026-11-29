@@ -3,6 +3,7 @@ using _Project.Develop.Gameplay.Player.Abilities;
 using _Project.Develop.Gameplay.Tea;
 using MessagePipe;
 using UnityEngine;
+using _Project.Develop.Data.Surfaces;
 using VContainer;
 
 namespace _Project.Develop.Gameplay.Abilities.Scent
@@ -14,6 +15,12 @@ namespace _Project.Develop.Gameplay.Abilities.Scent
         [SerializeField] private Transform start;
         [SerializeField] private Transform end;
         [SerializeField, Min(0.1f)] private float detectionRadius = 7f;
+
+        [SerializeField] private SurfaceStyle indicatorStyle;
+
+        public SurfaceStyle IndicatorStyle => indicatorStyle;
+        public Transform StartPoint => start;
+        public Transform EndPoint => end;
 
         private const int Segments = 16;
 

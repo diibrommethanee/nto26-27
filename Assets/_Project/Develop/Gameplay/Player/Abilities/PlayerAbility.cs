@@ -118,6 +118,7 @@ namespace _Project.Develop.Gameplay.Player.Abilities
 
             var previous = _active;
             _active = ability;
+            _input.SetAbilityActive(ability != null);
             previous?.SetActive(false);
             ability?.SetActive(true);
             PublishSelectedSkill();

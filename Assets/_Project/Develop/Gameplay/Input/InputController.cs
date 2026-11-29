@@ -32,7 +32,7 @@ namespace _Project.Develop.Gameplay.Input
         private const float ZoomHoldSeconds = 0.2f;
         private float? _modePressedAt;
         private bool _notebookOpen;
-        private bool _hearingActive;
+        private bool _abilityActive;
 
 
         public void Start()
@@ -54,10 +54,15 @@ namespace _Project.Develop.Gameplay.Input
             RefreshPlayerActions();
         }
 
-        public void SetHearingActive(bool active)
+        public bool IsAbilityPanHeld => _abilityActive && Actions.Camera.Mode.IsPressed();
+
+        public bool CanPanCamera => Actions.Player.CameraPan.enabled &&
+            (_abilityActive ? IsAbilityPanHeld : !Actions.Camera.Mode.IsPressed());
+
+        public void SetAbilityActive(bool active)
         {
-            _hearingActive = active;
-            RefreshPlayerActions();
+            _abilityActive = active;
+            if (active) _modePressedAt = null;
         }
 
         private void RefreshCameraActions()
@@ -76,8 +81,7 @@ namespace _Project.Develop.Gameplay.Input
 
         private void OnZoomPressed(InputAction.CallbackContext _)
         {
-            _modePressedAt = Time.unscaledTime;
-            Actions.Player.CameraPan.Disable();
+            if (!_abilityActive) _modePressedAt = Time.unscaledTime;
         }
 
         public void SetNotebookOpen(bool isOpen)
@@ -91,7 +95,7 @@ namespace _Project.Develop.Gameplay.Input
 
         public void Tick()
         {
-            if (CutsceneActive) return;
+            if (CutsceneActive || _abilityActive) return;
             if (!Actions.Camera.Mode.IsPressed())
             {
                 if (_modePressedAt.HasValue)
@@ -136,8 +140,6 @@ namespace _Project.Develop.Gameplay.Input
             }
 
             Actions.Player.Enable();
-            if (_hearingActive || _modePressedAt.HasValue)
-                Actions.Player.CameraPan.Disable();
         }
 
         public void Dispose()

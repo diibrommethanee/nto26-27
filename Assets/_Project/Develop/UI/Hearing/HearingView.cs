@@ -15,7 +15,6 @@ namespace _Project.Develop.UI.Hearing
 {
     public class HearingView : MonoBehaviour
     {
-        private const float NoSignalRadius = 2f;
         private const float EnterSeconds = 0.30f;
         private const float ExitSeconds = 0.24f;
         private const float TranscriptReadSeconds = 1.2f;
@@ -67,20 +66,27 @@ namespace _Project.Develop.UI.Hearing
 
         private void OnHearingChanged(HearingChanged message)
         {
-            _visibilityTween.Stop();
-            _source = null;
-            _tuning = null;
-            _stage = ListeningStage.Tuning;
             if (!message.IsActive)
             {
+                _visibilityTween.Stop();
+                _source = null;
+                _tuning = null;
                 FadeOut();
                 return;
             }
 
-            _writer.enabled = false;
-            Vector3 playerPosition = player.transform.position;
+            var playerPosition = player.transform.position;
+            ShowSignal(FindNearestSource(playerPosition), playerPosition);
+        }
 
-            _source = FindNearestSource(playerPosition);
+        private void ShowSignal(HearingSource source, Vector3 playerPosition)
+        {
+            _visibilityTween.Stop();
+            if (_writer.isActiveAndEnabled) _writer.StopWriter();
+            _writer.enabled = false;
+            _source = source;
+            _tuning = null;
+            _stage = ListeningStage.Tuning;
 
             bool repeatNoSignal = false;
             transform.position = _source != null
@@ -126,8 +132,7 @@ namespace _Project.Develop.UI.Hearing
             foreach (var source in sources)
             {
                 float distance = Vector2.Distance(playerPosition, source.transform.position);
-                if (!source.isActiveAndEnabled || distance > _buffService.AbilityRadius(source.radius) || distance >= nearest
-                    || _evidence.HasClue(source.clue)) continue;
+                if (distance >= nearest || !source.CanHear(distance, _buffService, _evidence)) continue;
                 nearestSource = source;
                 nearest = distance;
             }
@@ -185,23 +190,19 @@ namespace _Project.Develop.UI.Hearing
 
             bool zooming = _input.IsZoomMode;
             _canvas.enabled = !zooming;
-            if (_source == null)
+            if (zooming) return;
+
+            var playerPosition = player.transform.position;
+            if (_stage == ListeningStage.Tuning)
             {
-                Vector2 displacement = player.transform.position - _lastNoSignalOrigin.Value;
-                if (displacement.sqrMagnitude > NoSignalRadius * NoSignalRadius)
-                    player.StopHearing();
-                return;
-            }
-            Vector2 directionToPlayer = player.transform.position - _source.transform.position;
-            float effectiveRadius = _buffService.AbilityRadius(_source.radius);
-            if (directionToPlayer.sqrMagnitude > effectiveRadius * effectiveRadius)
-            {
-                player.StopHearing();
-                return;
+                var nearest = FindNearestSource(playerPosition);
+                if (_source != nearest) ShowSignal(nearest, playerPosition);
             }
 
+            if (_source == null) return;
+
+            Vector2 directionToPlayer = playerPosition - _source.transform.position;
             wave.FacePlayer(directionToPlayer);
-            if (zooming) return;
             if (_stage == ListeningStage.ReadingTranscript)
                 UpdateTranscriptFade();
             else if (_stage == ListeningStage.Tuning)
@@ -211,7 +212,7 @@ namespace _Project.Develop.UI.Hearing
         private void UpdateTuning()
         {
             float scroll = _input.Actions.UI.ScrollWheel.ReadValue<Vector2>().y;
-            if (scroll != 0f)
+            if (!_input.IsAbilityPanHeld && scroll != 0f)
             {
                 _tuning.Adjust(scroll);
                 RefreshTuningHint();
@@ -255,7 +256,7 @@ namespace _Project.Develop.UI.Hearing
             float fade = (_readingElapsed - TranscriptReadSeconds) / FadeSeconds;
             _visibility.alpha = 1f - Mathf.SmoothStep(0f, 1f, fade);
             if (fade >= 1f)
-                player.StopHearing();
+                ShowSignal(FindNearestSource(player.transform.position), player.transform.position);
         }
 
         private void HidePanel()
