@@ -22,6 +22,8 @@ using UnityEngine;
 using VContainer;
 using VContainer.Unity;
 
+using _Project.Develop.Data.Questing.Rewards;
+
 namespace _Project.Develop.Infrastructure.DI
 {
     public class GameScope : LifetimeScope
@@ -33,6 +35,7 @@ namespace _Project.Develop.Infrastructure.DI
         [SerializeField] private EvidenceDatabase evidenceDatabase;
         [SerializeField] private PlayerStats playerStats;
         
+        [SerializeField] private CarriageRegion[] carriages;
         protected override void Configure(IContainerBuilder builder)
         {
             var sceneRoots = gameObject.scene.GetRootGameObjects();
@@ -93,6 +96,15 @@ namespace _Project.Develop.Infrastructure.DI
 
         private void RegisterInvestigation(IContainerBuilder builder, MessagePipeOptions options)
         {
+            builder.RegisterMessageBroker<UnlockTarget>(options);
+            builder.Register(c =>
+            {
+                var progress = new Progression(c.Resolve<IPublisher<UnlockTarget>>().Publish, carriages);
+#if UNITY_EDITOR
+                progress.SkipTutorial = UnityEditor.EditorPrefs.GetBool("nto26-27.SkipTutorial", false);
+#endif
+                return progress;
+            }, Lifetime.Scoped).AsSelf().As<ISavable>();
             builder.Register<QuestRewards>(Lifetime.Scoped);
             builder.RegisterMessageBroker<QuestCompletedEvent>(options);
             builder.RegisterMessageBroker<QuestStepCompletedEvent>(options);

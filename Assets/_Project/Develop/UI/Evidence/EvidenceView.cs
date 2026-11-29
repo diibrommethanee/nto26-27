@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using TMPro;
 using _Project.Develop.Data.Evidence;
@@ -11,6 +11,8 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using VContainer;
+
+using _Project.Develop.Data.Questing.Rewards;
 
 namespace _Project.Develop.UI.Evidence
 {
@@ -56,6 +58,8 @@ namespace _Project.Develop.UI.Evidence
         private CanvasGroup _canvasGroup;
         private CanvasGroup _notebookButtonGroup;
         private InputController _input;
+        private IDisposable _unlock;
+        private bool _hudHidden;
         private ISubscriber<ZoomModeChanged> _zoomMode;
         private IBufferedSubscriber<SavingVisibilityChanged> _saving;
         private IDisposable _zoomSubscription;
@@ -69,12 +73,17 @@ namespace _Project.Develop.UI.Evidence
         private float _openY;
 
         [Inject]
-        private void Construct(EvidenceService evidence, InputController input, ISubscriber<ZoomModeChanged> zoomMode,
+        private void Construct(EvidenceService evidence, InputController input, ISubscriber<UnlockTarget> unlocks, ISubscriber<ZoomModeChanged> zoomMode,
             IBufferedSubscriber<SavingVisibilityChanged> saving)
         {
             _evidence = evidence;
             _input = input;
             _zoomMode = zoomMode;
+            _unlock = unlocks.Subscribe(target =>
+            {
+                if (target == UnlockTarget.Notebook && _notebookButtonGroup)
+                    SetHudHidden(_hudHidden, false);
+            });
             _saving = saving;
         }
 
@@ -122,6 +131,7 @@ namespace _Project.Develop.UI.Evidence
 
         private void RefreshRestored()
         {
+            if (_notebookButtonGroup) SetNotebookButtonVisible(!_hudHidden);
             foreach (var hypothesis in _evidence.UnlockedHypotheses) OnHypothesisUnlocked(hypothesis);
             foreach (var clue in _evidence.Collected)
                 AddClueCard(clue, null);
@@ -146,7 +156,8 @@ namespace _Project.Develop.UI.Evidence
         {
             _notebookFade.Stop();
             _notebookButtonGroup.SetInteractive(false);
-            var visible = !hidden;
+            _hudHidden = hidden;
+            var visible = !hidden && _input.Progress.IsOpen(UnlockTarget.Notebook);
             _notebookFade = Tween.Alpha(_notebookButtonGroup, visible ? 1f : 0f, saveTransition ? .075f : visible ? .28f : .18f,
                 Ease.OutCubic, useUnscaledTime: true);
             if (visible)
@@ -155,12 +166,14 @@ namespace _Project.Develop.UI.Evidence
 
         private void SetNotebookButtonVisible(bool visible)
         {
+            visible &= _input.Progress.IsOpen(UnlockTarget.Notebook);
             _notebookButtonGroup.alpha = visible ? 1f : 0f;
             _notebookButtonGroup.SetInteractive(visible);
         }
 
         private void OnDestroy()
         {
+            _unlock?.Dispose();
             _zoomSubscription?.Dispose();
             _notebookFade.Stop();
             _transition.Stop();
@@ -208,9 +221,9 @@ namespace _Project.Develop.UI.Evidence
         private async UniTask PresentClueAsync(Clue clue, Vector3? sourceWorldPosition, Vector2? boardPosition,
             TMP_Text dialogueLabel)
         {
-            if (dialogueLabel && notebookButton)
+            if (_input.Progress.IsOpen(UnlockTarget.Notebook) && dialogueLabel && notebookButton)
                 await _flight.FlyDialogueClueAsync(dialogueLabel);
-            else if (sourceWorldPosition is Vector3 worldPosition && notebookButton != null)
+            else if (_input.Progress.IsOpen(UnlockTarget.Notebook) && sourceWorldPosition is Vector3 worldPosition && notebookButton != null)
             {
                 var sourceSprite = _evidence.GetClueSprite(clue);
                 if (sourceSprite == null) sourceSprite = clue.icon;
@@ -289,6 +302,7 @@ namespace _Project.Develop.UI.Evidence
 
         private void SetOpen(bool open)
         {
+            if (open && !_input.Progress.IsOpen(UnlockTarget.Notebook)) return;
             if (_isOpen == open)
                 return;
 

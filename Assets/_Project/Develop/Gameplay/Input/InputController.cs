@@ -5,6 +5,10 @@ using UnityEngine.InputSystem;
 using UnityEngine.EventSystems;
 using VContainer.Unity;
 
+using _Project.Develop.Gameplay.Quests;
+
+using _Project.Develop.Data.Questing.Rewards;
+
 namespace _Project.Develop.Gameplay.Input
 {
     public enum SkillType
@@ -24,8 +28,11 @@ namespace _Project.Develop.Gameplay.Input
             && module.GetLastRaycastResult(Mouse.current.deviceId).module is UnityEngine.UI.GraphicRaycaster;
         public bool IsZoomMode => Actions.Camera.Zoom.enabled;
 
-        public InputController(IPublisher<ZoomModeChanged> zoomModePublisher)
+        public Progression Progress { get; }
+
+        public InputController(IPublisher<ZoomModeChanged> zoomModePublisher, Progression progress)
         {
+            Progress = progress;
             _zoomModePublisher = zoomModePublisher;
         }
 
@@ -37,6 +44,7 @@ namespace _Project.Develop.Gameplay.Input
 
         public void Start()
         {
+            Progress.UpdateCarriages(1f);
             Actions.Enable();
             Actions.Camera.Zoom.Disable();
 
@@ -81,7 +89,7 @@ namespace _Project.Develop.Gameplay.Input
 
         private void OnZoomPressed(InputAction.CallbackContext _)
         {
-            if (!_abilityActive) _modePressedAt = Time.unscaledTime;
+            if (!_abilityActive && Progress.IsOpen(UnlockTarget.Overview)) _modePressedAt = Time.unscaledTime;
         }
 
         public void SetNotebookOpen(bool isOpen)
@@ -95,6 +103,7 @@ namespace _Project.Develop.Gameplay.Input
 
         public void Tick()
         {
+            Progress.UpdateCarriages(1f - Mathf.Exp(-9f * Time.deltaTime));
             if (CutsceneActive || _abilityActive) return;
             if (!Actions.Camera.Mode.IsPressed())
             {

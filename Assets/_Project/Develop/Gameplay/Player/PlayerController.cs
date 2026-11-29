@@ -139,6 +139,7 @@ namespace _Project.Develop.Gameplay.Player
 
         private bool TrySetMoveTarget(Vector3 destination, bool showMarker = true)
         {
+            if (!_input.Progress.Accessible(transform.position.x, destination.x)) return false;
             if (!NavMesh.SamplePosition(destination, out var hit, 0.6f, _agent.areaMask) ||
                 !_agent.CalculatePath(hit.position, _path) ||
                 _path.status != NavMeshPathStatus.PathComplete || !_agent.SetPath(_path))
@@ -155,6 +156,14 @@ namespace _Project.Develop.Gameplay.Player
 
 
         private System.Action _onCutsceneArrival;
+
+        public void PlaceBesideNpc(NpcInteract npc, Vector3 from)
+        {
+            var point = npc.DialogueZone.GetApproachPoint(from, _stats.stoppingDistance);
+            if (!NavMesh.SamplePosition(point, out var hit, 0.6f, _agent.areaMask))
+                throw new System.InvalidOperationException($"No walkable approach to {npc.name}.");
+            PlaceAtEntrance(hit.position);
+        }
 
         public void PlaceAtEntrance(Vector3 entrance)
         {

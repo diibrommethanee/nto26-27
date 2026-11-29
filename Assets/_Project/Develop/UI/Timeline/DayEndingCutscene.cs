@@ -15,6 +15,8 @@ using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 using VContainer;
 
+using _Project.Develop.Data.Questing.Rewards;
+
 namespace _Project.Develop.UI.Timeline
 {
     [RequireComponent(typeof(PlayableDirector))]
@@ -146,7 +148,7 @@ namespace _Project.Develop.UI.Timeline
 
         public bool CanServeTea(NpcData npc)
         {
-            return npcTeaMiniGame != null && _stage == EndingStage.Idle && !_teaForNpc && _npcTea.CanServe(npc);
+            return _input.Progress.IsOpen(UnlockTarget.Tea) && npcTeaMiniGame != null && _stage == EndingStage.Idle && !_teaForNpc && _npcTea.CanServe(npc);
         }
 
         public void BeginNpcTea(NpcData npc)
@@ -173,7 +175,7 @@ namespace _Project.Develop.UI.Timeline
             if (_stage != EndingStage.PlayingTimeline)
                 return;
 
-            if (teaMiniGame != null)
+            if (_input.Progress.IsOpen(UnlockTarget.Tea) && teaMiniGame != null)
             {
                 _stage = EndingStage.WaitingForTea;
                 ShowDayAction("Продолжить");

@@ -29,6 +29,8 @@ namespace _Project.Develop.Infrastructure.EntryPoints
             _dialogue = dialogue;
         }
 
+        public void Skip() => player.PlaceBesideNpc(fih, entrance.position);
+
         public void Play() => PlayAsync(destroyCancellationToken).Forget();
 
         private async UniTask PlayAsync(CancellationToken cancellationToken)

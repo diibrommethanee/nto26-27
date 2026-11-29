@@ -5,6 +5,19 @@ using UnityEngine;
 
 internal static class ClearSavesMenu
 {
+    private const string SkipPath = "Tools/Skip Tutorial";
+    private const string SkipKey = "nto26-27.SkipTutorial";
+
+    [MenuItem(SkipPath)]
+    private static void ToggleSkip() => EditorPrefs.SetBool(SkipKey, !EditorPrefs.GetBool(SkipKey));
+
+    [MenuItem(SkipPath, true)]
+    private static bool ValidateSkip()
+    {
+        Menu.SetChecked(SkipPath, EditorPrefs.GetBool(SkipKey));
+        return !EditorApplication.isPlayingOrWillChangePlaymode;
+    }
+
     private const string MenuPath = "Tools/Clear Saves";
 
     [MenuItem(MenuPath)]

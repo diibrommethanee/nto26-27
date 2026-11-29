@@ -135,6 +135,7 @@ namespace _Project.Develop.Gameplay.Player
             var padding = Vector2.one * _settings.edgeTolerance;
             foreach (var hit in Physics2D.OverlapAreaAll(_min - padding, _max + padding))
             {
+                if (hit && !_input.Progress.Accessible(_ability.transform.position.x, hit.bounds.center.x)) continue;
                 var clue = hit != null ? hit.GetComponentInParent<WorldClue>() : null;
                 if (clue == null || clue.IsPickup || !clue.CanCollect(_ability.ActiveSkill))
                     continue;

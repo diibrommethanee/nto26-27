@@ -127,7 +127,7 @@ namespace _Project.Develop.Gameplay.Player
             var ray = _camera.ScreenPointToRay(mousePosition);
             foreach (var hit in Physics2D.GetRayIntersectionAll(ray, Mathf.Infinity))
             {
-                if (hit.collider == null)
+                if (hit.collider == null || !_input.Progress.Accessible(transform.position.x, hit.point.x))
                     continue;
 
                 var pickup = hit.collider.GetComponentInParent<WorldClue>();

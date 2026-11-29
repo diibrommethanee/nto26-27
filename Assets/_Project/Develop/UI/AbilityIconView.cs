@@ -7,6 +7,8 @@ using UnityEngine;
 using UnityEngine.UI;
 using VContainer;
 
+using _Project.Develop.Data.Questing.Rewards;
+
 namespace _Project.Develop.UI
 {
     public class AbilityIconView : MonoBehaviour
@@ -16,6 +18,11 @@ namespace _Project.Develop.UI
         [SerializeField] private Transform smellIcon;
         [SerializeField] private Image smellShadow;
 
+        private InputController _input;
+        private IDisposable _unlock;
+        private Tween _reveal;
+        private void Start() => SetVisibility(_visibility);
+        private void RefreshAccess() => SetVisibility(_visibility);
         private Icon _hearing;
         private Icon _smell;
         private IDisposable _skillSubscription;
@@ -29,8 +36,20 @@ namespace _Project.Develop.UI
 
         [Inject]
         private void Construct(IBufferedSubscriber<SelectedSkillChanged> skills,
-            ISubscriber<ZoomModeChanged> zoom, InputController input, IBufferedSubscriber<SavingVisibilityChanged> saving)
+            ISubscriber<ZoomModeChanged> zoom, InputController input, ISubscriber<UnlockTarget> unlocks, IBufferedSubscriber<SavingVisibilityChanged> saving)
         {
+            _input = input;
+            input.Progress.Restored += RefreshAccess;
+            _unlock = unlocks.Subscribe(target =>
+            {
+                if (target != UnlockTarget.Hearing && target != UnlockTarget.Smell) return;
+                _reveal.Stop();
+                _reveal = Tween.Custom(this, 0f, 1f, .26f, (view, amount) =>
+                {
+                    view.SetVisibility(view._visibility);
+                    (target == UnlockTarget.Hearing ? view._hearing : view._smell).SetVisibility(view._visibility * amount);
+                });
+            });
             _hearing = new Icon(hearingIcon, hearingShadow);
             _smell = new Icon(smellIcon, smellShadow);
             SetVisibility(input.IsZoomMode ? 0f : 1f);
@@ -49,8 +68,8 @@ namespace _Project.Develop.UI
         private void SetVisibility(float alpha)
         {
             _visibility = alpha;
-            _hearing.SetVisibility(alpha);
-            _smell.SetVisibility(alpha);
+            _hearing.SetVisibility(_input.Progress.IsOpen(UnlockTarget.Hearing) ? alpha : 0f);
+            _smell.SetVisibility(_input.Progress.IsOpen(UnlockTarget.Smell) ? alpha : 0f);
         }
 
         private const float SelectedWeight = .75f;
@@ -89,6 +108,9 @@ namespace _Project.Develop.UI
         private void OnDestroy()
         {
             _transition.Stop();
+            if (_input != null) _input.Progress.Restored -= RefreshAccess;
+            _unlock?.Dispose();
+            _reveal.Stop();
             _skillSubscription?.Dispose();
             _hudFade.Stop();
             _hearing?.StopPress();

@@ -18851,6 +18851,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 64239c99590e45b18343cdfbab6c224b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::_Project.Develop.DI.GameScope
+  carriages:
+  - target: 6
+    exterior: {fileID: 17054786}
+  - target: 7
+    exterior: {fileID: 1891417276}
+  - target: 7
+    exterior: {fileID: 824123358}
   parentReference:
     TypeName: _Project.Develop.Infrastructure.DI.RootScope
   autoRun: 1

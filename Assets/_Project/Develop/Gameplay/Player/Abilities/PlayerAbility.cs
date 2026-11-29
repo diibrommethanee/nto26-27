@@ -10,6 +10,8 @@ using UnityEngine.InputSystem;
 using VContainer;
 using UnityCamera = UnityEngine.Camera;
 
+using _Project.Develop.Data.Questing.Rewards;
+
 namespace _Project.Develop.Gameplay.Player.Abilities
 {
     public class PlayerAbility : MonoBehaviour
@@ -73,8 +75,11 @@ namespace _Project.Develop.Gameplay.Player.Abilities
             SetActiveSkill(null);
         }
 
+        private bool Available(int index) => _input.Progress.IsOpen(_abilities[index].Skill == SkillType.Hearing ? UnlockTarget.Hearing : UnlockTarget.Smell);
+
         private void OnSwitchSkill(InputAction.CallbackContext _)
         {
+            if (!Available((_selectedIndex + 1) % _abilities.Length)) return;
             SetActiveSkill(null);
             _selectedIndex = (_selectedIndex + 1) % _abilities.Length;
             PublishSelectedSkill();
@@ -103,7 +108,8 @@ namespace _Project.Develop.Gameplay.Player.Abilities
                 return;
             }
 
-            if (_dayService.TrySpendAbilityTime())
+            if (!Available(_selectedIndex)) OnSwitchSkill(default);
+            if (Available(_selectedIndex) && _dayService.TrySpendAbilityTime())
                 SetActiveSkill(_abilities[_selectedIndex]);
         }
 
