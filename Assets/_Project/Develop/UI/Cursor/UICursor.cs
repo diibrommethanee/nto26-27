@@ -11,7 +11,6 @@ namespace _Project.Develop.UI.Cursors
         public enum CursorState { Idle, Click }
         public enum CursorMode { Default, Dialog, Loupe }
 
-        [SerializeField] private float followSpeed = 25f;
         [SerializeField] private float clickScale = 0.85f;
         [SerializeField] private float clickAnimTime = 0.08f;
 
@@ -56,8 +55,7 @@ namespace _Project.Develop.UI.Cursors
 
         private void Update()
         {
-            transform.position = Vector2.Lerp(transform.position, _input.MousePosition,
-                followSpeed * Time.unscaledDeltaTime);
+            transform.position = _input.MousePosition;
         }
 
         private void Start()
@@ -129,10 +127,15 @@ namespace _Project.Develop.UI.Cursors
             };
             _cursorImage.sprite = sprite;
             _cursorImage.SetNativeSize();
-            _cursorImage.rectTransform.anchoredPosition = offset;
+            var rectTransform = _cursorImage.rectTransform;
+            var size = rectTransform.rect.size;
+            rectTransform.pivot = new Vector2(
+                0.5f - offset.x / size.x,
+                0.5f - offset.y / size.y);
+            rectTransform.anchoredPosition = Vector2.zero;
             bool tilted = _mode != CursorMode.Default && _state == CursorState.Click;
             _cursorImage.color = tilted ? new Color(0.72f, 0.72f, 0.72f) : Color.white;
-            _cursorImage.rectTransform.localRotation = Quaternion.Euler(0f, 0f, tilted ? -8f : 0f);
+            rectTransform.localRotation = Quaternion.Euler(0f, 0f, tilted ? -8f : 0f);
             ApplyCursorScale();
         }
 
