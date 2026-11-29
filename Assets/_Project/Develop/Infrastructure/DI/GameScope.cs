@@ -117,6 +117,7 @@ namespace _Project.Develop.Infrastructure.DI
             builder.Register<CheckpointService>(Lifetime.Scoped).AsSelf().As<ICheckpointService>();
             var indicator = sceneRoots.SelectMany(root => root.GetComponentsInChildren<CheckpointIndicator>(true)).Single();
             builder.RegisterInstance(indicator);
+            builder.RegisterInstance(sceneRoots.SelectMany(root => root.GetComponentsInChildren<RestaurantIntro>(true)).Single());
             builder.RegisterEntryPoint<GameEntryPoint>();
         }
     }

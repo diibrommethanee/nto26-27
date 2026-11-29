@@ -53,6 +53,7 @@ namespace _Project.Develop.Gameplay.Player
             _agent.updateRotation = false;
             _agent.updateUpAxis = false;
             
+            _bodyCollider = GetComponent<Collider2D>();
             _path = new NavMeshPath();
         }
 
@@ -71,7 +72,6 @@ namespace _Project.Develop.Gameplay.Player
             _agent.speed = _buffService.MovementSpeed(_stats.speed);
             _agent.acceleration = _stats.acceleration;
             _agent.stoppingDistance = _stats.stoppingDistance;
-            _bodyCollider = GetComponent<Collider2D>();
             _camera = UnityCamera.main;
 
             _input.Actions.Player.MoveTo.started += OnMoveStarted;
@@ -154,7 +154,14 @@ namespace _Project.Develop.Gameplay.Player
         }
 
 
-        internal void ApproachNpc(NpcInteract npc)
+        private System.Action _onCutsceneArrival;
+
+        public void PlaceAtEntrance(Vector3 entrance)
+        {
+            if (!_agent.Warp(entrance)) throw new System.InvalidOperationException("Entrance must be on the NavMesh.");
+        }
+
+        public void ApproachNpc(NpcInteract npc, System.Action onCutsceneArrival = null)
         {
             if (_dialogue.IsRunning)
             {
@@ -163,6 +170,7 @@ namespace _Project.Develop.Gameplay.Player
                 return;
             }
 
+            _onCutsceneArrival = onCutsceneArrival;
             var zone = npc.DialogueZone;
             _pendingNpc = npc;
             _takingDialogueStep = false;
@@ -174,8 +182,13 @@ namespace _Project.Develop.Gameplay.Player
             }
 
             var target = zone.GetApproachPoint(transform.position, _stats.stoppingDistance);
-            if (!TrySetMoveTarget(target))
+            if (!TrySetMoveTarget(target, showMarker: onCutsceneArrival == null))
+            {
                 _pendingNpc = null;
+                _onCutsceneArrival = null;
+                if (onCutsceneArrival != null)
+                    throw new System.InvalidOperationException($"No walkable path to {npc.name}.");
+            }
         }
 
         private bool TryStepTowardsNpc(NpcInteract npc)
@@ -198,16 +211,18 @@ namespace _Project.Develop.Gameplay.Player
                 return;
 
             _pendingNpc = null;
-            if (_input.CutsceneActive)
-                return;
+            var onArrival = _onCutsceneArrival;
+            _onCutsceneArrival = null;
+            if (_input.CutsceneActive && onArrival == null) return;
 
             _agent.ResetPath();
-            npc.Interact();
+            if (onArrival != null) onArrival();
+            else npc.Interact();
         }
 
         private void Update()
         {
-            if (_input.CutsceneActive)
+            if (_input.CutsceneActive && _onCutsceneArrival == null)
             {
                 _pendingNpc = null;
                 if (_agent.hasPath)

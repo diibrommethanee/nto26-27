@@ -6,11 +6,13 @@ namespace _Project.Develop.Infrastructure.EntryPoints
 {
     public class GameEntryPoint : IStartable, IDisposable
     {
+        private readonly RestaurantIntro _intro;
         private readonly CheckpointService _checkpoints;
         private readonly CheckpointIndicator _indicator;
 
-        public GameEntryPoint(CheckpointService checkpoints, CheckpointIndicator indicator)
+        public GameEntryPoint(CheckpointService checkpoints, CheckpointIndicator indicator, RestaurantIntro intro)
         {
+            _intro = intro;
             _checkpoints = checkpoints;
             _indicator = indicator;
         }
@@ -18,7 +20,10 @@ namespace _Project.Develop.Infrastructure.EntryPoints
         public void Start()
         {
             _checkpoints.SavingChanged += _indicator.SetSaving;
-            _checkpoints.Restore();
+            if (System.IO.File.Exists(CheckpointService.SavePath))
+                _checkpoints.Restore();
+            else
+                _intro.Play();
         }
 
         public void Dispose()

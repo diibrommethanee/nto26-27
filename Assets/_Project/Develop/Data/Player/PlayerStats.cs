@@ -10,7 +10,6 @@ namespace _Project.Develop.Data.Player
         [BoxGroup("Movement"), Min(0.01f)] public float acceleration = 8f;
         [BoxGroup("Movement"), Min(0f)] public float stoppingDistance = 0.05f;
 
-        [BoxGroup("Lasso"), Min(0.01f)] public float drawRadius = 4f;
         [BoxGroup("Lasso"), Min(0.01f)] public float maxRopeLength = 7f;
         [BoxGroup("Lasso"), Min(0.01f)] public float startMovePixels = 12f;
         [BoxGroup("Lasso"), Min(0.001f)] public float pointSpacing = 0.02f;
