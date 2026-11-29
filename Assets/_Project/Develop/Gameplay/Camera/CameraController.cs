@@ -65,7 +65,8 @@ namespace _Project.Develop.Gameplay.Camera
         
         private void OnCameraPan(InputAction.CallbackContext ctx)
         {
-            CameraPanAsync(ctx.ReadValue<Vector2>().y).Forget();
+            var scroll = _input.ApplyMouseSettings(ctx.ReadValue<Vector2>());
+            CameraPanAsync(scroll.x + scroll.y).Forget();
         }
 
         private async UniTask CameraPanAsync(float scroll)
@@ -82,7 +83,8 @@ namespace _Project.Develop.Gameplay.Camera
 
         private void OnZoom(InputAction.CallbackContext ctx)
         {
-            ZoomAsync(ctx.ReadValue<Vector2>().y).Forget();
+            var scroll = _input.ApplyMouseSettings(ctx.ReadValue<Vector2>());
+            ZoomAsync(scroll.x + scroll.y).Forget();
         }
 
         private async UniTask ZoomAsync(float scroll)

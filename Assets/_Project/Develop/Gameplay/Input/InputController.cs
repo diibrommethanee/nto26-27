@@ -1,4 +1,5 @@
 using System;
+using _Project.Develop.Data.Settings;
 using MessagePipe;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -16,7 +17,11 @@ namespace _Project.Develop.Gameplay.Input
     public class InputController : IStartable, ITickable, IDisposable
     {
         public PlayerInputActions Actions { get; } = new();
+        private readonly IGameSettings _settings;
         private readonly IPublisher<ZoomModeChanged> _zoomModePublisher;
+        public bool InvertMouseX => _settings.InvertMouseX;
+        public bool InvertMouseY => _settings.InvertMouseY;
+        public float MouseSensitivity => _settings.MouseSensitivity;
         public Vector2 PointerPosition => Actions.Player.MousePosition.ReadValue<Vector2>();
         public bool IsPointerOverUI => Mouse.current != null
             && EventSystem.current != null
@@ -24,16 +29,28 @@ namespace _Project.Develop.Gameplay.Input
             && module.GetLastRaycastResult(Mouse.current.deviceId).module is UnityEngine.UI.GraphicRaycaster;
         public bool IsZoomMode => Actions.Camera.Zoom.enabled;
 
-        public InputController(IPublisher<ZoomModeChanged> zoomModePublisher)
+        public InputController(IPublisher<ZoomModeChanged> zoomModePublisher, IGameSettings settings)
         {
             _zoomModePublisher = zoomModePublisher;
+            _settings = settings ?? throw new ArgumentNullException(nameof(settings));
+        }
+
+        public Vector2 ApplyMouseSettings(Vector2 input)
+        {
+            if (InvertMouseX)
+                input.x = -input.x;
+            if (InvertMouseY)
+                input.y = -input.y;
+            return input * MouseSensitivity;
         }
 
         private const float ZoomHoldSeconds = 0.2f;
         private float? _modePressedAt;
         private bool _notebookOpen;
         private bool _hearingActive;
+        private bool _paused;
 
+        public event Action PauseRequested;
 
         public void Start()
         {
@@ -42,10 +59,12 @@ namespace _Project.Develop.Gameplay.Input
 
             Actions.Camera.Mode.started += OnZoomPressed;
             Actions.Camera.Mode.canceled += OnZoomReleased;
-
+            Actions.UI.Pause.performed += OnPausePerformed;
         }
 
         public bool CutsceneActive { get; private set; }
+
+        private void OnPausePerformed(InputAction.CallbackContext _) => PauseRequested?.Invoke();
 
         public void SetCutsceneActive(bool active)
         {
@@ -60,9 +79,19 @@ namespace _Project.Develop.Gameplay.Input
             RefreshPlayerActions();
         }
 
+        public void SetPaused(bool paused)
+        {
+            if (_paused == paused)
+                return;
+
+            _paused = paused;
+            RefreshCameraActions();
+            RefreshPlayerActions();
+        }
+
         private void RefreshCameraActions()
         {
-            if (CutsceneActive)
+            if (CutsceneActive || _paused)
             {
                 if (IsZoomMode) ExitZoomMode();
                 _modePressedAt = null;
@@ -91,7 +120,7 @@ namespace _Project.Develop.Gameplay.Input
 
         public void Tick()
         {
-            if (CutsceneActive) return;
+            if (CutsceneActive || _paused) return;
             if (!Actions.Camera.Mode.IsPressed())
             {
                 if (_modePressedAt.HasValue)
@@ -112,7 +141,7 @@ namespace _Project.Develop.Gameplay.Input
         private void ReleaseZoom()
         {
             _modePressedAt = null;
-            if (CutsceneActive) return;
+            if (CutsceneActive || _paused) return;
             var wasZooming = IsZoomMode;
             Actions.Camera.Zoom.Disable();
             RefreshPlayerActions();
@@ -129,7 +158,7 @@ namespace _Project.Develop.Gameplay.Input
 
         private void RefreshPlayerActions()
         {
-            if (CutsceneActive || _notebookOpen || IsZoomMode)
+            if (CutsceneActive || _paused || _notebookOpen || IsZoomMode)
             {
                 Actions.Player.Disable();
                 return;
@@ -144,6 +173,7 @@ namespace _Project.Develop.Gameplay.Input
         {
             Actions.Camera.Mode.started -= OnZoomPressed;
             Actions.Camera.Mode.canceled -= OnZoomReleased;
+            Actions.UI.Pause.performed -= OnPausePerformed;
 
             Actions.Disable();
             Actions.Dispose();

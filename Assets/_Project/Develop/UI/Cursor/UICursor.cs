@@ -1,6 +1,8 @@
 ﻿using PrimeTween;
+using _Project.Develop.Data.Settings;
 using UnityEngine;
 using UnityEngine.UI;
+using VContainer;
 
 namespace _Project.Develop.UI.Cursors
 {
@@ -28,6 +30,10 @@ namespace _Project.Develop.UI.Cursors
         private Tween _scaleTween;
         private bool _previousVisibility;
         private CursorLockMode _previousLock;
+        private IGameSettings _settings;
+
+        [Inject]
+        private void Construct(IGameSettings settings) => _settings = settings;
 
         private void Awake()
         {
@@ -52,6 +58,15 @@ namespace _Project.Develop.UI.Cursors
         {
             transform.position = Vector2.Lerp(transform.position, _input.MousePosition,
                 followSpeed * Time.unscaledDeltaTime);
+        }
+
+        private void Start()
+        {
+            if (_settings == null)
+                throw new System.InvalidOperationException($"No game settings were injected into {name}.");
+
+            _settings.Changed += ApplyCursorScale;
+            ApplyCursorScale();
         }
 
         internal void Hover(CursorToolTrigger trigger)
@@ -118,6 +133,21 @@ namespace _Project.Develop.UI.Cursors
             bool tilted = _mode != CursorMode.Default && _state == CursorState.Click;
             _cursorImage.color = tilted ? new Color(0.72f, 0.72f, 0.72f) : Color.white;
             _cursorImage.rectTransform.localRotation = Quaternion.Euler(0f, 0f, tilted ? -8f : 0f);
+            ApplyCursorScale();
+        }
+
+        private void ApplyCursorScale()
+        {
+            if (_settings == null || _cursorImage == null)
+                return;
+
+            _cursorImage.rectTransform.localScale = Vector3.one * _settings.CursorScale;
+        }
+
+        private void OnDestroy()
+        {
+            if (_settings != null)
+                _settings.Changed -= ApplyCursorScale;
         }
 
         private void OnDisable()
