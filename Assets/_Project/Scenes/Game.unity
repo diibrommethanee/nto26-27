@@ -25660,6 +25660,7 @@ GameObject:
   - component: {fileID: 1450411820}
   - component: {fileID: 1450411819}
   - component: {fileID: 1450411818}
+  - component: {fileID: 1450411822}
   m_Layer: 0
   m_Name: Day Ending Cutscene
   m_TagString: Untagged
@@ -25764,6 +25765,19 @@ AudioSource:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
+--- !u!114 &1450411822
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1450411817}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b6e8fe3eaee04cb28bb5bda2ca1c6a9c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Gameplay::_Project.Develop.Gameplay.Audio.AudioSettingsChannel
+  group: 1
 --- !u!114 &1450411819
 MonoBehaviour:
   m_ObjectHideFlags: 0
