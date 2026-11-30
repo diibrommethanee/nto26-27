@@ -15,5 +15,5 @@ MonoBehaviour:
   recipes:
   - first: {fileID: 11400000, guid: 3d302f163b6d0f34aadbea9da9182518, type: 2}
     second: {fileID: 11400000, guid: 7a3c809796ed5234a86e3081afee7b9f, type: 2}
-    result: {fileID: 11400000, guid: 1372bdd7338aad64797098a63ec976ac, type: 2}
-  cluePickupSound: {fileID: 8300000, guid: d7b8cb0274f98094883b7f8de7d9bdeb, type: 3}
+    result: {fileID: 0}
+  cluePickupSound: {fileID: 8300000, guid: 9a1eadb81ca5c1a43ab8c938be3c67c7, type: 3}

@@ -1512,6 +1512,8 @@ MonoBehaviour:
   clueFlyDuration: 0.55
   clueFlyArc: 90
   clueFlyIconSize: 48
+  openSound: {fileID: 8300000, guid: c522caac3d2fa1345b81cafef5be6307, type: 3}
+  closeSound: {fileID: 8300000, guid: 60439dedf30b9224a8f2a83867687888, type: 3}
 --- !u!1 &5971670755426968899
 GameObject:
   m_ObjectHideFlags: 0
