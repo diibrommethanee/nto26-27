@@ -13,6 +13,7 @@ using UnityEngine.UI;
 using VContainer;
 
 using _Project.Develop.Data.Questing.Rewards;
+using _Project.Develop.Data.Questing.Quests;
 
 namespace _Project.Develop.UI.Evidence
 {
@@ -72,9 +73,11 @@ namespace _Project.Develop.UI.Evidence
         private Vector3 _openScale;
         private float _openY;
 
+        private IPublisher<QuestEventType> _questActions;
+
         [Inject]
         private void Construct(EvidenceService evidence, InputController input, ISubscriber<UnlockTarget> unlocks, ISubscriber<ZoomModeChanged> zoomMode,
-            IBufferedSubscriber<SavingVisibilityChanged> saving)
+            IBufferedSubscriber<SavingVisibilityChanged> saving, IPublisher<QuestEventType> questActions)
         {
             _evidence = evidence;
             _input = input;
@@ -85,6 +88,7 @@ namespace _Project.Develop.UI.Evidence
                     SetHudHidden(_hudHidden, false);
             });
             _saving = saving;
+            _questActions = questActions;
         }
 
         private void Start()
@@ -318,7 +322,10 @@ namespace _Project.Develop.UI.Evidence
                     duration, open ? Ease.OutCubic : Ease.InCubic))
                 .Group(Tween.Alpha(_canvasGroup, open ? 1f : 0f, duration, Ease.Linear));
             if (open)
+            {
                 _transition.OnComplete(this, view => view._canvasGroup.SetInteractive(true));
+                _questActions.Publish(QuestEventType.NotebookOpened);
+            }
         }
     }
 }
