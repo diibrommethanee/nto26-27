@@ -1,6 +1,7 @@
 using _Project.Develop.Data.Player;
 using _Project.Develop.Gameplay.Dialogue;
 using _Project.Develop.Gameplay.Input;
+using _Project.Develop.Gameplay.Environment;
 using _Project.Develop.Gameplay.NPC;
 using _Project.Develop.Gameplay.Player.Abilities;
 using _Project.Develop.Gameplay.Tea;
@@ -44,6 +45,21 @@ namespace _Project.Develop.Gameplay.Player
             }
         }
 
+        private DraftWindow _draft;
+        private const float DraftLaunchDuration = .30f;
+        private const float DraftLandingDuration = .6f;
+        private float _draftElapsed;
+        private float _draftExitX;
+        private float _draftDirection;
+        private float _landingTime;
+        private float _exitSpeed;
+        private bool _walkingAutoBraking;
+        private bool _insideDraft;
+
+        public float FlightHeight => _stats.flightHeight;
+        private bool DraftControlsMovement => _draft || _landingTime > 0f;
+
+        public bool IsFlying { get; private set; }
         public Vector2 Velocity => _agent.velocity;
 
         private void Awake()
@@ -100,7 +116,7 @@ namespace _Project.Develop.Gameplay.Player
         {
             await UniTask.Yield(PlayerLoopTiming.LastUpdate, destroyCancellationToken);
 
-            if (_input.CutsceneActive || _input.IsPointerOverUI)
+            if (DraftControlsMovement || _input.CutsceneActive || _input.IsPointerOverUI)
                 return;
             
             if (!_camera.pixelRect.Contains(mousePosition))
@@ -137,10 +153,10 @@ namespace _Project.Develop.Gameplay.Player
             return false;
         }
 
-        private bool TrySetMoveTarget(Vector3 destination, bool showMarker = true)
+        private bool TrySetMoveTarget(Vector3 destination, bool showMarker = true, float sampleRadius = 0.6f)
         {
             if (!_input.Progress.Accessible(transform.position.x, destination.x)) return false;
-            if (!NavMesh.SamplePosition(destination, out var hit, 0.6f, _agent.areaMask) ||
+            if (!NavMesh.SamplePosition(destination, out var hit, sampleRadius, _agent.areaMask) ||
                 !_agent.CalculatePath(hit.position, _path) ||
                 _path.status != NavMeshPathStatus.PathComplete || !_agent.SetPath(_path))
                 return false;
@@ -172,6 +188,9 @@ namespace _Project.Develop.Gameplay.Player
 
         public void ApproachNpc(NpcInteract npc, System.Action onCutsceneArrival = null)
         {
+            if (DraftControlsMovement)
+                return;
+
             if (_dialogue.IsRunning)
             {
                 if (_dialogue.Interlocutor == npc.Data)
@@ -231,6 +250,9 @@ namespace _Project.Develop.Gameplay.Player
 
         private void Update()
         {
+            if (UpdateDraft())
+                return;
+
             if (_input.CutsceneActive && _onCutsceneArrival == null)
             {
                 _pendingNpc = null;
@@ -239,10 +261,100 @@ namespace _Project.Develop.Gameplay.Player
                 return;
             }
 
+            var keyboard = Keyboard.current;
+            if (!_input.CutsceneActive && keyboard != null && keyboard.lKey.wasPressedThisFrame)
+                IsFlying = !IsFlying;
+
             if (!Mathf.Approximately(Velocity.x, 0f))
                 FaceDirection(Velocity.x);
 
             FinishApproachWhenStopped();
+        }
+
+        private bool UpdateDraft()
+        {
+            if (_draft)
+            {
+                _draftElapsed += Time.deltaTime;
+                _agent.speed = _stats.flightSpeed * Mathf.Lerp(.15f, 1f, _draftElapsed / DraftLaunchDuration);
+                bool crossedExit = (transform.position.x - _draftExitX) * _draftDirection >= 0f;
+                bool reachedEnd = !_agent.pathPending &&
+                    (!_agent.hasPath || _agent.remainingDistance <= _agent.stoppingDistance);
+                if (crossedExit || !_draft.HasDraft || reachedEnd)
+                {
+                    _exitSpeed = _draft.HasDraft ? Mathf.Max(0f, Velocity.x * _draftDirection) : 0f;
+                    _agent.ResetPath();
+                    _agent.autoBraking = _walkingAutoBraking;
+                    _agent.velocity = Vector3.right * (_draftDirection * _exitSpeed);
+
+                    _draft = null;
+                    IsFlying = false;
+                    _landingTime = DraftLandingDuration;
+                    _draftElapsed = 0f;
+                }
+                return true;
+            }
+
+            if (_landingTime > 0f)
+            {
+                _landingTime -= Time.deltaTime;
+                float speed = _draftDirection * _exitSpeed * Mathf.Clamp01(_landingTime / DraftLandingDuration);
+                bool accessible = _input.Progress.Accessible(transform.position.x, transform.position.x + speed * Time.deltaTime);
+                if (!accessible)
+                    _exitSpeed = 0f;
+                _agent.velocity = Vector3.right * (accessible ? speed : 0f);
+
+                if (_landingTime <= 0f)
+                {
+                    _agent.ResetPath();
+                    _agent.speed = _buffService.MovementSpeed(_stats.speed);
+                }
+                return true;
+            }
+
+            if (_input.CutsceneActive || _dialogue.IsRunning || !_agent.isOnNavMesh)
+                return false;
+
+            foreach (var window in DraftWindow.Active)
+            {
+                if (!window.HasDraft || !window.Contains(transform.position))
+                    continue;
+
+                if (_insideDraft)
+                    return false;
+
+                var direction = Velocity.x;
+                if (Mathf.Approximately(direction, 0f))
+                    direction = -transform.localScale.x;
+
+                var destination = transform.position;
+                destination.x = window.ExitX(direction);
+                // Opening both windows while standing at an exit should carry the player inward.
+                if (Mathf.Abs(destination.x - transform.position.x) <= _agent.stoppingDistance)
+                {
+                    direction = -direction;
+                    destination.x = window.ExitX(direction);
+                }
+                _draftDirection = Mathf.Sign(direction);
+                _draftExitX = destination.x;
+                destination.x += _draftDirection * Mathf.Min(_stats.flightSpeed * .2f, 1.5f);
+                if (!TrySetMoveTarget(destination, showMarker: false, sampleRadius: 1.5f))
+                    return false;
+
+                _insideDraft = true;
+                _draft = window;
+                _walkingAutoBraking = _agent.autoBraking;
+                _agent.autoBraking = false;
+                _pendingNpc = null;
+                _draftElapsed = 0f;
+                _agent.speed = _stats.flightSpeed * .15f;
+                IsFlying = true;
+                FaceDirection(direction);
+                return true;
+            }
+
+            _insideDraft = false;
+            return false;
         }
 
         private void FinishApproachWhenStopped()
@@ -273,6 +385,15 @@ namespace _Project.Develop.Gameplay.Player
 
         private void OnDisable()
         {
+            if (_draft)
+                _agent.autoBraking = _walkingAutoBraking;
+            if (DraftControlsMovement)
+                _agent.speed = _buffService.MovementSpeed(_stats.speed);
+
+            _draft = null;
+            _landingTime = 0f;
+            _insideDraft = false;
+            IsFlying = false;
             _pendingNpc = null;
             if (_agent.isOnNavMesh)
                 _agent.ResetPath();
@@ -287,6 +408,8 @@ namespace _Project.Develop.Gameplay.Player
     
     public interface IPlayerController
     {
+        bool IsFlying { get; }
+        float FlightHeight { get; }
         Vector2 Velocity { get; }
     }
 }
