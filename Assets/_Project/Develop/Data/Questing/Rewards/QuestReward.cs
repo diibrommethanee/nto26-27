@@ -15,13 +15,17 @@ namespace _Project.Develop.Data.Questing.Rewards
         [InspectorName("Carriage/Restaurant")] Restaurant,
         [InspectorName("Carriage/Kitchen")] Kitchen,
         [InspectorName("Carriage/Cabin")] Cabin,
-        [InspectorName("Carriage/Baggage")] Baggage
+        [InspectorName("Carriage/Baggage")] Baggage,
+        [InspectorName("Carriage/Locomotive")] Locomotive
     }
+
+    public enum FihReaction { None, InspectKitchen, Pace, ApproachPlayer }
 
     [Serializable]
     public class QuestReward
     {
         public UnlockTarget[] unlocks = Array.Empty<UnlockTarget>();
+        public FihReaction fihReaction;
         public NpcData dialogueNpc;
         public DialogueDefinition dialogue;
 

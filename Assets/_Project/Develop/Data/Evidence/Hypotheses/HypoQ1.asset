@@ -27,6 +27,7 @@ MonoBehaviour:
     text: 
     correctClue: {fileID: 0}
   reward:
+    fihReaction: 3
     dialogueNpc: {fileID: 0}
     dialogue: {fileID: 0}
     moodNpc: {fileID: 0}

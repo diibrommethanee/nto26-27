@@ -153,7 +153,7 @@ namespace _Project.Develop.UI.Evidence
 
         public void OnDrag(PointerEventData eventData)
         {
-            if (_pointer != eventData.pointerId || eventData.button != PointerEventData.InputButton.Left ||
+            if (_selected || _pointer != eventData.pointerId || eventData.button != PointerEventData.InputButton.Left ||
                 !RectTransformUtility.ScreenPointToLocalPointInRectangle(
                     _board, eventData.position, eventData.pressEventCamera, out var point))
                 return;
@@ -208,7 +208,8 @@ namespace _Project.Develop.UI.Evidence
                 return;
             }
 
-            _onSelected(this);
+            if (!eventData.dragging)
+                _onSelected(this);
         }
 
         private void OnDisable()
