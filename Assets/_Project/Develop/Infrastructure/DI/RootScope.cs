@@ -18,16 +18,24 @@ namespace _Project.Develop.Infrastructure.DI
         [SerializeField] private GameSettingsDefaults gameSettingsDefaults;
         private readonly HashSet<AudioSettingsChannel> _injectedAudioChannels = new();
         private readonly HashSet<PauseMenuView> _injectedPauseMenus = new();
+        private readonly HashSet<UIButtonSound> _injectedButtonSounds = new();
         private IObjectResolver _resolver;
 
         protected override void Awake()
         {
+            DontDestroyOnLoad(gameObject);
+
             SceneManager.sceneLoaded += OnSceneLoaded;
             SceneManager.sceneUnloaded += OnSceneUnloaded;
+
             base.Awake();
+
+            InjectRootAudioChannels();
+
             var bootstrap = SceneManager.GetSceneByName("Bootstrap");
             ActivatePauseMenu(bootstrap);
             InjectAudioChannels(bootstrap);
+            InjectButtonSounds();
         }
 
         protected override void Configure(IContainerBuilder builder)
@@ -40,6 +48,11 @@ namespace _Project.Develop.Infrastructure.DI
             builder.Register<GameSettingsService>(Lifetime.Singleton).As<IGameSettings>();
             builder.RegisterBuildCallback(container => _resolver = container);
             builder.RegisterEntryPoint<BootstrapEntryPoint>();
+            
+            builder.RegisterComponentInHierarchy<AudioManager>();
+
+            builder.Register<AudioService>(Lifetime.Singleton)
+                .As<IAudioService>();
         }
 
         protected override void OnDestroy()
@@ -53,27 +66,64 @@ namespace _Project.Develop.Infrastructure.DI
         {
             ActivatePauseMenu(scene);
             InjectAudioChannels(scene);
+            InjectButtonSounds();
         }
 
         private void OnSceneUnloaded(Scene scene)
         {
+            _injectedAudioChannels.RemoveWhere(channel =>
+                channel == null || channel.gameObject.scene == scene);
+
             if (scene.name == "Bootstrap")
-            {
-                _injectedAudioChannels.Clear();
                 _injectedPauseMenus.Clear();
+            
+            _injectedButtonSounds.RemoveWhere(button =>
+                button == null || button.gameObject.scene == scene);
+        }
+        
+        private void InjectButtonSounds()
+        {
+            if (_resolver == null)
+            {
+                return;
+            }
+
+            var buttonSounds = FindObjectsByType<UIButtonSound>(
+                FindObjectsInactive.Include,
+                FindObjectsSortMode.None);
+            
+
+            foreach (var buttonSound in buttonSounds)
+            {
+                if (!_injectedButtonSounds.Add(buttonSound))
+                    continue;
+
+                _resolver.Inject(buttonSound);
             }
         }
 
         private void InjectAudioChannels(Scene scene)
         {
-            if (_resolver == null || !scene.IsValid() || !scene.isLoaded || scene.name != "Bootstrap")
+            if (_resolver == null || !scene.IsValid() || !scene.isLoaded)
                 return;
 
             foreach (var root in scene.GetRootGameObjects())
             foreach (var channel in root.GetComponentsInChildren<AudioSettingsChannel>(true))
             {
                 if (_injectedAudioChannels.Add(channel))
-                    _resolver.InjectGameObject(channel.gameObject);
+                    _resolver.Inject(channel);
+            }
+        }
+        
+        private void InjectRootAudioChannels()
+        {
+            if (_resolver == null)
+                return;
+
+            foreach (var channel in GetComponentsInChildren<AudioSettingsChannel>(true))
+            {
+                if (_injectedAudioChannels.Add(channel))
+                    _resolver.Inject(channel);
             }
         }
 

@@ -12,7 +12,7 @@ using UnityEngine;
 
 namespace _Project.Develop.Editor.Dialogue
 {
-    [ScriptedImporter(16, DialogueGraph.AssetExtension)]
+    [ScriptedImporter(17, DialogueGraph.AssetExtension)]
     public class DialogueGraphImporter : ScriptedImporter
     {
         public override void OnImportAsset(AssetImportContext ctx)
@@ -58,6 +58,7 @@ namespace _Project.Develop.Editor.Dialogue
                                 quest = ReadValue<Quest>(node, "Quest"),
                                 clue = ReadValue<Clue>(node, "Evidence"),
                                 hypothesis = ReadValue<Hypothesis>(node, "Hypothesis"),
+                                sceneEventId = ReadText(node, "SceneEvent"),
                                 publishTalked = ReadValue<bool>(node, "PublishTalked"),
                                 moodChange = ReadValue<int>(node, "MoodChange"),
                                 nextNodeId = ReadNextNodeId(node)

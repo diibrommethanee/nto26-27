@@ -373,7 +373,7 @@ MonoBehaviour:
     - rid: 3967460729282625670
       type: {class: 'Constant`1[[_Project.Develop.Data.Questing.Quests.Quest, Data]]', ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
       data:
-        m_Value: {fileID: 11400000, guid: 29a188bbe7e4fd74bb7e16bffdf0c2e3, type: 2}
+        m_Value: {fileID: 11400000, guid: dc7ac027d45614e47ac2bd5194b9117f, type: 2}
     - rid: 3967460729282625671
       type: {class: 'Constant`1[[_Project.Develop.Data.Evidence.Clue, Data]]', ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
       data:

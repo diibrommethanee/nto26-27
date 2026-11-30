@@ -1,4 +1,4 @@
-﻿using System.Linq;
+using System.Linq;
 using _Project.Develop.Data;
 using _Project.Develop.UI;
 using _Project.Develop.UI.Timeline;
@@ -90,6 +90,7 @@ namespace _Project.Develop.Infrastructure.DI
         {
             builder.RegisterMessageBroker<DialogueShown>(options);
             builder.RegisterMessageBroker<DialogueEnded>(options);
+            builder.RegisterMessageBroker<DialogueSceneEvent>(options);
             builder.RegisterMessageBroker<DialogueChoicesShown>(options);
             builder.Register<DialogueNodeHandler>(Lifetime.Scoped).As<IDialogueNodeHandler>();
             builder.Register<EndNodeHandler>(Lifetime.Scoped).As<IDialogueNodeHandler>();
@@ -135,7 +136,9 @@ namespace _Project.Develop.Infrastructure.DI
             builder.Register<CheckpointService>(Lifetime.Scoped).AsSelf().As<ICheckpointService>();
             var indicator = sceneRoots.SelectMany(root => root.GetComponentsInChildren<CheckpointIndicator>(true)).Single();
             builder.RegisterInstance(indicator);
-            builder.RegisterInstance(sceneRoots.SelectMany(root => root.GetComponentsInChildren<RestaurantIntro>(true)).Single());
+                    var restaurantIntro = sceneRoots.SelectMany(root => root.GetComponentsInChildren<RestaurantIntro>(true)).FirstOrDefault();
+                    if (restaurantIntro != null)
+                        builder.RegisterInstance(restaurantIntro);
             builder.RegisterEntryPoint<GameEntryPoint>();
         }
 

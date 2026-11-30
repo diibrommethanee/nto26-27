@@ -18,9 +18,15 @@ MonoBehaviour:
   - id: tutorial_0
     title: "\u041E\u0441\u043C\u043E\u0442\u0440\u0438\u0441\u044C"
     target: {fileID: 0}
-    eventType: 0
+    eventType: 7
     unlockTarget: 0
-    requiredAmount: 0
+    requiredAmount: 1
+  - id: tutorial_1
+    title: "\u041E\u0441\u043C\u043E\u0442\u0440\u0438\u0441\u044C"
+    target: {fileID: 11400000, guid: 3d302f163b6d0f34aadbea9da9182518, type: 2}
+    eventType: 3
+    unlockTarget: 0
+    requiredAmount: 1
   reward:
     unlocks: 
     dialogueNpc: {fileID: 11400000, guid: f31b22298e4380644907182ff629fa68, type: 2}
