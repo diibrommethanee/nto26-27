@@ -1,5 +1,6 @@
 using _Project.Develop.Data.Evidence;
 using _Project.Develop.Data.Npc;
+using _Project.Develop.Data.Settings;
 using _Project.Develop.Data.Surfaces;
 using _Project.Develop.Gameplay.NPC;
 using _Project.Develop.Gameplay.Npc;
@@ -39,11 +40,15 @@ namespace _Project.Develop.UI.Dialogue
         [SerializeField] private Transform playerDialogueAnchor;
 
         private const float MinWorldBlobHeight = 110f;
+        private int _worldLineShownFrame = -1;
         private TMPWriter _worldWriter;
         private SurfaceGraphic _worldSurface;
         private SurfaceStyle _defaultWorldStyle;
         private CanvasGroup _worldGroup;
         private InputController _input;
+        private IGameSettings _settings;
+        private readonly Dictionary<TMP_Text, float> _baseFontSizes = new();
+        private float _appliedTextSizeScale = 1f;
         private ISubscriber<ZoomModeChanged> _zoomMode;
         private IBufferedSubscriber<SavingVisibilityChanged> _saving;
         private IDisposable _hudVisibilitySubscription;
@@ -78,13 +83,15 @@ namespace _Project.Develop.UI.Dialogue
             ISubscriber<DialogueEnded> endedSubscriber, ISubscriber<DialogueChoicesShown> choicesSubscriber,
             ISubscriber<NpcInteractedEvent> interactionSubscriber,
             InputController input, ISubscriber<ZoomModeChanged> zoomMode,
-            IBufferedSubscriber<SavingVisibilityChanged> saving)
+            IBufferedSubscriber<SavingVisibilityChanged> saving,
+            IGameSettings settings)
         {
             _runner = runner;
             _runner.ContinueRequested += OnContinueClicked;
             _input = input;
             _zoomMode = zoomMode;
             _saving = saving;
+            _settings = settings;
             _interactionSubscription = interactionSubscriber.Subscribe(message => _interaction = message);
             _dialogueSubscription = dialogueSubscriber.Subscribe(OnDialogueShown);
             _endedSubscription = endedSubscriber.Subscribe(OnDialogueEnded);
@@ -95,6 +102,8 @@ namespace _Project.Develop.UI.Dialogue
         {
             _group = GetComponent<CanvasGroup>();
             _choiceTemplate = choicesContainer.GetComponentInChildren<Button>(true);
+            _settings.Changed += ApplyTextSize;
+            ApplyTextSize();
             _dayEndingCutscene = FindAnyObjectByType<DayEndingCutscene>();
             _hudHidden = _input.IsZoomMode;
             _hudAlpha = _hudHidden ? 0f : 1f;
@@ -187,7 +196,9 @@ namespace _Project.Develop.UI.Dialogue
             _blobEntrance = Tween.Scale(worldBlob, 1f, 0.19f, Ease.OutCubic);
             if (_worldWriter.IsWriting) _worldWriter.StopWriter();
             _worldWriter.SetText(text);
-            _worldWriter.StartWriter();
+            worldContent.ForceMeshUpdate();
+            _worldLineShownFrame = Time.frameCount;
+            _worldWriter.RestartWriter();
         }
 
         private void PlaceWorldBubble(Transform anchor, bool followAnchor)
@@ -321,6 +332,7 @@ namespace _Project.Develop.UI.Dialogue
             button.onClick.AddListener(onClick);
             _choiceButtons.Add(button);
             button.gameObject.SetActive(true);
+            ApplyTextSize();
         }
 
         private void ClearChoices()
@@ -347,7 +359,7 @@ namespace _Project.Develop.UI.Dialogue
 
         private void OnContinueClicked()
         {
-            if (!_runner.IsRunning || _runner.IsChoosing)
+            if (!_runner.IsRunning || _runner.IsChoosing || _worldLineShownFrame == Time.frameCount)
                 return;
 
             var writer = ActiveWriter;
@@ -386,6 +398,8 @@ namespace _Project.Develop.UI.Dialogue
             _dialogueSubscription?.Dispose();
             _endedSubscription?.Dispose();
             _choicesSubscription?.Dispose();
+            if (_settings != null)
+                _settings.Changed -= ApplyTextSize;
             _hudVisibilitySubscription?.Dispose();
             _runner.ContinueRequested -= OnContinueClicked;
             _hudFade.Stop();
@@ -398,6 +412,35 @@ namespace _Project.Develop.UI.Dialogue
                 _worldWriter.OnSkipWriter.RemoveListener(OnWorldWriterSkipped);
             }
             _blobEntrance.Stop();
+        }
+
+        private void ApplyTextSize()
+        {
+            if (_settings == null)
+                return;
+
+            ApplyTextSize(characterText);
+            ApplyTextSize(contentText);
+            ApplyTextSize(worldCharacter);
+            ApplyTextSize(worldContent);
+            foreach (var text in choicesContainer.GetComponentsInChildren<TMP_Text>(true))
+                ApplyTextSize(text);
+
+            _appliedTextSizeScale = _settings.TextSizeScale;
+        }
+
+        private void ApplyTextSize(TMP_Text text)
+        {
+            if (!text)
+                return;
+
+            if (!_baseFontSizes.TryGetValue(text, out var baseSize))
+            {
+                baseSize = text.fontSize / _appliedTextSizeScale;
+                _baseFontSizes.Add(text, baseSize);
+            }
+
+            text.fontSize = baseSize * _settings.TextSizeScale;
         }
     }
 }

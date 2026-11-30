@@ -2,10 +2,13 @@ using _Project.Develop.Data.Questing.Quests;
 using _Project.Develop.Data.Surfaces;
 using _Project.Develop.Gameplay.Quests;
 using _Project.Develop.Gameplay.Input;
+using _Project.Develop.Gameplay.Player.Abilities;
 using _Project.Develop.UI.Surface;
+using Cysharp.Threading.Tasks;
 using PrimeTween;
 using System;
 using System.Linq;
+using System.Threading;
 using MessagePipe;
 using TMPro;
 using UnityEngine;
@@ -15,7 +18,7 @@ using VContainer;
 
 namespace _Project.Develop.UI
 {
-    public class QuestTrackerView : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
+    public class QuestTrackerView : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, IPointerClickHandler
     {
         private const string CompletedText = "Завершено";
         
@@ -29,24 +32,32 @@ namespace _Project.Develop.UI
         private VerticalLayoutGroup _descriptionContent;
         private Tween _descriptionTween;
         private bool _descriptionOpen;
-        private bool _isHovered;
+        private bool _hoverDelayElapsed;
+        private CancellationTokenSource _hoverDelay;
         private CanvasGroup _group;
         private SurfaceGraphic _cover;
         private (SurfaceGraphic graphic, SurfaceStyle style, Color tint)[] _defaultSurfaces;
         private InputController _input;
         private ISubscriber<ZoomModeChanged> _zoomMode;
         private IDisposable _zoomSubscription;
-        private Tween _zoomFade;
+        private Tween _trackerFade;
+        private IBufferedSubscriber<SelectedSkillChanged> _skills;
+        private IDisposable _skillSubscription;
+        private bool _abilityActive;
+        private bool _zoomActive;
+        private bool CanShowTracker => !_zoomActive && !_abilityActive;
 
         private QuestService _quests;
         private Quest _currentQuest;
 
         [Inject]
-        public void Construct(QuestService quests, InputController input, ISubscriber<ZoomModeChanged> zoomMode)
+        public void Construct(QuestService quests, InputController input, ISubscriber<ZoomModeChanged> zoomMode,
+            IBufferedSubscriber<SelectedSkillChanged> skills)
         {
             _quests = quests;
             _input = input;
             _zoomMode = zoomMode;
+            _skills = skills;
         }
 
         private void Start()
@@ -71,6 +82,13 @@ namespace _Project.Develop.UI
             _group.alpha = 0;
             _group.blocksRaycasts = false;
             
+            _zoomActive = _input.IsZoomMode;
+            _skillSubscription = _skills.Subscribe(change =>
+            {
+                if (_abilityActive == change.IsActive) return;
+                _abilityActive = change.IsActive;
+                RefreshTrackerVisibility();
+            });
             _quests.TrackedQuestChanged += ShowQuest;
             ShowQuest(_quests.TrackedQuest);
             _zoomSubscription = _zoomMode.Subscribe(OnZoomModeChanged);
@@ -99,7 +117,8 @@ namespace _Project.Develop.UI
             _currentQuest = progress?.Data;
             if (_currentQuest == null)
             {
-                _zoomFade.Stop();
+                EndHover();
+                _trackerFade.Stop();
                 _group.alpha = 0f;
                 _group.SetInteractive(false);
                 return;
@@ -110,39 +129,74 @@ namespace _Project.Develop.UI
             descriptionText.text = _currentQuest.description;
             currentStepText.text = progress.CurrentStep?.Data.title ?? CompletedText;
             UpdateDescriptionVisibility();
-            if (!_input.IsZoomMode && !_zoomFade.isAlive) ShowTracker();
+            if (CanShowTracker && !_trackerFade.isAlive && _group.alpha < 1f)
+                FadeTracker(true);
         }
 
         private void OnZoomModeChanged(ZoomModeChanged message)
         {
-            _isHovered = false;
-            UpdateDescriptionVisibility();
-            _zoomFade.Stop();
-            if (!_currentQuest) return;
+            _zoomActive = message.IsActive;
+            RefreshTrackerVisibility();
+        }
 
+        private void RefreshTrackerVisibility()
+        {
+            EndHover();
+            _trackerFade.Stop();
+            if (_currentQuest)
+                FadeTracker(CanShowTracker);
+        }
+
+        private void FadeTracker(bool visible)
+        {
             _group.SetInteractive(false);
-            var visible = !message.IsActive;
-            _zoomFade = Tween.Alpha(_group, visible ? 1f : 0f, visible ? 0.28f : 0.18f,
+            _trackerFade = Tween.Alpha(_group, visible ? 1f : 0f, visible ? 0.28f : 0.18f,
                 Ease.OutCubic, useUnscaledTime: true);
             if (visible)
-                _zoomFade.OnComplete(this, view => view.ShowTracker());
+                _trackerFade.OnComplete(this, view => view._group.SetInteractive(true));
+        }
+
+        public void OnPointerClick(PointerEventData eventData)
+        {
+            if (eventData.button == PointerEventData.InputButton.Left)
+                _quests.TrackNextActiveQuest();
         }
 
         public void OnPointerEnter(PointerEventData eventData)
         {
-            _isHovered = true;
+            if (_hoverDelay != null) return;
+            _hoverDelay = new CancellationTokenSource();
+            WaitForHoverAsync(_hoverDelay.Token).Forget();
+        }
+
+        private async UniTask WaitForHoverAsync(CancellationToken token)
+        {
+            if (await UniTask.Delay(200, ignoreTimeScale: true, cancellationToken: token)
+                .SuppressCancellationThrow()) return;
+
+            _hoverDelayElapsed = true;
             UpdateDescriptionVisibility();
         }
 
         public void OnPointerExit(PointerEventData eventData)
         {
-            _isHovered = false;
+            EndHover();
+        }
+
+        private void OnDisable() => EndHover();
+
+        private void EndHover()
+        {
+            _hoverDelay?.Cancel();
+            _hoverDelay?.Dispose();
+            _hoverDelay = null;
+            _hoverDelayElapsed = false;
             UpdateDescriptionVisibility();
         }
 
         private void UpdateDescriptionVisibility()
         {
-            bool open = _isHovered && !string.IsNullOrWhiteSpace(descriptionText.text);
+            bool open = _hoverDelayElapsed && !string.IsNullOrWhiteSpace(descriptionText.text);
             if (_descriptionOpen == open) return;
             _descriptionOpen = open;
             _descriptionTween.Stop();
@@ -170,17 +224,12 @@ namespace _Project.Develop.UI
             });
         }
 
-        private void ShowTracker()
-        {
-            _group.alpha = 1f;
-            _group.SetInteractive(true);
-        }
-
         private void OnDestroy()
         {
             _descriptionTween.Stop();
             _zoomSubscription?.Dispose();
-            _zoomFade.Stop();
+            _skillSubscription?.Dispose();
+            _trackerFade.Stop();
             if (_quests != null) _quests.TrackedQuestChanged -= ShowQuest;
         }
     }

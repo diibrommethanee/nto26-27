@@ -2,6 +2,7 @@
     "name": "Infrastructure",
     "rootNamespace": "",
     "references": [
+        "GUID:f51ebe6a0ceec4240a699833d6309b23",
         "GUID:724df445e75def149af8b036e3b574d0",
         "GUID:50ddb929c3eb0d149a0cbee484c053ae",
         "GUID:995a96fd3e3bc8c40925651b26f9c6e2",

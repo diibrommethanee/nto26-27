@@ -8,17 +8,24 @@ using _Project.Develop.Gameplay;
 using Newtonsoft.Json.Linq;
 using UnityEngine;
 
+using _Project.Develop.Gameplay.Quests;
+
 namespace _Project.Develop.Infrastructure.EntryPoints
 {
     public class CheckpointService : ICheckpointService
     {
-        private const int CurrentVersion = 1;
+        private const int CurrentVersion = 2;
         private readonly IReadOnlyList<ISavable> _services;
         public static string SavePath => Path.Combine(Application.persistentDataPath, "save.json");
         private Task _pending = Task.CompletedTask;
         public event Action<bool> SavingChanged;
 
-        public CheckpointService(IReadOnlyList<ISavable> services) => _services = services;
+        private readonly Progression _progress;
+        public CheckpointService(IReadOnlyList<ISavable> services, Progression progress)
+        {
+            _services = services;
+            _progress = progress;
+        }
 
         private Dictionary<string, ISavable> FindParticipants()
         {
@@ -40,6 +47,7 @@ namespace _Project.Develop.Infrastructure.EntryPoints
 
         public Task SaveAsync()
         {
+            if (_progress.SkipTutorial) return Task.CompletedTask;
             var records = new JObject();
             var prefabs = new JObject();
             foreach (var pair in FindParticipants())

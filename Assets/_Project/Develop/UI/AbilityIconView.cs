@@ -7,13 +7,22 @@ using UnityEngine;
 using UnityEngine.UI;
 using VContainer;
 
+using _Project.Develop.Data.Questing.Rewards;
+
 namespace _Project.Develop.UI
 {
     public class AbilityIconView : MonoBehaviour
     {
         [SerializeField] private Transform hearingIcon;
+        [SerializeField] private Image hearingShadow;
         [SerializeField] private Transform smellIcon;
+        [SerializeField] private Image smellShadow;
 
+        private InputController _input;
+        private IDisposable _unlock;
+        private Tween _reveal;
+        private void Start() => SetVisibility(_visibility);
+        private void RefreshAccess() => SetVisibility(_visibility);
         private Icon _hearing;
         private Icon _smell;
         private IDisposable _skillSubscription;
@@ -23,13 +32,26 @@ namespace _Project.Develop.UI
         private float _visibility;
         private Vector2 _weights;
         private bool _initialized;
+        private Icon _activeIcon;
 
         [Inject]
         private void Construct(IBufferedSubscriber<SelectedSkillChanged> skills,
-            ISubscriber<ZoomModeChanged> zoom, InputController input, IBufferedSubscriber<SavingVisibilityChanged> saving)
+            ISubscriber<ZoomModeChanged> zoom, InputController input, ISubscriber<UnlockTarget> unlocks, IBufferedSubscriber<SavingVisibilityChanged> saving)
         {
-            _hearing = new Icon(hearingIcon);
-            _smell = new Icon(smellIcon);
+            _input = input;
+            input.Progress.Restored += RefreshAccess;
+            _unlock = unlocks.Subscribe(target =>
+            {
+                if (target != UnlockTarget.Hearing && target != UnlockTarget.Smell) return;
+                _reveal.Stop();
+                _reveal = Tween.Custom(this, 0f, 1f, .26f, (view, amount) =>
+                {
+                    view.SetVisibility(view._visibility);
+                    (target == UnlockTarget.Hearing ? view._hearing : view._smell).SetVisibility(view._visibility * amount);
+                });
+            });
+            _hearing = new Icon(hearingIcon, hearingShadow);
+            _smell = new Icon(smellIcon, smellShadow);
             SetVisibility(input.IsZoomMode ? 0f : 1f);
             _hudVisibilitySubscription = new HudVisibilitySubscription(zoom, saving, input.IsZoomMode, SetHidden);
             _skillSubscription = skills.Subscribe(OnSelectedSkillChanged);
@@ -46,14 +68,24 @@ namespace _Project.Develop.UI
         private void SetVisibility(float alpha)
         {
             _visibility = alpha;
-            _hearing.SetVisibility(alpha);
-            _smell.SetVisibility(alpha);
+            _hearing.SetVisibility(_input.Progress.IsOpen(UnlockTarget.Hearing) ? alpha : 0f);
+            _smell.SetVisibility(_input.Progress.IsOpen(UnlockTarget.Smell) ? alpha : 0f);
         }
+
+        private const float SelectedWeight = .75f;
 
         private void OnSelectedSkillChanged(SelectedSkillChanged selected)
         {
-            float strength = selected.IsActive ? 1f : .45f;
-            Vector2 target = (selected.Skill == SkillType.Hearing ? Vector2.right : Vector2.up) * strength;
+            Icon icon = selected.Skill == SkillType.Hearing ? _hearing : _smell;
+            Icon activeIcon = selected.IsActive ? icon : null;
+            if (_activeIcon != activeIcon)
+            {
+                _activeIcon?.SetActive(false, _initialized);
+                activeIcon?.SetActive(true, _initialized);
+                _activeIcon = activeIcon;
+            }
+
+            Vector2 target = (selected.Skill == SkillType.Hearing ? Vector2.right : Vector2.up) * SelectedWeight;
             _transition.Stop();
             if (!_initialized)
             {
@@ -76,34 +108,76 @@ namespace _Project.Develop.UI
         private void OnDestroy()
         {
             _transition.Stop();
+            if (_input != null) _input.Progress.Restored -= RefreshAccess;
+            _unlock?.Dispose();
+            _reveal.Stop();
             _skillSubscription?.Dispose();
             _hudFade.Stop();
+            _hearing?.StopPress();
+            _smell?.StopPress();
             _hudVisibilitySubscription?.Dispose();
         }
 
         private class Icon
         {
-            private readonly Image _image;
-            private readonly Outline _outline;
-            private readonly Color _tint;
+            private static readonly Color InactiveTint = new Color(.94f, .91f, .88f, .90f);
 
-            public Icon(Transform root)
+            private readonly Image _image;
+            private readonly Image _shadow;
+            private readonly Color _tint;
+            private readonly Vector3 _baseScale;
+            private Tween _press;
+            private float _selectionScale = 1f;
+            private float _pressScale = 1f;
+
+            public Icon(Transform root, Image shadow)
             {
                 _image = root.GetComponent<Image>();
                 _tint = _image.color;
-                _outline = root.gameObject.AddComponent<Outline>();
-                _outline.effectDistance = new Vector2(1.3f, -1.3f);
+                _baseScale = root.localScale;
+                _shadow = shadow;
             }
 
-            public void SetVisibility(float alpha) => _image.canvasRenderer.SetAlpha(alpha);
+            public void SetVisibility(float alpha)
+            {
+                _image.canvasRenderer.SetAlpha(alpha);
+                _shadow.canvasRenderer.SetAlpha(alpha);
+            }
 
             public void Apply(float weight)
             {
-                var tint = _tint;
-                tint.a *= Mathf.Lerp(.42f, 1f, weight);
-                _image.color = tint;
+                float selection = Mathf.Clamp01(weight / SelectedWeight);
+                _image.color = _tint * Color.Lerp(InactiveTint, Color.white, selection);
+                _selectionScale = Mathf.SmoothStep(1f, 1.04f, weight);
+                ApplyScale();
+            }
 
-                _outline.effectColor = new Color(1f, 1f, 1f, Mathf.Lerp(.24f, .68f, weight));
+            public void SetActive(bool active, bool animate)
+            {
+                StopPress();
+                float target = active ? .965f : 1f;
+                if (!animate)
+                {
+                    SetPressScale(target);
+                    return;
+                }
+
+                _press = Tween.Custom(this, _pressScale, target, active ? .08f : .18f,
+                    (icon, value) => icon.SetPressScale(value),
+                    active ? Ease.OutSine : Ease.InOutSine, useUnscaledTime: true);
+            }
+
+            public void StopPress() => _press.Stop();
+
+            private void SetPressScale(float value)
+            {
+                _pressScale = value;
+                ApplyScale();
+            }
+
+            private void ApplyScale()
+            {
+                _image.rectTransform.localScale = _baseScale * (_selectionScale * _pressScale);
             }
         }
     }

@@ -48,3 +48,4 @@ MonoBehaviour:
     TypeName: 
   autoRun: 1
   autoInjectGameObjects: []
+  gameSettingsDefaults: {fileID: 11400000, guid: 2fd15ee0b6d84fb79c8f11fce5417b31, type: 2}

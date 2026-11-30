@@ -1,3 +1,4 @@
+using _Project.Develop.Data.Questing.Rewards;
 using System.IO;
 using System.Reflection;
 using _Project.Develop.Data;
@@ -12,6 +13,28 @@ namespace _Project.Tests
 {
     public class EvidenceCheckpointTests
     {
+        private class UnlockRecorder
+        {
+            public int Count { get; private set; }
+            public void Publish(UnlockTarget target) => Count++;
+        }
+
+        [Test]
+        public void FirstUnlockPublishesOnceAndSkipDoesNotGrantPermanentAccess()
+        {
+            var events = new UnlockRecorder();
+            var progress = new Progression(events.Publish, System.Array.Empty<CarriageRegion>());
+            Assert.IsTrue(progress.IsOpen(UnlockTarget.Restaurant));
+            Assert.IsFalse(progress.IsOpen(UnlockTarget.Notebook));
+            progress.Unlock(UnlockTarget.Notebook);
+            progress.Unlock(UnlockTarget.Notebook);
+            Assert.AreEqual(1, events.Count);
+            progress.SkipTutorial = true;
+            Assert.IsTrue(progress.IsOpen(UnlockTarget.Baggage));
+            progress.SkipTutorial = false;
+            Assert.IsFalse(progress.IsOpen(UnlockTarget.Baggage));
+        }
+
         [Test]
         public void OnlyCorrectClueSolvesTheFillSlot()
         {
@@ -20,7 +43,7 @@ namespace _Project.Tests
             var evening = UnityEngine.ScriptableObject.CreateInstance<Clue>();
             try
             {
-                var evidence = new EvidenceService(null, new QuestRewards(new NpcStates()));
+                var evidence = new EvidenceService(null, new QuestRewards(new NpcStates(), new Progression(new UnlockRecorder().Publish, System.Array.Empty<CarriageRegion>())));
                 morning.hypothesis = evening.hypothesis = hypothesis;
                 morning.fillWord = "morning";
                 evening.fillWord = "evening";
@@ -48,7 +71,7 @@ namespace _Project.Tests
                 "Assets/_Project/Develop/Data/Evidence/Clues/OverheardKey.asset");
             var otherClue = AssetDatabase.LoadAssetAtPath<Clue>(
                 "Assets/_Project/Develop/Data/Evidence/Clues/OldEmptyCup.asset");
-            var evidence = new EvidenceService(database, new QuestRewards(new NpcStates()));
+            var evidence = new EvidenceService(database, new QuestRewards(new NpcStates(), new Progression(new UnlockRecorder().Publish, System.Array.Empty<CarriageRegion>())));
             var saved = typeof(EvidenceService).GetProperty("Clues", BindingFlags.Instance | BindingFlags.NonPublic);
             var key = CheckpointCatalog.Instance.Key(clue);
             saved.SetValue(evidence, new[] { key });

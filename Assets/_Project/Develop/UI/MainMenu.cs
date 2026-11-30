@@ -4,7 +4,6 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
 using PrimeTween;
-using Cysharp.Threading.Tasks;
 using UnityEngine.UI;
 
 namespace _Project.Develop.UI
@@ -15,6 +14,8 @@ namespace _Project.Develop.UI
         [SerializeField] private RectTransform spread;
         [SerializeField] private CanvasGroup pages;
         [SerializeField] private Button play;
+        [SerializeField] private Button settings;
+        [SerializeField] private PauseMenuView pauseMenuView;
         [SerializeField] private Image background;
         [SerializeField] private Shader backdropShader;
         [SerializeField] private Sprite starSprite;
@@ -31,7 +32,12 @@ namespace _Project.Develop.UI
 
         private void Awake()
         {
+            if (settings == null || pauseMenuView == null)
+                throw new System.InvalidOperationException(
+                    $"Main menu settings references are not assigned on {name}.");
+
             DontDestroyOnLoad(gameObject);
+            DontDestroyOnLoad(pauseMenuView.gameObject);
             backdrop = new Material(backdropShader);
             var uv = UnityEngine.Sprites.DataUtility.GetOuterUV(starSprite);
             backdrop.SetTexture("_StarTex", starSprite.texture);
@@ -39,6 +45,7 @@ namespace _Project.Develop.UI
             backdrop.SetFloat("_StarAspect", starSprite.rect.width / starSprite.rect.height);
             background.material = backdrop;
             play.onClick.AddListener(Open);
+            settings.onClick.AddListener(OpenSettings);
         }
 
         private void Start() => FadeInBackdrop();
@@ -65,9 +72,18 @@ namespace _Project.Develop.UI
         {
             if (opening) return;
             opening = true;
+            settings.gameObject.SetActive(false);
             coverEffects.enabled = false;
             Tween.StopAll(cover);
             StartCoroutine(Reveal());
+        }
+
+        private void OpenSettings()
+        {
+            if (opening)
+                return;
+
+            pauseMenuView.OpenSettingsFromMainMenu();
         }
 
         private IEnumerator Reveal()
@@ -110,6 +126,9 @@ namespace _Project.Develop.UI
                 yield return null;
                 if (turn >= 1f) break;
             }
+            while (!SceneManager.GetSceneByName("Game").isLoaded)
+                yield return null;
+
             cover.gameObject.SetActive(false);
             float reveal = 0f;
             while (reveal < 1f)
@@ -117,15 +136,13 @@ namespace _Project.Develop.UI
                 float step = Time.unscaledDeltaTime / .55f;
                 AdvanceZoom(center, ref zoom);
 
-                if (SceneManager.GetSceneByName("Game").isLoaded)
-                {
-                    reveal = Mathf.MoveTowards(reveal, 1f, step);
-                    float fade = Mathf.SmoothStep(0f, 1f, reveal);
-                    backdrop.SetFloat("_Reveal", fade);
-                    pages.alpha = 1f - fade;
-                }
+                reveal = Mathf.MoveTowards(reveal, 1f, step);
+                float fade = Mathf.SmoothStep(0f, 1f, reveal);
+                backdrop.SetFloat("_Reveal", fade);
+                pages.alpha = 1f - fade;
                 yield return null;
             }
+            Time.timeScale = 1f;
             Destroy(gameObject);
         }
 
@@ -139,8 +156,14 @@ namespace _Project.Develop.UI
 
         private void OnDestroy()
         {
+            if (play != null)
+                play.onClick.RemoveListener(Open);
+            if (settings != null)
+                settings.onClick.RemoveListener(OpenSettings);
             backdropFade.Stop();
             Destroy(backdrop);
+            if (pauseMenuView != null)
+                Destroy(pauseMenuView.gameObject);
         }
     }
 }

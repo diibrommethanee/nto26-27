@@ -18,9 +18,11 @@ MonoBehaviour:
   sticker: 0
   hypothesis: {fileID: 0}
   reward:
+    unlocks: 
     dialogueNpc: {fileID: 0}
     dialogue: {fileID: 0}
     moodNpc: {fileID: 0}
     moodIncrease: 0
   fillWord: "\u0441\u043A\u0432\u043E\u0437\u043D\u044F\u043A"
+  fillIndex: 0
   text: "\u0420\u0435\u0446\u0435\u043F\u0442 \u0443\u043D\u0435\u0441\u043B\u043E \u0441\u043A\u0432\u043E\u0437\u043D\u044F\u043A\u043E\u043C"

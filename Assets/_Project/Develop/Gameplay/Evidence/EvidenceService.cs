@@ -115,6 +115,7 @@ namespace _Project.Develop.Gameplay.Evidence
             if (!_solvedHypotheses.ContainsKey(hypothesis))
             {
                 _solvedHypotheses.Add(hypothesis, Array.AsReadOnly(answers.ToArray()));
+                _rewards.Apply(hypothesis.reward);
                 HypothesisPassed?.Invoke(hypothesis);
             }
             return true;

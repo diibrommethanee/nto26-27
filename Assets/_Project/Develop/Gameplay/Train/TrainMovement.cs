@@ -24,6 +24,7 @@ namespace _Project.Develop.Gameplay.Train
         private readonly ReactiveProperty<float> _speed = new(1f);
 
         private State _state;
+        private bool _atInitialStation;
         private float _elapsed;
         private float _duration;
 
@@ -42,8 +43,21 @@ namespace _Project.Develop.Gameplay.Train
             BeginTravelling();
         }
 
+        public void HoldAtStation()
+        {
+            _atInitialStation = true;
+            _speed.Value = 0f;
+        }
+
+        public void DepartStation()
+        {
+            _atInitialStation = false;
+            EnterState(State.Accelerating, _settings.accelerationDuration);
+        }
+
         public void Tick()
         {
+            if (_atInitialStation) return;
             _elapsed += Time.deltaTime;
 
             var progress = Mathf.Clamp01(_elapsed / _duration);

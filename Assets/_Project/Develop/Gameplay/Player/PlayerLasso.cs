@@ -19,13 +19,11 @@ namespace _Project.Develop.Gameplay.Player
         private readonly EvidenceService _evidence;
         private readonly UnityCamera _camera;
         private readonly PlayerAbility _ability;
-        private readonly Transform _owner;
         private readonly CancellationToken _destroyToken;
         private readonly List<Vector2> _points = new();
         private readonly List<float> _crossings = new();
         private readonly LassoStrokeRenderer _renderer;
         private Vector2 _startPosition;
-        private Vector2 _drawCenter;
         private float _ropeLength;
         private Vector2 _min;
         private Vector2 _max;
@@ -40,7 +38,6 @@ namespace _Project.Develop.Gameplay.Player
             _evidence = evidence;
             _camera = camera;
             _ability = ability;
-            _owner = owner.transform;
             _destroyToken = owner.GetCancellationTokenOnDestroy();
 
             _renderer = new LassoStrokeRenderer(owner, settings, _destroyToken);
@@ -67,11 +64,6 @@ namespace _Project.Develop.Gameplay.Player
             }
 
             var point = ToWorld(position);
-            if (!IsWithinDrawRadius(point))
-            {
-                FadeAndCancel();
-                return;
-            }
 
             _drawing |= Vector2.Distance(_startPosition, position) >= _settings.startMovePixels;
             var previous = _points[_points.Count - 1];
@@ -100,9 +92,8 @@ namespace _Project.Develop.Gameplay.Player
             if (_input.IsPointerOverUI)
                 return;
 
-            _drawCenter = _owner.position;
             var point = ToWorld(position);
-            if (!CanDrawAt(position) || !IsWithinDrawRadius(point))
+            if (!CanDrawAt(position))
                 return;
 
             _held = true;
@@ -144,12 +135,13 @@ namespace _Project.Develop.Gameplay.Player
             var padding = Vector2.one * _settings.edgeTolerance;
             foreach (var hit in Physics2D.OverlapAreaAll(_min - padding, _max + padding))
             {
+                if (hit && !_input.Progress.Accessible(_ability.transform.position.x, hit.bounds.center.x)) continue;
                 var clue = hit != null ? hit.GetComponentInParent<WorldClue>() : null;
                 if (clue == null || clue.IsPickup || !clue.CanCollect(_ability.ActiveSkill))
                     continue;
 
                 var position = (Vector2)hit.bounds.center;
-                if (!IsWithinDrawRadius(position) || !Contains(position, allowEdgeTolerance))
+                if (!Contains(position, allowEdgeTolerance))
                     continue;
 
                 clue.Collect(_evidence);
@@ -186,11 +178,6 @@ namespace _Project.Develop.Gameplay.Player
         {
             return !_input.CutsceneActive && !_input.IsZoomMode &&
                    _camera.pixelRect.Contains(screenPosition);
-        }
-
-        private bool IsWithinDrawRadius(Vector2 worldPosition)
-        {
-            return (worldPosition - _drawCenter).sqrMagnitude <= _settings.drawRadius * _settings.drawRadius;
         }
 
         private void AddPoint(Vector2 point)
