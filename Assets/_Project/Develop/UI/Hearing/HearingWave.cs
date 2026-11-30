@@ -7,7 +7,7 @@ namespace _Project.Develop.UI.Hearing
         private static readonly int WaveShape = Shader.PropertyToID("_CarriageWaveShape");
         private static readonly int WaveColor = Shader.PropertyToID("_CarriageWaveColor");
         [SerializeField] private float waveHeight = 8f;
-        [SerializeField] private float centerAbovePlayer = 2f;
+        private float _centerY;
         [SerializeField] private SpriteRenderer[] carriages;
         private Material _windowMaterial;
 
@@ -37,6 +37,7 @@ namespace _Project.Develop.UI.Hearing
             _windowMaterial = new Material(Resources.Load<Shader>("HearingWindowWave"));
             _waveSurface = new GameObject("Carriage hearing wave", typeof(MeshFilter), typeof(MeshRenderer));
             _waveSurface.layer = rooms[0].gameObject.layer;
+            _centerY = bounds.center.y;
             _waveSurface.transform.position = bounds.center;
             _waveSurface.transform.localScale = new Vector3(bounds.size.x, bounds.size.y, 1f);
             _waveSurface.transform.SetParent(rooms[0].transform.parent, true);
@@ -70,8 +71,8 @@ namespace _Project.Develop.UI.Hearing
 
         public void Tune(float distance, float tolerance)
         {
-            float noise = Mathf.InverseLerp(tolerance, tolerance + 0.23f, distance);
-            _targetAmplitude = Mathf.Lerp(0.045f, 1f, noise);
+            float noise = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(tolerance, tolerance + 0.48f, distance));
+            _targetAmplitude = Mathf.Lerp(0.13f, 1f, noise);
         }
 
         public void FacePlayer(Vector2 direction)
@@ -83,17 +84,17 @@ namespace _Project.Develop.UI.Hearing
 
         public void Flash() => _flash = 1f;
 
-        public void Draw(float opacity, float playerY)
+        public void Draw(float opacity)
         {
             float delta = Time.unscaledDeltaTime;
             _time += delta * 2f;
-            _amplitude = Mathf.MoveTowards(_amplitude, _targetAmplitude, delta * 4f);
+            _amplitude = Mathf.Lerp(_amplitude, _targetAmplitude, 1f - Mathf.Exp(-delta * 7f));
             _flash = Mathf.MoveTowards(_flash, 0f, delta * 2.8f);
             Color ink = Color.Lerp(signalColor, Color.white, 0.25f * _progress + 0.5f * _flash);
             float pulse = 0.68f + 0.32f * Mathf.Cos(_time * 2.2f);
             ink.a *= opacity * Mathf.Lerp(pulse, 1f, opacity);
             Shader.SetGlobalColor(WaveColor, ink);
-            Shader.SetGlobalVector(WaveShape, new Vector4(_time, waveHeight * amplitudeFraction * _amplitude * Mathf.Lerp(0.12f, 1f, opacity), playerY + centerAbovePlayer, _tilt));
+            Shader.SetGlobalVector(WaveShape, new Vector4(_time, waveHeight * amplitudeFraction * _amplitude * Mathf.Lerp(0.12f, 1f, opacity), _centerY, _tilt));
         }
     }
 }

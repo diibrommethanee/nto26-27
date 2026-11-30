@@ -22,10 +22,9 @@ Shader "Train/Hearing Window Wave"
             }
             half4 Frag(Varyings input) : SV_Target
             {
-                float phase = input.world.x * 1.4 - _CarriageWaveShape.x;
-                float crest = WaveDistance(input.world, phase);
-                float coverage = WaveCoverage(crest);
-                return half4(_CarriageWaveColor.rgb, coverage * _CarriageWaveColor.a);
+                float crest = WaveDistance(input.world);
+                float opacity = HearingWaveOpacity(input.world, crest);
+                return half4(HearingWaveInk(), opacity);
             }
             ENDHLSL
         }

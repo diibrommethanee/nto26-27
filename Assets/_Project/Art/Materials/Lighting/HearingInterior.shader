@@ -81,11 +81,11 @@ Shader "Train/Hearing Interior"
                 float2 pos = input.wavePosition;
                 float2 motion = float2(cos(pos.y * 1.8) * sin(time * 2.2),
                                        sin(pos.x * 1.3) * sin(time * 2.9 + 0.7));
-                float distanceToCrest = WaveDistance(pos, pos.x * 1.4 - time);
+                float distanceToCrest = WaveDistance(pos);
                 float strength = sqrt(saturate(_CarriageWaveColor.a));
                 float wake = exp2(-distanceToCrest * distanceToCrest * 0.48);
-                float beat = sin(pos.x * 1.4 - time);
-                motion += strength * (0.65 + 3.5 * wake) * float2(0.55 * beat, cos(pos.x * 1.4 - time));
+                float beat = sin(pos.x * 1.4) * sin(time * 2.0);
+                motion += strength * (0.65 + 3.5 * wake) * float2(0.55 * beat, cos(pos.x * 1.4) * cos(time * 2.0));
                 float2 offset = (ddx(input.uv) * motion.x + ddy(input.uv) * motion.y)
                               * (0.00135 * _ScreenParams.y * _CarriageHearingWeight);
                 half alpha = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv).a;
@@ -95,9 +95,9 @@ Shader "Train/Hearing Interior"
                 lit.a = alpha * input.color.a;
                 half4 graded = ApplyHearingGrade(lit, pos);
                 float detail = saturate(fwidth(HearingLuminance(lit.rgb)) * 9.0);
-                graded.rgb += strength * wake * (0.025 + 0.32 * detail) * half3(0.92, 0.58, 0.80);
+                graded.rgb += strength * wake * (0.025 + 0.32 * detail) * half3(0.49, 0.70, 0.96);
                 // Foreground partitions can cover the world-space ribbon at carriage joints.
-                graded.rgb = lerp(graded.rgb, _CarriageWaveColor.rgb, WaveCoverage(distanceToCrest) * _CarriageWaveColor.a);
+                graded.rgb = lerp(graded.rgb, HearingWaveInk(), HearingWaveOpacity(pos, distanceToCrest));
                 return graded;
             }
             ENDHLSL

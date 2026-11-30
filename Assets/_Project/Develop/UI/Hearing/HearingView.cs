@@ -49,7 +49,7 @@ namespace _Project.Develop.UI.Hearing
             float alpha = Mathf.SmoothStep(0f, 1f, _waveBlend);
             if (_stage == ListeningStage.ReadingTranscript)
                 alpha = Mathf.Min(alpha, _visibility.alpha);
-            wave.Draw(alpha, player.transform.position.y);
+            wave.Draw(alpha);
         }
 
         private float SignalStrength()
@@ -78,7 +78,7 @@ namespace _Project.Develop.UI.Hearing
             if (_canvas == null) return;
             _profileBlend = _waveBlend = 0f;
             Shader.SetGlobalFloat(HearingWeight, 0f);
-            wave.Draw(0f, player.transform.position.y);
+            wave.Draw(0f);
         }
         private CanvasGroup _visibility;
         private Tween _visibilityTween;
@@ -162,15 +162,11 @@ namespace _Project.Develop.UI.Hearing
         {
             const string messageText = "Поблизости ничего не слышно";
             if (repeated)
-            {
                 status.text = messageText;
-                FadeIn();
-            }
             else
-            {
-                _visibility.alpha = 1f;
                 StartWriting(messageText);
-            }
+
+            FadeIn();
         }
 
         private HearingSource FindNearestSource(Vector3 playerPosition)
