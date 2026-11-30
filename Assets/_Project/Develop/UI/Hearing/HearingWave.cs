@@ -71,7 +71,7 @@ namespace _Project.Develop.UI.Hearing
 
         public void Tune(float distance, float tolerance)
         {
-            float noise = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(tolerance, tolerance + 0.48f, distance));
+            float noise = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(tolerance, tolerance + 0.18f, distance));
             _targetAmplitude = Mathf.Lerp(0.13f, 1f, noise);
         }
 

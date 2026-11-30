@@ -1,5 +1,6 @@
 #ifndef PROJECT_HEARING_GRADE_INCLUDED
 #define PROJECT_HEARING_GRADE_INCLUDED
+#include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Color.hlsl"
 
 float _CarriageHearingWeight;
 float4 _CarriageWaveShape;
@@ -55,7 +56,12 @@ float WaveCoverage(float crest)
 }
 half3 HearingWaveInk()
 {
-    return lerp(_CarriageWaveColor.rgb, half3(0.37, 0.66, 1.0), 0.55);
+    half3 waveInk = half3(86.0, 114.0, 154.0) / 255.0;
+#if defined(UNITY_COLORSPACE_GAMMA)
+    return waveInk;
+#else
+    return SRGBToLinear(waveInk);
+#endif
 }
 
 float HearingWaveOpacity(float2 position, float crest)
@@ -64,37 +70,37 @@ float HearingWaveOpacity(float2 position, float crest)
     float time = _CarriageWaveShape.x * 0.72;
     float echoes = 0.0;
     [unroll]
-    for (int i = 0; i < 4; i++)
+    for (int i = 0; i < 2; i++)
     {
         // Each packet stays centered at a fixed place in the carriage.
-        float cellWidth = 4.2 + i * 0.9;
+        float cellWidth = 10.2 + i * 3.1;
         float cellPosition = (position.x + i * 1.73) / cellWidth;
         float cell = floor(cellPosition);
         float local = frac(cellPosition) - 0.5;
         float seed = frac(sin(cell * 73.17 + i * 19.63) * 4375.1);
-        float clock = time * (0.18 + seed * 0.24) + seed;
+        float clock = time * (0.14 + seed * 0.18) + seed;
         float variation = frac(sin(floor(clock) * 53.13 + seed * 187.1) * 4375.1);
         float onset = 0.04 + variation * 0.25;
         float age = frac(clock) - onset;
-        float pulse = smoothstep(0.0, 0.19, age) * (1.0 - smoothstep(0.20, 0.60 + variation * 0.08, age));
-        float packet = 1.0 - smoothstep(0.16, 0.46 + seed * 0.03, abs(local));
+        float pulse = smoothstep(0.0, 0.25, age) * (1.0 - smoothstep(0.20, 0.60 + variation * 0.08, age));
+        float packet = 1.0 - smoothstep(0.24, 0.48, abs(local));
 
-        float pitch = 26.0 + i * 8.0 + variation * 12.0;
+        float pitch = 19.0 + i * 4.0 + variation * 5.0;
         float phase = local * pitch;
         float fundamental = sin(phase);
-        float harmonic = sin(phase * 2.0) * cos(age * 9.0);
-        float signal = lerp(fundamental, fundamental * 0.68 + harmonic * 0.32, seed);
-        float height = (0.17 + seed * 0.28) * packet * pulse;
+        float harmonic = sin(phase * 2.0) * cos(age * 4.0);
+        float signal = lerp(fundamental, fundamental * 0.90 + harmonic * 0.10, seed);
+        float height = (0.21 + seed * 0.23) * pulse;
         if (i < 2)
             height *= lerp(1.0, 0.55, strength * (1.0 - saturate(_CarriageWaveShape.y)));
-        float lane = (i - 1.5) * 1.12 + (seed - 0.5) * 0.32;
+        float lane = (i == 0 ? -1.55 : 1.65) + (seed - 0.5) * 0.32;
         float center = _CarriageWaveShape.z + lane + height * signal;
         float distance = abs(position.y - center);
         float aa = min(fwidth(distance), 0.08);
-        float trace = 1.0 - smoothstep(0.0, 0.04 + aa, distance);
-        float halo = 1.0 - smoothstep(0.01, 0.13 + aa, distance);
-        float opacity = (0.64 * trace + 0.36 * halo) * packet * pulse
-                      * (0.18 + variation * 0.09 + strength * 0.07);
+        float trace = 1.0 - smoothstep(0.0, 0.07 + aa, distance);
+        float halo = 1.0 - smoothstep(0.02, 0.20 + aa, distance);
+        float opacity = (0.23 * trace + 0.77 * halo) * packet * pulse
+                      * (0.12 + variation * 0.055 + strength * 0.04);
         echoes = max(echoes, opacity);
     }
     return max(WaveCoverage(crest) * strength, echoes * _CarriageHearingWeight);

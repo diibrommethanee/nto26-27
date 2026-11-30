@@ -12,9 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: df43e7a9fed8b0d41a3a670dab1e80b9, type: 3}
   m_Name: HearingIndicator
   m_EditorClassIdentifier: Data::_Project.Develop.Data.Surfaces.SurfaceStyle
-  fill: {r: 0.10, g: 0.20, b: 0.30, a: 1}
-  edge: {r: 0.32, g: 0.64, b: 0.78, a: 1}
-  accent: {r: 0.62, g: 0.89, b: 0.97, a: 1}
+  fill: {r: 0.10, g: 0.17, b: 0.30, a: 1}
+  edge: {r: 0.20, g: 0.39, b: 0.79, a: 1}
+  accent: {r: 0.58, g: 0.72, b: 0.94, a: 1}
   rounding: 15
   fusion: 35.88
   border: 3.2

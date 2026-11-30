@@ -82,6 +82,7 @@ namespace _Project.Develop.UI.Hearing
         }
         private CanvasGroup _visibility;
         private Tween _visibilityTween;
+        private bool _changingSignal;
         private float _statusAlpha;
         private HearingSource _source;
         private Vector3? _lastNoSignalOrigin;
@@ -117,6 +118,7 @@ namespace _Project.Develop.UI.Hearing
             if (!message.IsActive)
             {
                 _visibilityTween.Stop();
+                _changingSignal = false;
                 _source = null;
                 _tuning = null;
                 FadeOut();
@@ -130,6 +132,7 @@ namespace _Project.Develop.UI.Hearing
         private void ShowSignal(HearingSource source, Vector3 playerPosition)
         {
             _visibilityTween.Stop();
+            _changingSignal = false;
             if (_writer.isActiveAndEnabled) _writer.StopWriter();
             _writer.enabled = false;
             _source = source;
@@ -240,7 +243,20 @@ namespace _Project.Develop.UI.Hearing
             if (_stage == ListeningStage.Tuning)
             {
                 var nearest = FindNearestSource(playerPosition);
-                if (_source != nearest) ShowSignal(nearest, playerPosition);
+                if (_changingSignal) return;
+                if (_source != nearest)
+                {
+                    _changingSignal = true;
+                    _visibilityTween.Stop();
+                    _visibilityTween = Tween.Alpha(_visibility, 0f, ExitSeconds,
+                        Ease.InOutSine, useUnscaledTime: true);
+                    _visibilityTween.OnComplete(this, view =>
+                    {
+                        var position = view.player.transform.position;
+                        view.ShowSignal(view.FindNearestSource(position), position);
+                    });
+                    return;
+                }
             }
 
             if (_source == null) return;

@@ -95,7 +95,7 @@ Shader "Train/Hearing Interior"
                 lit.a = alpha * input.color.a;
                 half4 graded = ApplyHearingGrade(lit, pos);
                 float detail = saturate(fwidth(HearingLuminance(lit.rgb)) * 9.0);
-                graded.rgb += strength * wake * (0.025 + 0.32 * detail) * half3(0.49, 0.70, 0.96);
+                graded.rgb += strength * wake * (0.025 + 0.32 * detail) * half3(0.20, 0.39, 0.79);
                 // Foreground partitions can cover the world-space ribbon at carriage joints.
                 graded.rgb = lerp(graded.rgb, HearingWaveInk(), HearingWaveOpacity(pos, distanceToCrest));
                 return graded;
