@@ -24,11 +24,13 @@ namespace _Project.Develop.UI
 
         private void Awake()
         {
-            if (settings == null || pauseMenuView == null || background == null
+            if (play == null || settings == null || pauseMenuView == null || background == null
                 || backdropShader == null || starSprite == null)
                 throw new System.InvalidOperationException(
                     $"Main menu references are not assigned on {name}.");
 
+            ConfigureButtonAnimations(play);
+            ConfigureButtonAnimations(settings);
             DontDestroyOnLoad(gameObject);
             background.gameObject.SetActive(true);
             DontDestroyOnLoad(pauseMenuView.gameObject);
@@ -40,6 +42,17 @@ namespace _Project.Develop.UI
             background.material = backdrop;
             play.onClick.AddListener(Open);
             settings.onClick.AddListener(OpenSettings);
+        }
+
+        private static void ConfigureButtonAnimations(Button button)
+        {
+            var effects = button.GetComponent<UIEffects>();
+            if (effects == null)
+                effects = button.gameObject.AddComponent<UIEffects>();
+
+            effects.SetUnscaledTime(true);
+            effects.SetEffect(UIEffectType.HoverScale, true);
+            effects.SetEffect(UIEffectType.PressScale, true);
         }
 
         private void Update()
@@ -62,6 +75,7 @@ namespace _Project.Develop.UI
             if (opening)
                 return;
 
+            pauseMenuView.gameObject.SetActive(true);
             pauseMenuView.OpenSettingsFromMainMenu();
         }
 

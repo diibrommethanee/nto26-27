@@ -82,9 +82,12 @@ namespace _Project.Develop.Infrastructure.DI
             if (!scene.IsValid() || !scene.isLoaded || scene.name != "Bootstrap")
                 return;
 
-            foreach (var root in scene.GetRootGameObjects())
-            foreach (var view in root.GetComponentsInChildren<PauseMenuView>(true))
+            foreach (var view in UnityEngine.Object.FindObjectsByType<PauseMenuView>(FindObjectsInactive.Include))
             {
+                var viewScene = view.gameObject.scene;
+                if (viewScene.name != scene.name && viewScene.name != "DontDestroyOnLoad")
+                    continue;
+
                 if (_resolver != null && _injectedPauseMenus.Add(view))
                     _resolver.InjectGameObject(view.gameObject);
 

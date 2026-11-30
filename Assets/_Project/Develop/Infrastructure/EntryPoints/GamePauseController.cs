@@ -39,7 +39,7 @@ namespace _Project.Develop.Infrastructure.EntryPoints
 
         private void TogglePause()
         {
-            if (_transitioning)
+            if (_transitioning || UnityEngine.Object.FindFirstObjectByType<MainMenu>() != null)
                 return;
 
             if (!_paused)
