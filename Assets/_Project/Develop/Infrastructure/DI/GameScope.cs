@@ -1,4 +1,3 @@
-using System;
 using System.Linq;
 using _Project.Develop.Data;
 using _Project.Develop.UI;
@@ -20,7 +19,6 @@ using _Project.Develop.Gameplay.Tea;
 using _Project.Develop.Infrastructure.EntryPoints;
 using MessagePipe;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 using VContainer;
 using VContainer.Unity;
 
@@ -54,7 +52,7 @@ namespace _Project.Develop.Infrastructure.DI
             RegisterInvestigation(builder, options);
             RegisterTrain(builder, options);
             RegisterCheckpoints(builder, sceneRoots);
-            RegisterPauseMenu(builder);
+            RegisterPauseMenu(builder, sceneRoots);
         }
 
         private void RegisterDayAndTea(IContainerBuilder builder, MessagePipeOptions options)
@@ -136,27 +134,9 @@ namespace _Project.Develop.Infrastructure.DI
             builder.RegisterEntryPoint<GameEntryPoint>();
         }
 
-        private static void RegisterPauseMenu(IContainerBuilder builder)
+        private static void RegisterPauseMenu(IContainerBuilder builder, GameObject[] sceneRoots)
         {
-            var view = PauseMenuView.Instance;
-            if (view == null)
-            {
-                var bootstrap = SceneManager.GetSceneByName("Bootstrap");
-                if (bootstrap.IsValid() && bootstrap.isLoaded)
-                {
-                    view = bootstrap.GetRootGameObjects()
-                        .SelectMany(root => root.GetComponentsInChildren<PauseMenuView>(true))
-                        .SingleOrDefault();
-                }
-            }
-
-            if (view == null)
-                throw new InvalidOperationException(
-                    "Add exactly one configured PauseMenuView Canvas as a root object in the loaded Bootstrap scene.");
-
-            if (!view.gameObject.activeSelf)
-                view.gameObject.SetActive(true);
-
+            var view = sceneRoots.SelectMany(root => root.GetComponents<PauseMenuView>()).Single();
             builder.RegisterInstance(view);
             builder.RegisterEntryPoint<GamePauseController>();
         }
