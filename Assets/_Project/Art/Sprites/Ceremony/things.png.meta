@@ -63,7 +63,7 @@ TextureImporter:
   spriteMeshType: 1
   alignment: 0
   spritePivot: {x: 0.5, y: 0.5}
-  spritePixelsToUnits: 350
+  spritePixelsToUnits: 100
   spriteBorder: {x: 0, y: 0, z: 0, w: 0}
   spriteGenerateFallbackPhysicsShape: 1
   alphaUsage: 1
@@ -110,32 +110,6 @@ TextureImporter:
     ignorePlatformSupport: 0
     androidETC2FallbackOverride: 0
     forceMaximumCompressionQuality_BC6H_BC7: 0
-  - serializedVersion: 4
-    buildTarget: WebGL
-    maxTextureSize: 2048
-    resizeAlgorithm: 0
-    textureFormat: -1
-    textureCompression: 1
-    compressionQuality: 50
-    crunchedCompression: 0
-    allowsAlphaSplitting: 0
-    overridden: 0
-    ignorePlatformSupport: 0
-    androidETC2FallbackOverride: 0
-    forceMaximumCompressionQuality_BC6H_BC7: 0
-  - serializedVersion: 4
-    buildTarget: WindowsStoreApps
-    maxTextureSize: 2048
-    resizeAlgorithm: 0
-    textureFormat: -1
-    textureCompression: 1
-    compressionQuality: 50
-    crunchedCompression: 0
-    allowsAlphaSplitting: 0
-    overridden: 0
-    ignorePlatformSupport: 0
-    androidETC2FallbackOverride: 0
-    forceMaximumCompressionQuality_BC6H_BC7: 0
   spriteSheet:
     serializedVersion: 2
     sprites:
@@ -143,10 +117,10 @@ TextureImporter:
       name: things_0
       rect:
         serializedVersion: 2
-        x: 63
-        y: 324
-        width: 807
-        height: 645
+        x: 62
+        y: 326
+        width: 804
+        height: 641
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -165,10 +139,10 @@ TextureImporter:
       name: things_1
       rect:
         serializedVersion: 2
-        x: 1028
-        y: 601
-        width: 363
-        height: 386
+        x: 1034
+        y: 607
+        width: 355
+        height: 381
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -187,10 +161,10 @@ TextureImporter:
       name: things_2
       rect:
         serializedVersion: 2
-        x: 1428
-        y: 599
-        width: 346
-        height: 339
+        x: 1424
+        y: 603
+        width: 347
+        height: 338
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -209,10 +183,10 @@ TextureImporter:
       name: things_3
       rect:
         serializedVersion: 2
-        x: 1051
-        y: 91
-        width: 495
-        height: 419
+        x: 1822
+        y: 597
+        width: 327
+        height: 382
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -231,10 +205,10 @@ TextureImporter:
       name: things_4
       rect:
         serializedVersion: 2
-        x: 1821
-        y: 594
-        width: 329
-        height: 378
+        x: 2269
+        y: 341
+        width: 273
+        height: 615
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -253,10 +227,10 @@ TextureImporter:
       name: things_5
       rect:
         serializedVersion: 2
-        x: 2264
-        y: 343
-        width: 274
-        height: 618
+        x: 1053
+        y: 93
+        width: 493
+        height: 418
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -265,8 +239,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: b8ab144a1f3a40d4a958e05a3e81d911
-      internalID: -930660817
+      spriteID: 4acc2453d69767c44b89d2f555f54be7
+      internalID: 91635784
       vertices: []
       indices: 
       edges: []
@@ -275,7 +249,7 @@ TextureImporter:
     customData: 
     physicsShape: []
     bones: []
-    spriteID: d28904595dea76f4586b509790c92d99
+    spriteID: c81b3342b6edcb14bb711f4b8aa1ca1d
     internalID: 0
     vertices: []
     indices: 
@@ -283,14 +257,16 @@ TextureImporter:
     weights: []
     secondaryTextures: []
     spriteCustomMetadata:
-      entries: []
+      entries:
+      - key: SpriteEditor.SliceSettings
+        value: '{"sliceOnImport":false,"gridCellCount":{"x":1.0,"y":1.0},"gridSpriteSize":{"x":64.0,"y":64.0},"gridSpriteOffset":{"x":0.0,"y":0.0},"gridSpritePadding":{"x":0.0,"y":0.0},"pivot":{"x":0.5,"y":0.5},"pivotPixels":{"x":0.0,"y":0.0},"autoSlicingMethod":0,"spriteAlignment":0,"pivotUnitMode":0,"slicingType":0,"keepEmptyRects":false,"isAlternate":false}'
     nameFileIdTable:
       things_0: 1438586877017756170
       things_1: -1791379330777487337
       things_2: 8632197195026990477
       things_3: 3599464253535848085
       things_4: -4708178511617437212
-      things_5: -930660817
+      things_5: 91635784
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

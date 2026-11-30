@@ -16,6 +16,7 @@ using UnityEngine.UI;
 using VContainer;
 
 using _Project.Develop.Data.Questing.Rewards;
+using _Project.Develop.Data.Questing.Quests;
 
 namespace _Project.Develop.UI.Timeline
 {
@@ -42,6 +43,7 @@ namespace _Project.Develop.UI.Timeline
         private NpcTeaService _npcTea;
         private NextDayBuffService _buffService;
         private IPublisher<DayEndingCutsceneFinished> _finished;
+        private IPublisher<QuestEventType> _questActions;
         private IDisposable _subscription;
         private PlayableDirector _director;
         private enum EndingStage
@@ -80,13 +82,14 @@ namespace _Project.Develop.UI.Timeline
         [Inject]
         private void Construct(IBufferedSubscriber<DayPhaseChanged> phases, InputController input, DialogueRunner dialogueRunner,
             IPublisher<DayEndingCutsceneFinished> finished, NextDayBuffService buffService,
-            NpcTeaService npcTea, NextDayTransition nextDay)
+            NpcTeaService npcTea, NextDayTransition nextDay, IPublisher<QuestEventType> questActions)
         {
             _nextDay = nextDay;
             _npcTea = npcTea;
             _input = input;
             _dialogueRunner = dialogueRunner;
             _finished = finished;
+            _questActions = questActions;
             _buffService = buffService;
             _director = GetComponent<PlayableDirector>();
             _director.playOnAwake = false;
@@ -194,6 +197,7 @@ namespace _Project.Develop.UI.Timeline
             _input.SetCutsceneActive(false);
 
             _buffService.SetPendingIngredients(ingredients);
+            _questActions.Publish(QuestEventType.TeaDrunk);
 
             if (_stage != EndingStage.Idle) _finished.Publish(new DayEndingCutsceneFinished());
 
@@ -206,7 +210,7 @@ namespace _Project.Develop.UI.Timeline
             if (!_teaForNpc)
                 return;
 
-            _npcTea.TryServe(npc, ingredients);
+            bool served = _npcTea.TryServe(npc, ingredients);
 
             _teaForNpc = false;
             if (hud != null)
@@ -214,6 +218,7 @@ namespace _Project.Develop.UI.Timeline
             _input.SetCutsceneActive(false);
 
             HideNpcTeaCanvas();
+            if (served) _questActions.Publish(QuestEventType.TeaServed);
         }
 
         private GameObject GetNpcTeaStage() => npcTeaStage != null ? npcTeaStage : teaStage;

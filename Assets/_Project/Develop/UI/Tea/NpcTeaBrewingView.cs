@@ -12,6 +12,7 @@ namespace _Project.Develop.UI.Tea
         [Header("NPC tea actions")]
         [SerializeField] private Button restartButton;
         [SerializeField] private Button offerTeaButton;
+        [SerializeField] private TMPro.TMP_Text guestNameLabel;
 
         private NpcData _targetNpc;
         private string _initialRestartButtonLabel;
@@ -30,6 +31,7 @@ namespace _Project.Develop.UI.Tea
 
             BeginBrewing();
             _targetNpc = npc;
+            guestNameLabel.text = npc.displayName;
             return true;
         }
 

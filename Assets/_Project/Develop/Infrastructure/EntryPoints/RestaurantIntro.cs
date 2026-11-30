@@ -1,7 +1,6 @@
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using _Project.Develop.Gameplay.Camera;
-using _Project.Develop.Gameplay.Dialogue;
 using _Project.Develop.Gameplay.Input;
 using _Project.Develop.Gameplay.NPC;
 using _Project.Develop.Gameplay.Player;
@@ -19,14 +18,12 @@ namespace _Project.Develop.Infrastructure.EntryPoints
         [SerializeField] private NpcInteract fih;
         private InputController _input;
         private TrainMovement _train;
-        private DialogueRunner _dialogue;
 
         [Inject]
-        public void Construct(InputController input, TrainMovement train, DialogueRunner dialogue)
+        public void Construct(InputController input, TrainMovement train)
         {
             _input = input;
             _train = train;
-            _dialogue = dialogue;
         }
 
         public void Skip() => player.PlaceBesideNpc(fih, entrance.position);
@@ -45,7 +42,6 @@ namespace _Project.Develop.Infrastructure.EntryPoints
             _train.DepartStation();
             trainCamera.EndEntranceShot();
             fih.Interact();
-            await UniTask.WaitWhile(() => _dialogue.IsRunning, cancellationToken: cancellationToken);
             _input.SetCutsceneActive(false);
         }
     }
