@@ -51,6 +51,15 @@ namespace _Project.Develop.UI
         public bool IsPauseRootVisible { get; private set; }
         private bool _listenersBound;
         private bool _settingsOpenedFromMainMenu;
+        private CanvasGroup _settingsCanvasGroup;
+        private RectTransform _settingsRect;
+        private Sequence _settingsTransition;
+        private Vector3 _settingsScale;
+        private Vector2 _settingsPosition;
+
+        private const float SettingsOpenDuration = 0.28f;
+        private const float SettingsOpenOffset = 24f;
+        private const float SettingsClosedScale = 0.96f;
 
         private void Awake()
         {
@@ -71,6 +80,16 @@ namespace _Project.Develop.UI
                 || resolutionButton == null || resolutionValueText == null)
                 throw new InvalidOperationException(
                     $"Pause menu references are not fully assigned on {name}.");
+
+            _settingsRect = settingsPanel.transform as RectTransform;
+            if (_settingsRect == null)
+                throw new InvalidOperationException(
+                    $"The settings panel must have a RectTransform on {name}.");
+            _settingsCanvasGroup = settingsPanel.GetComponent<CanvasGroup>();
+            if (_settingsCanvasGroup == null)
+                _settingsCanvasGroup = settingsPanel.AddComponent<CanvasGroup>();
+            _settingsScale = _settingsRect.localScale;
+            _settingsPosition = _settingsRect.anchoredPosition;
 
             resumeButton.onClick.AddListener(OnResumeClicked);
             settingsButton.onClick.AddListener(ShowSettings);
@@ -103,11 +122,14 @@ namespace _Project.Develop.UI
 
         public void ShowSettings()
         {
+            var shouldAnimate = !settingsPanel.activeSelf;
             _settingsOpenedFromMainMenu = false;
             IsPauseRootVisible = false;
             pausePanel.SetActive(false);
             settingsPanel.SetActive(true);
             SetSelected(settingsBackButton);
+            if (shouldAnimate)
+                AnimateSettingsOpen();
         }
 
         public void OpenSettingsFromMainMenu()
@@ -188,6 +210,29 @@ namespace _Project.Develop.UI
 
         private void OnResolutionNextClicked() => ResolutionNextRequested?.Invoke();
 
+        private void AnimateSettingsOpen()
+        {
+            _settingsTransition.Stop();
+            _settingsRect.localScale = _settingsScale * SettingsClosedScale;
+            _settingsRect.anchoredPosition = _settingsPosition - Vector2.up * SettingsOpenOffset;
+            _settingsCanvasGroup.alpha = 0f;
+            _settingsCanvasGroup.interactable = false;
+            _settingsCanvasGroup.blocksRaycasts = false;
+
+            _settingsTransition = Sequence.Create(useUnscaledTime: true)
+                .Group(Tween.Scale(_settingsRect, _settingsScale, SettingsOpenDuration,
+                    Ease.OutBack))
+                .Group(Tween.UIAnchoredPosition(_settingsRect, _settingsPosition,
+                    SettingsOpenDuration, Ease.OutCubic))
+                .Group(Tween.Alpha(_settingsCanvasGroup, 1f, SettingsOpenDuration,
+                    Ease.OutCubic));
+            _settingsTransition.OnComplete(this, view =>
+            {
+                view._settingsCanvasGroup.interactable = true;
+                view._settingsCanvasGroup.blocksRaycasts = true;
+            });
+        }
+
         private void SetCheckbox(Toggle toggle, Image image, bool isOn, bool animate)
         {
             toggle.SetIsOnWithoutNotify(isOn);
@@ -225,6 +270,7 @@ namespace _Project.Develop.UI
 
         private void OnDestroy()
         {
+            _settingsTransition.Stop();
             if (!_listenersBound)
                 return;
 
