@@ -12,7 +12,7 @@ namespace _Project.Develop.Infrastructure.Settings
 {
     public sealed class GameSettingsService : IGameSettings, IDisposable
     {
-        private const string SettingsFileName = "game-settings.json";
+        public static string SettingsPath => Path.Combine(Application.persistentDataPath, "game-settings.json");
         private const string LegacyInvertMouseScrollKey = "Nto26-27.InvertMouseScroll";
         private static readonly TimeSpan SaveDelay = TimeSpan.FromMilliseconds(350);
 
@@ -58,7 +58,7 @@ namespace _Project.Develop.Infrastructure.Settings
                 || _defaults.TextSizeScaleMax < _defaults.TextSizeScaleMin)
                 throw new InvalidOperationException("Game settings maximum values must be greater than or equal to their minimum values.");
 
-            _settingsPath = Path.Combine(Application.persistentDataPath, SettingsFileName);
+            _settingsPath = SettingsPath;
             var data = Load();
             _data = data;
             Normalize(_data);

@@ -15,7 +15,8 @@ MonoBehaviour:
   speed: 3
   acceleration: 8
   stoppingDistance: 0.05
-  drawRadius: 4
+  flightSpeed: 7
+  flightHeight: 0.55
   maxRopeLength: 7
   startMovePixels: 12
   pointSpacing: 0.02

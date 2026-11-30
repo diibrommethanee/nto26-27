@@ -31,6 +31,7 @@ namespace _Project.Develop.Gameplay.Quests
         private QuestProgress DefaultTrackedQuest => _activeQuests.LastOrDefault() ?? _completedQuests.LastOrDefault();
 
         public QuestProgress TrackedQuest { get; private set; }
+        public event Action ActiveTargetsChanged;
         public event Action<QuestProgress> TrackedQuestChanged;
 
         private void Track(QuestProgress progress)
@@ -62,6 +63,7 @@ namespace _Project.Develop.Gameplay.Quests
                 .FirstOrDefault(quest => CheckpointCatalog.Instance.Key(quest.Data) == _restoredTrackedKey);
             _restoredTrackedKey = null;
             Track(tracked ?? DefaultTrackedQuest);
+            ActiveTargetsChanged?.Invoke();
         }
 
         [Save] private Dictionary<string, int[]> SavedQuests
@@ -132,13 +134,15 @@ namespace _Project.Develop.Gameplay.Quests
 
             _activeQuests.Add(progress);
             Track(progress);
+            ActiveTargetsChanged?.Invoke();
             return true;
         }
 
         public void RemoveQuest(Quest quest)
         {
-            _activeQuests.RemoveAll(x => x.Data == quest);
+            var removed = _activeQuests.RemoveAll(x => x.Data == quest);
             if (TrackedQuest?.Data == quest) Track(DefaultTrackedQuest);
+            if (removed > 0) ActiveTargetsChanged?.Invoke();
             Debug.Log("Quest removed");
         }
 
@@ -172,6 +176,7 @@ namespace _Project.Develop.Gameplay.Quests
             if (target == null)
                 return;
 
+            var targetsChanged = false;
             for (var i = _activeQuests.Count - 1; i >= 0; i--)
             {
                 var quest = _activeQuests[i];
@@ -184,12 +189,15 @@ namespace _Project.Develop.Gameplay.Quests
                     new QuestStepCompletedEvent(quest.Data, step.Data.id));
 
                 quest.AdvanceStep();
+                targetsChanged = true;
 
                 if (quest.IsCompleted)
                     CompleteQuest(quest);
                 else
                     Track(quest);
             }
+
+            if (targetsChanged) ActiveTargetsChanged?.Invoke();
         }
 
         private void CompleteQuest(QuestProgress quest)

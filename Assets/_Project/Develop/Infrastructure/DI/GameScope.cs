@@ -1,4 +1,3 @@
-using System;
 using System.Linq;
 using _Project.Develop.Data;
 using _Project.Develop.UI;
@@ -20,9 +19,10 @@ using _Project.Develop.Gameplay.Tea;
 using _Project.Develop.Infrastructure.EntryPoints;
 using MessagePipe;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 using VContainer;
 using VContainer.Unity;
+
+using _Project.Develop.Data.Questing.Rewards;
 
 namespace _Project.Develop.Infrastructure.DI
 {
@@ -35,6 +35,7 @@ namespace _Project.Develop.Infrastructure.DI
         [SerializeField] private EvidenceDatabase evidenceDatabase;
         [SerializeField] private PlayerStats playerStats;
         
+        [SerializeField] private CarriageRegion[] carriages;
         protected override void Configure(IContainerBuilder builder)
         {
             var sceneRoots = gameObject.scene.GetRootGameObjects();
@@ -51,7 +52,7 @@ namespace _Project.Develop.Infrastructure.DI
             RegisterInvestigation(builder, options);
             RegisterTrain(builder, options);
             RegisterCheckpoints(builder, sceneRoots);
-            RegisterPauseMenu(builder);
+            RegisterPauseMenu(builder, sceneRoots);
         }
 
         private void RegisterDayAndTea(IContainerBuilder builder, MessagePipeOptions options)
@@ -96,6 +97,15 @@ namespace _Project.Develop.Infrastructure.DI
 
         private void RegisterInvestigation(IContainerBuilder builder, MessagePipeOptions options)
         {
+            builder.RegisterMessageBroker<UnlockTarget>(options);
+            builder.Register(c =>
+            {
+                var progress = new Progression(c.Resolve<IPublisher<UnlockTarget>>().Publish, carriages);
+#if UNITY_EDITOR
+                progress.SkipTutorial = UnityEditor.EditorPrefs.GetBool("nto26-27.SkipTutorial", false);
+#endif
+                return progress;
+            }, Lifetime.Scoped).AsSelf().As<ISavable>();
             builder.Register<QuestRewards>(Lifetime.Scoped);
             builder.RegisterMessageBroker<QuestCompletedEvent>(options);
             builder.RegisterMessageBroker<QuestStepCompletedEvent>(options);
@@ -120,30 +130,13 @@ namespace _Project.Develop.Infrastructure.DI
             builder.Register<CheckpointService>(Lifetime.Scoped).AsSelf().As<ICheckpointService>();
             var indicator = sceneRoots.SelectMany(root => root.GetComponentsInChildren<CheckpointIndicator>(true)).Single();
             builder.RegisterInstance(indicator);
+            builder.RegisterInstance(sceneRoots.SelectMany(root => root.GetComponentsInChildren<RestaurantIntro>(true)).Single());
             builder.RegisterEntryPoint<GameEntryPoint>();
         }
 
-        private static void RegisterPauseMenu(IContainerBuilder builder)
+        private static void RegisterPauseMenu(IContainerBuilder builder, GameObject[] sceneRoots)
         {
-            var view = PauseMenuView.Instance;
-            if (view == null)
-            {
-                var bootstrap = SceneManager.GetSceneByName("Bootstrap");
-                if (bootstrap.IsValid() && bootstrap.isLoaded)
-                {
-                    view = bootstrap.GetRootGameObjects()
-                        .SelectMany(root => root.GetComponentsInChildren<PauseMenuView>(true))
-                        .SingleOrDefault();
-                }
-            }
-
-            if (view == null)
-                throw new InvalidOperationException(
-                    "Add exactly one configured PauseMenuView Canvas as a root object in the loaded Bootstrap scene.");
-
-            if (!view.gameObject.activeSelf)
-                view.gameObject.SetActive(true);
-
+            var view = sceneRoots.SelectMany(root => root.GetComponents<PauseMenuView>()).Single();
             builder.RegisterInstance(view);
             builder.RegisterEntryPoint<GamePauseController>();
         }

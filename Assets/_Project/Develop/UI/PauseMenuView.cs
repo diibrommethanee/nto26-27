@@ -9,7 +9,7 @@ using UnityEngine.UI;
 namespace _Project.Develop.UI
 {
     [RequireComponent(typeof(Canvas), typeof(CanvasGroup))]
-    public sealed class PauseMenuView : MonoBehaviour
+    public class PauseMenuView : MonoBehaviour
     {
         [SerializeField] private CanvasGroup canvasGroup;
         [SerializeField] private GameObject pausePanel;
@@ -48,21 +48,14 @@ namespace _Project.Develop.UI
         public event Action<float> SoundVolumeChanged;
         public event Action ResolutionNextRequested;
 
-        public static PauseMenuView Instance { get; private set; }
         public bool IsPauseRootVisible { get; private set; }
         private bool _listenersBound;
         private bool _settingsOpenedFromMainMenu;
 
         private void Awake()
         {
-            if (Instance != null && Instance != this)
-            {
-                Destroy(gameObject);
-                return;
-            }
-
             if (transform.parent != null)
-                throw new InvalidOperationException("The PauseMenuView Canvas must be a root object in the Bootstrap scene.");
+                throw new InvalidOperationException("The PauseMenuView Canvas must be a scene root object.");
 
             if (canvasGroup == null)
                 canvasGroup = GetComponent<CanvasGroup>();
@@ -78,9 +71,6 @@ namespace _Project.Develop.UI
                 || resolutionButton == null || resolutionValueText == null)
                 throw new InvalidOperationException(
                     $"Pause menu references are not fully assigned on {name}.");
-
-            Instance = this;
-            DontDestroyOnLoad(gameObject);
 
             resumeButton.onClick.AddListener(OnResumeClicked);
             settingsButton.onClick.AddListener(ShowSettings);
@@ -235,9 +225,6 @@ namespace _Project.Develop.UI
 
         private void OnDestroy()
         {
-            if (Instance == this)
-                Instance = null;
-
             if (!_listenersBound)
                 return;
 

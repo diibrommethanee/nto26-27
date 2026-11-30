@@ -40,6 +40,7 @@ namespace _Project.Develop.UI.Dialogue
         [SerializeField] private Transform playerDialogueAnchor;
 
         private const float MinWorldBlobHeight = 110f;
+        private int _worldLineShownFrame = -1;
         private TMPWriter _worldWriter;
         private SurfaceGraphic _worldSurface;
         private SurfaceStyle _defaultWorldStyle;
@@ -195,7 +196,9 @@ namespace _Project.Develop.UI.Dialogue
             _blobEntrance = Tween.Scale(worldBlob, 1f, 0.19f, Ease.OutCubic);
             if (_worldWriter.IsWriting) _worldWriter.StopWriter();
             _worldWriter.SetText(text);
-            _worldWriter.StartWriter();
+            worldContent.ForceMeshUpdate();
+            _worldLineShownFrame = Time.frameCount;
+            _worldWriter.RestartWriter();
         }
 
         private void PlaceWorldBubble(Transform anchor, bool followAnchor)
@@ -356,7 +359,7 @@ namespace _Project.Develop.UI.Dialogue
 
         private void OnContinueClicked()
         {
-            if (!_runner.IsRunning || _runner.IsChoosing)
+            if (!_runner.IsRunning || _runner.IsChoosing || _worldLineShownFrame == Time.frameCount)
                 return;
 
             var writer = ActiveWriter;

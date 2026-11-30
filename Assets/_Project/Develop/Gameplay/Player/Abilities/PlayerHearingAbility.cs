@@ -19,17 +19,13 @@ namespace _Project.Develop.Gameplay.Player.Abilities
 
         private readonly IBufferedPublisher<HearingChanged> _visibility;
 
-        private readonly InputController _input;
-
-        public PlayerHearingAbility(IBufferedPublisher<HearingChanged> visibility, InputController input)
+        public PlayerHearingAbility(IBufferedPublisher<HearingChanged> visibility)
         {
             _visibility = visibility;
-            _input = input;
         }
 
         public void SetActive(bool active)
         {
-            _input.SetHearingActive(active);
             _visibility.Publish(new HearingChanged(active));
         }
     }

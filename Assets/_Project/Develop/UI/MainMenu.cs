@@ -37,6 +37,7 @@ namespace _Project.Develop.UI
                     $"Main menu settings references are not assigned on {name}.");
 
             DontDestroyOnLoad(gameObject);
+            DontDestroyOnLoad(pauseMenuView.gameObject);
             backdrop = new Material(backdropShader);
             var uv = UnityEngine.Sprites.DataUtility.GetOuterUV(starSprite);
             backdrop.SetTexture("_StarTex", starSprite.texture);
@@ -161,6 +162,8 @@ namespace _Project.Develop.UI
                 settings.onClick.RemoveListener(OpenSettings);
             backdropFade.Stop();
             Destroy(backdrop);
+            if (pauseMenuView != null)
+                Destroy(pauseMenuView.gameObject);
         }
     }
 }
