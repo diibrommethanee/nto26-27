@@ -2,6 +2,7 @@ using _Project.Develop.Data.Questing.Quests;
 using _Project.Develop.Data.Surfaces;
 using _Project.Develop.Gameplay.Quests;
 using _Project.Develop.Gameplay.Input;
+using _Project.Develop.Gameplay.Player.Abilities;
 using _Project.Develop.UI.Surface;
 using Cysharp.Threading.Tasks;
 using PrimeTween;
@@ -40,16 +41,23 @@ namespace _Project.Develop.UI
         private ISubscriber<ZoomModeChanged> _zoomMode;
         private IDisposable _zoomSubscription;
         private Tween _trackerFade;
+        private IBufferedSubscriber<SelectedSkillChanged> _skills;
+        private IDisposable _skillSubscription;
+        private bool _abilityActive;
+        private bool _zoomActive;
+        private bool CanShowTracker => !_zoomActive && !_abilityActive;
 
         private QuestService _quests;
         private Quest _currentQuest;
 
         [Inject]
-        public void Construct(QuestService quests, InputController input, ISubscriber<ZoomModeChanged> zoomMode)
+        public void Construct(QuestService quests, InputController input, ISubscriber<ZoomModeChanged> zoomMode,
+            IBufferedSubscriber<SelectedSkillChanged> skills)
         {
             _quests = quests;
             _input = input;
             _zoomMode = zoomMode;
+            _skills = skills;
         }
 
         private void Start()
@@ -74,6 +82,13 @@ namespace _Project.Develop.UI
             _group.alpha = 0;
             _group.blocksRaycasts = false;
             
+            _zoomActive = _input.IsZoomMode;
+            _skillSubscription = _skills.Subscribe(change =>
+            {
+                if (_abilityActive == change.IsActive) return;
+                _abilityActive = change.IsActive;
+                RefreshTrackerVisibility();
+            });
             _quests.TrackedQuestChanged += ShowQuest;
             ShowQuest(_quests.TrackedQuest);
             _zoomSubscription = _zoomMode.Subscribe(OnZoomModeChanged);
@@ -114,17 +129,22 @@ namespace _Project.Develop.UI
             descriptionText.text = _currentQuest.description;
             currentStepText.text = progress.CurrentStep?.Data.title ?? CompletedText;
             UpdateDescriptionVisibility();
-            if (!_input.IsZoomMode && !_trackerFade.isAlive && _group.alpha < 1f)
+            if (CanShowTracker && !_trackerFade.isAlive && _group.alpha < 1f)
                 FadeTracker(true);
         }
 
         private void OnZoomModeChanged(ZoomModeChanged message)
         {
+            _zoomActive = message.IsActive;
+            RefreshTrackerVisibility();
+        }
+
+        private void RefreshTrackerVisibility()
+        {
             EndHover();
             _trackerFade.Stop();
-            if (!_currentQuest) return;
-
-            FadeTracker(!message.IsActive);
+            if (_currentQuest)
+                FadeTracker(CanShowTracker);
         }
 
         private void FadeTracker(bool visible)
@@ -208,6 +228,7 @@ namespace _Project.Develop.UI
         {
             _descriptionTween.Stop();
             _zoomSubscription?.Dispose();
+            _skillSubscription?.Dispose();
             _trackerFade.Stop();
             if (_quests != null) _quests.TrackedQuestChanged -= ShowQuest;
         }

@@ -17,7 +17,6 @@ namespace _Project.Develop.Gameplay.Evidence
 
         [SerializeField] private Clue clue;
         [SerializeField] private ClueSkillRequirement requiredSkill;
-        [SerializeField, Min(0.1f)] private float holdDuration = 1.5f;
         
         private SpriteRenderer _sprite;
         private Collider2D _collider;
@@ -26,7 +25,6 @@ namespace _Project.Develop.Gameplay.Evidence
 
         public bool IsCollected { get; private set; }
         public bool IsPickup => clue.type == ClueType.Collectible;
-        public float HoldDuration => holdDuration;
         public ClueSkillRequirement RequiredSkill => requiredSkill;
 
         public bool CanCollect(SkillType? activeSkill)
@@ -48,13 +46,13 @@ namespace _Project.Develop.Gameplay.Evidence
             _collider = GetComponent<Collider2D>();
 
             _propertyBlock = new MaterialPropertyBlock();
-            SetHoldProgress(0f);
+            SetCollectedOutline(false);
         }
 
-        public void SetHoldProgress(float progress)
+        private void SetCollectedOutline(bool collected)
         {
             _sprite.GetPropertyBlock(_propertyBlock);
-            _propertyBlock.SetFloat(ProgressId, Mathf.Clamp01(progress));
+            _propertyBlock.SetFloat(ProgressId, collected ? 1f : 0f);
             _sprite.SetPropertyBlock(_propertyBlock);
         }
 
@@ -63,18 +61,12 @@ namespace _Project.Develop.Gameplay.Evidence
             if (IsCollected)
                 return;
 
-            SetHoldProgress(1f);
+            SetCollectedOutline(true);
             IsCollected = true;
             evidenceService.Collect(clue, transform.position, sourceSprite: IsPickup ? _sprite.sprite : null);
             _collider.enabled = false;
             if (IsPickup)
                 gameObject.SetActive(false);
-        }
-
-        private void OnDisable()
-        {
-            if (!IsCollected)
-                SetHoldProgress(0f);
         }
     }
 }

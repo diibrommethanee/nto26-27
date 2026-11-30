@@ -28,14 +28,32 @@ namespace _Project.Develop.Gameplay.Camera
         private UnityCamera _camera;
 
         private Vector3 _initialFollowOffset;
+        private Vector3 _followDamping;
         private float _targetPanOffset;
         private float _currentPanOffset;
         private float _panVelocity;
+        private Vector3 _previousPlayerPosition;
+        private bool _holdingScrolledView;
+        private float _heldVerticalOffset;
 
         private float _targetZoom;
         private float _currentZoom;
         private float _zoomVelocity;
         
+        [SerializeField, Range(0f, 0.45f)] private float entranceLookAhead = 0.32f;
+        private Transform _entranceSubject;
+        private float _entranceX;
+        private float _entranceOffset;
+
+        public void BeginEntranceShot(float entranceX, Transform subject)
+        {
+            _entranceX = entranceX;
+            _entranceSubject = subject;
+            GetComponent<CinemachineCamera>().PreviousStateIsValid = false;
+        }
+
+        public void EndEntranceShot() => _entranceSubject = null;
+
         public bool IsZoomMode => _input != null && _input.IsZoomMode;
         public float ScrollPulse { get; private set; }
         public float ScrollDirection { get; private set; }
@@ -55,6 +73,8 @@ namespace _Project.Develop.Gameplay.Camera
             _camera = UnityCamera.main;
 
             _initialFollowOffset = _follow.FollowOffset;
+            _followDamping = _follow.TrackerSettings.PositionDamping;
+            _previousPlayerPosition = _cinemachineCamera.Follow.position;
 
             _currentZoom = _cinemachineCamera.Lens.OrthographicSize;
             _targetZoom = _currentZoom;
@@ -73,7 +93,7 @@ namespace _Project.Develop.Gameplay.Camera
         {
             await UniTask.Yield(PlayerLoopTiming.LastUpdate, destroyCancellationToken);
             
-            if (!_input.Actions.Player.CameraPan.enabled || _input.Actions.Camera.Mode.IsPressed()) return;
+            if (!_input.CanPanCamera) return;
             if (_input.IsPointerOverUI)
                 return;
             
@@ -114,16 +134,70 @@ namespace _Project.Develop.Gameplay.Camera
 
         private void Update()
         {
+            UpdateScrolledView();
             DiscardPanBeyondConfiner();
             _currentPanOffset = Mathf.SmoothDamp(_currentPanOffset, _targetPanOffset, ref _panVelocity, settings.panSmoothTime);
             _currentZoom = Mathf.SmoothDamp(_currentZoom, _targetZoom, ref _zoomVelocity, settings.zoomSmoothTime);
             ScrollPulse = Mathf.MoveTowards(ScrollPulse, 0f, Time.unscaledDeltaTime * 3.5f);
 
-            var offset = _initialFollowOffset + Vector3.right * _currentPanOffset;
+            var lookAhead = 0f;
+            if (_entranceSubject)
+            {
+                var playerX = _cinemachineCamera.Follow.position.x;
+                var subjectX = _entranceSubject.position.x;
+                var progress = Mathf.InverseLerp(_entranceX, subjectX, playerX);
+                lookAhead = (subjectX - playerX) * entranceLookAhead * Mathf.SmoothStep(0f, 1f, progress * 3f);
+            }
+            _entranceOffset = Mathf.Lerp(_entranceOffset, lookAhead, 1f - Mathf.Exp(-6f * Time.deltaTime));
+
+            var offset = _initialFollowOffset + Vector3.right * (_currentPanOffset + _entranceOffset);
+            offset.y += _heldVerticalOffset;
             var zoom = _currentZoom;
             dialogue.Blend(_cinemachineCamera.Follow.position, _camera.aspect, ref offset, ref zoom);
             _follow.FollowOffset = offset;
             ApplyZoom(zoom);
+        }
+
+        private void UpdateScrolledView()
+        {
+            var playerPosition = _cinemachineCamera.Follow.position;
+            var movement = playerPosition - _previousPlayerPosition;
+            _previousPlayerPosition = playerPosition;
+
+            bool wasHolding = _holdingScrolledView;
+            var viewportX = _camera.WorldToViewportPoint(playerPosition).x;
+            if (_input.CutsceneActive || dialogue.IsFraming)
+                _holdingScrolledView = false;
+            else if (_holdingScrolledView)
+                _holdingScrolledView = viewportX < 0.18f || viewportX > 0.82f;
+            else if (Mathf.Abs(_currentPanOffset) > 0.01f)
+                _holdingScrolledView = viewportX < 0f || viewportX > 1f;
+
+            _follow.TrackerSettings.PositionDamping = _holdingScrolledView ? Vector3.zero : _followDamping;
+            if (_holdingScrolledView && !wasHolding)
+            {
+                var state = _cinemachineCamera.State;
+                var frame = _confiner.CameraWasDisplaced(_cinemachineCamera)
+                    ? state.RawPosition + state.PositionCorrection
+                    : state.RawPosition;
+                var offset = frame - playerPosition - _initialFollowOffset;
+                _targetPanOffset = offset.x + (_targetPanOffset - _currentPanOffset);
+                _currentPanOffset = offset.x;
+                _heldVerticalOffset = offset.y;
+                return;
+            }
+
+            if (_holdingScrolledView)
+            {
+                // Keep both ends of the scroll interpolation fixed in world space.
+                _currentPanOffset -= movement.x;
+                _targetPanOffset -= movement.x;
+                _heldVerticalOffset -= movement.y;
+            }
+            else
+            {
+                _heldVerticalOffset = Mathf.Lerp(_heldVerticalOffset, 0f, 1f - Mathf.Exp(-6f * Time.deltaTime));
+            }
         }
 
         private void ApplyZoom(float zoom)
@@ -144,10 +218,9 @@ namespace _Project.Develop.Gameplay.Camera
 
             var direction = -Mathf.Sign(correction);
             var edgeOffset = state.RawPosition.x + correction - _cinemachineCamera.Follow.position.x - _initialFollowOffset.x;
-            var edgeDistance = Mathf.Max(0f, edgeOffset * direction);
+            var edgeDistance = _holdingScrolledView ? edgeOffset * direction : Mathf.Max(0f, edgeOffset * direction);
+            // Let Cinemachine hold the visible frame while the scroll offset eases back.
             _targetPanOffset = Mathf.Min(_targetPanOffset * direction, edgeDistance) * direction;
-            _currentPanOffset = Mathf.Min(_currentPanOffset * direction, edgeDistance) * direction;
-            _panVelocity = Mathf.Min(_panVelocity * direction, 0f) * direction;
         }
         
         private void OnDestroy()

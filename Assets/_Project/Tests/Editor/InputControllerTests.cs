@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using _Project.Develop.Data.Settings;
 using _Project.Develop.Gameplay.Input;
+using _Project.Develop.Gameplay.Quests;
 using MessagePipe;
 using NUnit.Framework;
 
@@ -9,12 +10,12 @@ namespace _Project.Tests
 {
     public class InputControllerTests
     {
-        private sealed class NullZoomPublisher : IPublisher<ZoomModeChanged>
+        private class NullZoomPublisher : IPublisher<ZoomModeChanged>
         {
             public void Publish(ZoomModeChanged message) { }
         }
 
-        private sealed class MemorySettings : IGameSettings
+        private class MemorySettings : IGameSettings
         {
             public bool InvertMouseX { get; set; }
             public bool InvertMouseY { get; set; }
@@ -96,7 +97,7 @@ namespace _Project.Tests
         [Test]
         public void PauseDisablesGameplayActionsButLeavesPauseInputEnabled()
         {
-            var input = new InputController(new NullZoomPublisher(), new MemorySettings());
+            var input = new InputController(new NullZoomPublisher(), new Progression(_ => { }, Array.Empty<CarriageRegion>()), new MemorySettings());
             try
             {
                 input.Start();
@@ -115,14 +116,15 @@ namespace _Project.Tests
             }
             finally
             {
-                input.Dispose();
+                input.Actions.Disable();
+                UnityEngine.Object.DestroyImmediate(input.Actions.asset);
             }
         }
 
         [Test]
         public void ResumingDoesNotReenableGameplayActionsDuringACutscene()
         {
-            var input = new InputController(new NullZoomPublisher(), new MemorySettings());
+            var input = new InputController(new NullZoomPublisher(), new Progression(_ => { }, Array.Empty<CarriageRegion>()), new MemorySettings());
             try
             {
                 input.Start();
@@ -140,7 +142,8 @@ namespace _Project.Tests
             }
             finally
             {
-                input.Dispose();
+                input.Actions.Disable();
+                UnityEngine.Object.DestroyImmediate(input.Actions.asset);
             }
         }
 
@@ -153,7 +156,7 @@ namespace _Project.Tests
                 InvertMouseY = false,
                 MouseSensitivity = 2f
             };
-            var input = new InputController(new NullZoomPublisher(), settings);
+            var input = new InputController(new NullZoomPublisher(), new Progression(_ => { }, Array.Empty<CarriageRegion>()), settings);
 
             try
             {
@@ -166,7 +169,8 @@ namespace _Project.Tests
             }
             finally
             {
-                input.Dispose();
+                input.Actions.Disable();
+                UnityEngine.Object.DestroyImmediate(input.Actions.asset);
             }
         }
     }

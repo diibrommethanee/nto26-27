@@ -1,3 +1,4 @@
+using PrimeTween;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -19,6 +20,7 @@ namespace _Project.Develop.UI
         private static readonly int StarAspect = Shader.PropertyToID("_StarAspect");
         private Material backdrop;
         private bool opening;
+        private Tween backdropFade;
 
         private void Awake()
         {
@@ -29,6 +31,7 @@ namespace _Project.Develop.UI
 
             DontDestroyOnLoad(gameObject);
             background.gameObject.SetActive(true);
+            DontDestroyOnLoad(pauseMenuView.gameObject);
             backdrop = new Material(backdropShader);
             var uv = UnityEngine.Sprites.DataUtility.GetOuterUV(starSprite);
             backdrop.SetTexture(StarTex, starSprite.texture);
@@ -68,6 +71,10 @@ namespace _Project.Develop.UI
                 play.onClick.RemoveListener(Open);
             if (settings != null)
                 settings.onClick.RemoveListener(OpenSettings);
+            backdropFade.Stop();
+            Destroy(backdrop);
+            if (pauseMenuView != null)
+                Destroy(pauseMenuView.gameObject);
             if (backdrop != null)
             {
                 if (background != null)

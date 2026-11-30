@@ -17,6 +17,8 @@ namespace _Project.Develop.Gameplay.Camera
         private float size;
         private float weight;
 
+        public bool IsFraming => npc || weight > 0f;
+
         public void Begin(Transform playerAnchor, Transform npcAnchor)
         {
             player = playerAnchor;

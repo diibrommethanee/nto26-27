@@ -141,30 +141,33 @@ Shader "UI/Surface Graphic"
     float rimWidth = _Shape.z;
     float rimOn = step(.01, rimWidth);
     float2 centred = i.uv - .5;
-    float2 radial = centred / max(length(centred), .001);
-    // A narrow reflection stays on the upper shoulder of the frame.
-    float angle = 2.16 + .055 * sin(t * .30);
-    float2 orbit = float2(cos(angle), sin(angle));
-    float gleam = pow(saturate(.5 + .5 * dot(radial, orbit)), 26) * _Shimmer;
-    float pearl = smoothstep(-.35, .55, dot(centred, float2(-.35, .8)));
-    float3 enamel = _Fill.rgb * lerp(.74, 1.12, i.uv.y);
-    enamel += _Edge.rgb * (.012 + .035 * pearl) * _Shimmer;
-    enamel = applyTexture(enamel, i.uv * _Rect.zw, i.uv);
+    // Weight the ink towards the lower edge, as in a hand-inked cel.
+    float2 lightAxis = float2(-.42, .91);
+    float exposure = dot(centred, lightAxis);
+    float pressure = saturate(.53 - exposure * 1.35 + wave * .09);
+    float width = rimWidth * lerp(.84, 1.75, pressure);
+    float rim = (1 - smoothstep(width - aa, width + aa, depth)) * rimOn;
+    float3 ink = lerp(_Edge.rgb, _Fill.rgb, .20) * float3(.49,.44,.55);
+
+    // A single offset band gives each fused shape a solid, painted lip.
+    float lipEnd = width + rimWidth * lerp(.55, 2.0, pressure);
+    float lip = (1 - smoothstep(lipEnd - aa, lipEnd + aa, depth)) * rimOn;
+    float3 paint = applyTexture(_Fill.rgb, i.uv * _Rect.zw, i.uv);
     float4 pattern = patternColor(centred * _Rect.zw);
-    enamel = lerp(enamel, pattern.rgb, pattern.a);
-    float bevel = exp2(-depth / max(1, 1.8 * rimWidth)) * rimOn;
-    float3 body = enamel + bevel * lerp(_Edge.rgb, _Accent.rgb, gleam) * (.13 + .32 * gleam);
-    // A fine recessed line follows the stable inner silhouette.
-    float inset = abs(d + 2.6 * rimWidth + _Shape.w);
-    float fillet = (1 - smoothstep(.25, .25 + aa, inset)) * rimOn;
-    body = lerp(body, _Edge.rgb, fillet * (.27 + .32 * gleam));
-    float rim = smoothstep(-aa, 0, rimDistance + rimWidth) * rimOn;
-    float facing = saturate(.5 - .48 * ddx(d) / max(fwidth(d), .01)
-                               + .42 * ddy(d) / max(fwidth(d), .01));
-    float3 metal = lerp(_Edge.rgb * .45, _Accent.rgb, saturate(.46 * facing + gleam));
-    float hairline = 1 - smoothstep(0, aa + .5, abs(rimDistance + rimWidth * .52));
-    metal += _Accent.rgb * hairline * (.12 + .45 * gleam);
-    float4 c = float4(lerp(body, metal, rim), lerp(_Fill.a, _Edge.a, rim)) * i.color;
+    paint = lerp(paint, pattern.rgb, pattern.a);
+    float3 shade = lerp(paint, ink, .29);
+    float3 body = lerp(paint, shade, lip * smoothstep(.25,.72,pressure));
+
+    // Two tapered brush marks sit along the upper shoulder of the shape.
+    float along = dot(centred, float2(.91,.42));
+    float strokes = 1 - smoothstep(.065,.14,abs(along+.18));
+    strokes += .72 * (1 - smoothstep(.012,.036,abs(along-.045)));
+    float taper = saturate(strokes) * smoothstep(.08,.35,exposure);
+    float strokeWidth = rimWidth * .60 * taper;
+    float stroke = (1 - smoothstep(strokeWidth,strokeWidth + aa,
+                        abs(depth - width - rimWidth * 1.25))) * taper * rimOn;
+    body = lerp(body, _Accent.rgb, stroke * saturate(2.4 * _Shimmer));
+    float4 c = float4(lerp(body, ink, rim), lerp(_Fill.a, _Edge.a, rim)) * i.color;
     c.a *= 1 - smoothstep(-aa, 0, rimDistance);
     #ifdef UNITY_UI_CLIP_RECT
     c.a*=UnityGet2DClipping(i.clipPos,_ClipRect);

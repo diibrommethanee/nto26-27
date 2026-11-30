@@ -1,5 +1,8 @@
 using _Project.Develop.Data.Evidence;
 using UnityEngine;
+using _Project.Develop.Data.Surfaces;
+using _Project.Develop.Gameplay.Evidence;
+using _Project.Develop.Gameplay.Tea;
 
 namespace _Project.Develop.Gameplay.Abilities.Hearing
 {
@@ -11,6 +14,10 @@ namespace _Project.Develop.Gameplay.Abilities.Hearing
         [Min(0.1f)] public float holdSeconds = 1.1f;
         [TextArea] public string transcript;
         public Clue clue;
+        public SurfaceStyle indicatorStyle;
+
+        public bool CanHear(float distance, NextDayBuffService buffs, EvidenceService evidence) =>
+            isActiveAndEnabled && distance <= buffs.AbilityRadius(radius) && !evidence.HasClue(clue);
 
         private void OnDrawGizmosSelected()
         {

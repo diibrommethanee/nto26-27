@@ -58,7 +58,10 @@ namespace _Project.Develop.Infrastructure.DI
         private void OnSceneUnloaded(Scene scene)
         {
             if (scene.name == "Bootstrap")
+            {
                 _injectedAudioChannels.Clear();
+                _injectedPauseMenus.Clear();
+            }
         }
 
         private void InjectAudioChannels(Scene scene)
@@ -82,16 +85,10 @@ namespace _Project.Develop.Infrastructure.DI
             foreach (var root in scene.GetRootGameObjects())
             foreach (var view in root.GetComponentsInChildren<PauseMenuView>(true))
             {
-                if (PauseMenuView.Instance != null && view != PauseMenuView.Instance)
-                {
-                    Destroy(view.gameObject);
-                    continue;
-                }
+                if (_resolver != null && _injectedPauseMenus.Add(view))
+                    _resolver.InjectGameObject(view.gameObject);
 
                 view.gameObject.SetActive(true);
-
-                if (_resolver != null && view == PauseMenuView.Instance && _injectedPauseMenus.Add(view))
-                    _resolver.InjectGameObject(view.gameObject);
             }
         }
     }
