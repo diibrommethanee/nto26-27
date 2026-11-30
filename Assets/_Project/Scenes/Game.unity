@@ -8383,7 +8383,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5db78cf3912260f48a677d71cfc9037f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: UI::_Project.Develop.UI.Cursors.UICursor
-  followSpeed: 25
   clickScale: 0.85
   clickAnimTime: 0.08
   defaultIdle: {fileID: 4454631428275665778, guid: 258795ae04fca1245bcccc9dae4624bd, type: 3}
@@ -25672,6 +25671,7 @@ GameObject:
   - component: {fileID: 1450411820}
   - component: {fileID: 1450411819}
   - component: {fileID: 1450411818}
+  - component: {fileID: 1450411822}
   m_Layer: 0
   m_Name: Day Ending Cutscene
   m_TagString: Untagged
@@ -25776,6 +25776,19 @@ AudioSource:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
+--- !u!114 &1450411822
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1450411817}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b6e8fe3eaee04cb28bb5bda2ca1c6a9c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Gameplay::_Project.Develop.Gameplay.Audio.AudioSettingsChannel
+  group: 1
 --- !u!114 &1450411819
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -29246,7 +29259,7 @@ Canvas:
   m_PlaneDistance: 100
   m_PixelPerfect: 0
   m_ReceivesEvents: 1
-  m_OverrideSorting: 0
+  m_OverrideSorting: 1
   m_OverridePixelPerfect: 0
   m_SortingBucketNormalizedSize: 0
   m_VertexColorAlwaysGammaSpace: 0
@@ -29254,7 +29267,7 @@ Canvas:
   m_AdditionalShaderChannelsFlag: 0
   m_UpdateRectTransformForStandalone: 0
   m_SortingLayerID: -1267513563
-  m_SortingOrder: 201
+  m_SortingOrder: 30002
   m_TargetDisplay: 0
 --- !u!1 &1802692958
 GameObject:

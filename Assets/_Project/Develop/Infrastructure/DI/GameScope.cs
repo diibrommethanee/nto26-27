@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using _Project.Develop.Data;
 using _Project.Develop.UI;
@@ -19,6 +20,7 @@ using _Project.Develop.Gameplay.Tea;
 using _Project.Develop.Infrastructure.EntryPoints;
 using MessagePipe;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using VContainer;
 using VContainer.Unity;
 
@@ -52,6 +54,7 @@ namespace _Project.Develop.Infrastructure.DI
             RegisterInvestigation(builder, options);
             RegisterTrain(builder, options);
             RegisterCheckpoints(builder, sceneRoots);
+            RegisterPauseMenu(builder);
         }
 
         private void RegisterDayAndTea(IContainerBuilder builder, MessagePipeOptions options)
@@ -131,6 +134,31 @@ namespace _Project.Develop.Infrastructure.DI
             builder.RegisterInstance(indicator);
             builder.RegisterInstance(sceneRoots.SelectMany(root => root.GetComponentsInChildren<RestaurantIntro>(true)).Single());
             builder.RegisterEntryPoint<GameEntryPoint>();
+        }
+
+        private static void RegisterPauseMenu(IContainerBuilder builder)
+        {
+            var view = PauseMenuView.Instance;
+            if (view == null)
+            {
+                var bootstrap = SceneManager.GetSceneByName("Bootstrap");
+                if (bootstrap.IsValid() && bootstrap.isLoaded)
+                {
+                    view = bootstrap.GetRootGameObjects()
+                        .SelectMany(root => root.GetComponentsInChildren<PauseMenuView>(true))
+                        .SingleOrDefault();
+                }
+            }
+
+            if (view == null)
+                throw new InvalidOperationException(
+                    "Add exactly one configured PauseMenuView Canvas as a root object in the loaded Bootstrap scene.");
+
+            if (!view.gameObject.activeSelf)
+                view.gameObject.SetActive(true);
+
+            builder.RegisterInstance(view);
+            builder.RegisterEntryPoint<GamePauseController>();
         }
     }
 }
