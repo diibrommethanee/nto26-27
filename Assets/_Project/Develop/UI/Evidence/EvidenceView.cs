@@ -1,302 +1,324 @@
-
-using _Project.Develop.Data.Evidence;
-using PrimeTween;
+using System;
+using System.Collections.Generic;
 using TMPro;
+using _Project.Develop.Data.Evidence;
+using _Project.Develop.Gameplay.Evidence;
+using Cysharp.Threading.Tasks;
+using PrimeTween;
+using _Project.Develop.Gameplay.Input;
+using MessagePipe;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
+using VContainer;
+
+using _Project.Develop.Data.Questing.Rewards;
 
 namespace _Project.Develop.UI.Evidence
 {
-    public class EvidenceView : MonoBehaviour,
-        IPointerDownHandler,
-        IPointerUpHandler,
-        IDragHandler,
-        IPointerEnterHandler,
-        IPointerExitHandler
+    [RequireComponent(typeof(CanvasGroup))]
+    public class EvidenceView : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler
     {
+        public const string DialogueClueLinkPrefix = _Project.Develop.UI.Dialogue.DialogueMarkup.ClueLinkPrefix;
+
+        private Clue _dialogueClue;
+        private TMP_Text _dialogueLabel;
+
         [Header("References")]
-        [SerializeField] private Image icon;
-        [SerializeField] private TMP_Text title;
-        [SerializeField] private GameObject selectedVisual;
+        [SerializeField] private RectTransform board;
+        [SerializeField] private RectTransform notebookButton;
+        [SerializeField] private Image clueFlightImage;
+
+        [Header("Prefabs")]
+        [SerializeField] private ClueView cluePrefab;
+        [SerializeField] private ClueView wordCluePrefab;
+        [SerializeField] private ClueThreadView threadPrefab;
+        [SerializeField] private Sprite redSticker;
+        [SerializeField] private Sprite blueSticker;
+        [SerializeField] private Sprite greenSticker;
+        [Header("Notebook Pages")]
+        [SerializeField] private Image matLeft;
+        [SerializeField] private Image matRight;
+        [SerializeField] private Image surfaceLeft;
+        [SerializeField] private Image surfaceRight;
+        [SerializeField] private List<Hypothesis> hypotheses = new();
+        [SerializeField, HideInInspector] private Hypothesis currentHypothesis;
 
         [Header("Animations")]
-        [SerializeField] private float spawnDuration = 0.3f;
-        [SerializeField] private float selectScale = 1.05f;
-        [SerializeField] private float hoverScale = 1.03f;
-        [SerializeField] private float dragScale = 1.08f;
+        [SerializeField] private float openDuration = 0.32f;
+        [SerializeField] private float closeDuration = 0.18f;
+        [SerializeField] private float slideDistance = 30f;
+        [SerializeField] private float closedScale = 0.94f;
+        [SerializeField, Min(0.1f)] private float clueFlyDuration = 0.55f;
+        [SerializeField, Min(0f)] private float clueFlyArc = 90f;
+        [SerializeField, Min(8f)] private float clueFlyIconSize = 48f;
 
-        private EvidenceBoardController _controller;
+        private readonly Dictionary<Clue, ClueView> _cards = new();
+        private EvidenceService _evidence;
         private CanvasGroup _canvasGroup;
+        private CanvasGroup _notebookButtonGroup;
+        private InputController _input;
+        private IDisposable _unlock;
+        private bool _hudHidden;
+        private ISubscriber<ZoomModeChanged> _zoomMode;
+        private IBufferedSubscriber<SavingVisibilityChanged> _saving;
+        private IDisposable _zoomSubscription;
+        private Tween _notebookFade;
+        private NotebookPages _pages;
+        private ClueConnections _connections;
+        private ClueFlightAnimation _flight;
+        private bool _isOpen;
+        private Sequence _transition;
+        private Vector3 _openScale;
+        private float _openY;
 
-        public EvidenceData Data { get; private set; }
-        public RectTransform Rect { get; private set; }
-
-        private Vector2 _dragOffset;
-        private int _pointerId;
-
-        private Vector3 _baseScale;
-        private Vector3 _selectedVisualScale;
-
-        private bool _pointerHeld;
-        private bool _isDragging;
-        private bool _canDrag;
-        private bool _isSelected;
-        private bool _isHovered;
-
-        private void Awake()
+        [Inject]
+        private void Construct(EvidenceService evidence, InputController input, ISubscriber<UnlockTarget> unlocks, ISubscriber<ZoomModeChanged> zoomMode,
+            IBufferedSubscriber<SavingVisibilityChanged> saving)
         {
-            Rect = GetComponent<RectTransform>();
+            _evidence = evidence;
+            _input = input;
+            _zoomMode = zoomMode;
+            _unlock = unlocks.Subscribe(target =>
+            {
+                if (target == UnlockTarget.Notebook && _notebookButtonGroup)
+                    SetHudHidden(_hudHidden, false);
+            });
+            _saving = saving;
+        }
+
+        private void Start()
+        {
             _canvasGroup = GetComponent<CanvasGroup>();
-
-            if (Rect == null)
+            if (notebookButton)
             {
-                return;
+                _flight = new ClueFlightAnimation(notebookButton, clueFlightImage, clueFlyDuration,
+                    clueFlyArc, clueFlyIconSize, destroyCancellationToken);
+                _notebookButtonGroup = notebookButton.GetComponent<CanvasGroup>();
+                if (!_notebookButtonGroup)
+                    _notebookButtonGroup = notebookButton.gameObject.AddComponent<CanvasGroup>();
+                SetNotebookButtonVisible(!_input.IsZoomMode);
+                _zoomSubscription = new HudVisibilitySubscription(_zoomMode, _saving, _input.IsZoomMode, SetHudHidden);
+            }
+            _openScale = board.localScale;
+            _openY = board.anchoredPosition.y;
+            _isOpen = _canvasGroup.interactable && _canvasGroup.blocksRaycasts && _canvasGroup.alpha > 0.99f;
+            _input.SetNotebookOpen(_isOpen);
+            _canvasGroup.alpha = _isOpen ? 1f : 0f;
+            _canvasGroup.SetInteractive(_isOpen);
+            if (!_isOpen)
+            {
+                board.localScale = _openScale * closedScale;
+                board.anchoredPosition -= Vector2.up * slideDistance;
             }
 
-            _baseScale = Rect.localScale;
-
-            if (selectedVisual != null)
-            {
-                var visualTransform = selectedVisual.transform;
-
-                _selectedVisualScale = visualTransform.localScale;
-
-                visualTransform.localScale = Vector3.zero;
-                selectedVisual.SetActive(false);
-
-                foreach (var graphic in selectedVisual.GetComponentsInChildren<Graphic>(true))
-                    graphic.raycastTarget = false;
-            }
+            _connections = new ClueConnections(board, threadPrefab, _evidence);
+            _pages = new NotebookPages(board, matLeft, matRight,
+                surfaceLeft, surfaceRight, _evidence, _connections.ClearSelection);
+            if (hypotheses.Count == 0 && currentHypothesis != null)
+                _pages.Add(currentHypothesis);
+            foreach (var hypothesis in hypotheses)
+                _pages.Add(hypothesis);
+            foreach (var hypothesis in _evidence.UnlockedHypotheses)
+                _pages.Add(hypothesis);
+            _pages.ShowFirst();
+            _evidence.HypothesisUnlocked += OnHypothesisUnlocked;
+            _evidence.ClueCollected += OnClueCollected;
+            _evidence.Restored += RefreshRestored;
+            foreach (var clue in _evidence.Collected)
+                AddClueCard(clue, null);
         }
 
-        public void Initialize(EvidenceData data, EvidenceBoardController controller)
+        private void RefreshRestored()
         {
-            Data = data;
-            _controller = controller;
-
-            icon.sprite = data.icon;
-            title.text = data.title;
-
-            SetSelected(false);
-
-            PlaySpawnAnimation();
+            if (_notebookButtonGroup) SetNotebookButtonVisible(!_hudHidden);
+            foreach (var hypothesis in _evidence.UnlockedHypotheses) OnHypothesisUnlocked(hypothesis);
+            foreach (var clue in _evidence.Collected)
+                AddClueCard(clue, null);
         }
 
-        private void PlaySpawnAnimation()
+        private void OnHypothesisUnlocked(Hypothesis hypothesis)
         {
-            var targetPosition = Rect.anchoredPosition;
-
-            Rect.localScale = _baseScale * 0.8f;
-            Rect.anchoredPosition += Vector2.down * 24f;
-
-            if (_canvasGroup != null)
-                _canvasGroup.alpha = 0f;
-
-            Tween.Scale(
-                Rect,
-                _baseScale,
-                spawnDuration,
-                Ease.OutBack
-            );
-
-            Tween.UIAnchoredPositionY(
-                Rect,
-                targetPosition.y,
-                spawnDuration,
-                Ease.OutCubic
-            );
-
-            if (_canvasGroup != null)
+            _connections.ClearSelection();
+            _pages.Add(hypothesis);
+            _pages.Stop();
+            var destination = _pages.ClueArea(hypothesis);
+            foreach (var clue in _evidence.Collected)
             {
-                Tween.Custom(
-                    _canvasGroup,
-                    0f,
-                    1f,
-                    spawnDuration * 0.8f,
-                    (target, alpha) => target.alpha = alpha
-                );
+                if (clue.hypothesis == hypothesis && _cards.TryGetValue(clue, out var card) && card.Rect.parent != destination)
+                    card.MoveToPage(destination, GetAutomaticSpawnPosition(destination));
             }
+            _connections.RefreshPages(_pages);
+            _pages.Stop();
         }
 
-        public void SetSelected(bool selected)
+        private void SetHudHidden(bool hidden, bool saveTransition)
         {
-            if (_isSelected == selected)
-                return;
+            _notebookFade.Stop();
+            _notebookButtonGroup.SetInteractive(false);
+            _hudHidden = hidden;
+            var visible = !hidden && _input.Progress.IsOpen(UnlockTarget.Notebook);
+            _notebookFade = Tween.Alpha(_notebookButtonGroup, visible ? 1f : 0f, saveTransition ? .075f : visible ? .28f : .18f,
+                Ease.OutCubic, useUnscaledTime: true);
+            if (visible)
+                _notebookFade.OnComplete(this, view => view.SetNotebookButtonVisible(true));
+        }
 
-            _isSelected = selected;
+        private void SetNotebookButtonVisible(bool visible)
+        {
+            visible &= _input.Progress.IsOpen(UnlockTarget.Notebook);
+            _notebookButtonGroup.alpha = visible ? 1f : 0f;
+            _notebookButtonGroup.SetInteractive(visible);
+        }
 
-            AnimateScale();
-
-            if (selectedVisual == null)
-                return;
-
-            var visualTransform = selectedVisual.transform;
-
-            Tween.StopAll(onTarget: visualTransform);
-
-            if (selected)
+        private void OnDestroy()
+        {
+            _unlock?.Dispose();
+            _zoomSubscription?.Dispose();
+            _notebookFade.Stop();
+            _transition.Stop();
+            _pages?.CancelAnimation();
+            if (_evidence != null)
             {
-                selectedVisual.SetActive(true);
-                visualTransform.localScale = Vector3.zero;
-
-                Tween.Scale(
-                    visualTransform,
-                    _selectedVisualScale,
-                    0.2f,
-                    Ease.OutBack
-                );
-            }
-            else
-            {
-                Tween.Scale(
-                    visualTransform,
-                    Vector3.zero,
-                    0.12f,
-                    Ease.InBack
-                ).OnComplete(
-                    target: this,
-                    target => target.HideSelectedVisual()
-                );
+                _evidence.HypothesisUnlocked -= OnHypothesisUnlocked;
+                _evidence.ClueCollected -= OnClueCollected;
+                _evidence.Restored -= RefreshRestored;
             }
         }
 
-        private void HideSelectedVisual()
+        private void SelectClue(ClueView card)
         {
-            if (!_isSelected && selectedVisual != null)
-                selectedVisual.SetActive(false);
+            _connections.Select(card, _pages.ThreadArea((RectTransform)card.Rect.parent));
         }
 
-        private void AnimateScale()
+        public void SpawnClue(Clue clue, Vector2 position)
         {
-            var multiplier = 1f;
-
-            if (_isSelected)
-                multiplier = selectScale;
-
-            if (_isHovered)
-                multiplier = Mathf.Max(multiplier, hoverScale);
-
-            if (_isDragging)
-                multiplier = dragScale;
-
-            Tween.Scale(
-                Rect,
-                _baseScale * multiplier,
-                0.14f,
-                Ease.OutBack
-            );
+            _evidence.Collect(clue, boardPosition: position);
         }
 
-        public void OnPointerEnter(PointerEventData eventData)
+        private void OnClueCollected(Clue clue, Vector3? sourceWorldPosition, Vector2? boardPosition)
         {
-            _isHovered = true;
-            AnimateScale();
+            _pages.RefreshClues();
+            var label = !sourceWorldPosition.HasValue && clue == _dialogueClue ? _dialogueLabel : null;
+            PresentClueAsync(clue, sourceWorldPosition, boardPosition, label).Forget();
         }
 
-        public void OnPointerExit(PointerEventData eventData)
+        public void ContinueWithClueText(Clue clue, TMP_Text label, Action continueDialogue)
         {
-            _isHovered = false;
-            AnimateScale();
-        }
-
-        public void OnPointerDown(PointerEventData eventData)
-        {
-            if (eventData.button != PointerEventData.InputButton.Left)
-                return;
-
-            _pointerHeld = true;
-            _isDragging = false;
-            _pointerId = eventData.pointerId;
-
-            var board = _controller.Board;
-
-            _canDrag = RectTransformUtility.ScreenPointToLocalPointInRectangle(
-                board,
-                eventData.position,
-                eventData.pressEventCamera,
-                out var pointerPosition
-            );
-
-            if (!_canDrag)
-                return;
-
-            var cardPosition = board.InverseTransformPoint(Rect.position);
-            _dragOffset = (Vector2)cardPosition - pointerPosition;
-        }
-
-        public void OnDrag(PointerEventData eventData)
-        {
-            if (!_pointerHeld ||
-                eventData.pointerId != _pointerId ||
-                eventData.button != PointerEventData.InputButton.Left ||
-                !_canDrag)
-                return;
-
-            if (!_isDragging)
+            _dialogueClue = clue;
+            _dialogueLabel = label;
+            try
             {
-                _isDragging = true;
-                AnimateScale();
+                continueDialogue();
+            }
+            finally
+            {
+                _dialogueClue = null;
+                _dialogueLabel = null;
+            }
+        }
+
+        private async UniTask PresentClueAsync(Clue clue, Vector3? sourceWorldPosition, Vector2? boardPosition,
+            TMP_Text dialogueLabel)
+        {
+            if (_input.Progress.IsOpen(UnlockTarget.Notebook) && dialogueLabel && notebookButton)
+                await _flight.FlyDialogueClueAsync(dialogueLabel);
+            else if (_input.Progress.IsOpen(UnlockTarget.Notebook) && sourceWorldPosition is Vector3 worldPosition && notebookButton != null)
+            {
+                var sourceSprite = _evidence.GetClueSprite(clue);
+                if (sourceSprite == null) sourceSprite = clue.icon;
+                var isOutlineSticker = clue.type == ClueType.Outline && sourceSprite == null;
+                await _flight.FlyClueToNotebookAsync(sourceSprite != null ? sourceSprite : GetSticker(clue.sticker),
+                    worldPosition, isOutlineSticker);
             }
 
-            var board = _controller.Board;
-
-            if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(
-                    board,
-                    eventData.position,
-                    eventData.pressEventCamera,
-                    out var position))
-                return;
-
-            position += _dragOffset;
-
-            var bounds = board.rect;
-
-            var halfWidth = Rect.rect.width *
-                            (Rect.lossyScale.x / board.lossyScale.x) * 0.5f;
-
-            var halfHeight = Rect.rect.height *
-                             (Rect.lossyScale.y / board.lossyScale.y) * 0.5f;
-
-            position.x = Mathf.Clamp(
-                position.x,
-                bounds.xMin + halfWidth,
-                bounds.xMax - halfWidth
-            );
-
-            position.y = Mathf.Clamp(
-                position.y,
-                bounds.yMin + halfHeight,
-                bounds.yMax - halfHeight
-            );
-
-            Rect.position = board.TransformPoint(position);
+            AddClueCard(clue, boardPosition);
         }
 
-        public void OnPointerUp(PointerEventData eventData)
+        private void AddClueCard(Clue clue, Vector2? position)
         {
-            if (!_pointerHeld || eventData.pointerId != _pointerId)
+            if (_cards.ContainsKey(clue))
                 return;
 
-            var wasDragging = _isDragging;
+            _connections.ClearSelection();
+            var area = _pages.ClueArea(clue.hypothesis);
+            var icon = clue.icon;
+            if (icon == null && clue.type == ClueType.Collectible)
+                icon = _evidence.GetClueSprite(clue);
 
-            if (eventData.button == PointerEventData.InputButton.Left && !wasDragging)
-                _controller.SelectEvidence(this);
-
-            _pointerHeld = false;
-            _isDragging = false;
-            _canDrag = false;
-
-            if (wasDragging)
-                AnimateScale();
+            var hasIcon = icon != null;
+            var prefab = hasIcon ? cluePrefab : wordCluePrefab;
+            var spawnPosition = position ?? GetAutomaticSpawnPosition(area);
+            var card = Instantiate(prefab, area);
+            _cards.Add(clue, card);
+            _pages.ShowCluePage(clue.hypothesis);
+            card.Initialize(clue, area, spawnPosition, SelectClue, hasIcon ? icon : GetSticker(clue.sticker), hasIcon);
         }
 
-        private void OnDisable()
+        private Sprite GetSticker(ClueSticker sticker)
         {
-            _pointerHeld = false;
-            _isDragging = false;
-            _canDrag = false;
-            _isHovered = false;
+            return sticker switch
+            {
+                ClueSticker.Blue => blueSticker,
+                ClueSticker.Green => greenSticker,
+                _ => redSticker
+            };
+        }
+
+        private Vector2 GetAutomaticSpawnPosition(RectTransform area)
+        {
+            var bounds = area.rect;
+            return new Vector2(
+                Mathf.Lerp(bounds.xMin, bounds.xMax, UnityEngine.Random.Range(.16f, .84f)),
+                Mathf.Lerp(bounds.yMin, bounds.yMax, UnityEngine.Random.Range(.16f, .68f)));
+        }
+        public void SetCurrentHypothesis(Hypothesis hypothesis)
+        {
+            if (hypothesis != null)
+                _evidence.UnlockHypothesis(hypothesis);
+            _pages.Show(hypothesis);
+        }
+
+        public bool IsNotebookOpen => _isOpen;
+
+        public void Open() => SetOpen(true);
+
+        public void OnBeginDrag(PointerEventData eventData)
+        {
+            if (_isOpen && _canvasGroup.interactable)
+                _pages.BeginDrag(eventData);
+        }
+
+        public void OnDrag(PointerEventData eventData) => _pages.Drag(eventData);
+
+        public void OnEndDrag(PointerEventData eventData) => _pages.EndDrag(eventData);
+
+        public void Close()
+        {
+            _connections.ClearSelection();
+            _pages.Stop();
+            SetOpen(false);
+        }
+
+        private void SetOpen(bool open)
+        {
+            if (open && !_input.Progress.IsOpen(UnlockTarget.Notebook)) return;
+            if (_isOpen == open)
+                return;
+
+            _isOpen = open;
+            _input.SetNotebookOpen(open);
+            _transition.Stop();
+            _canvasGroup.SetInteractive(false);
+            var duration = open ? openDuration : closeDuration;
+            _transition = Sequence.Create()
+                .Group(Tween.Scale(board, open ? _openScale : _openScale * closedScale,
+                    duration, open ? Ease.OutBack : Ease.InBack))
+                .Group(Tween.UIAnchoredPositionY(board, open ? _openY : _openY - slideDistance,
+                    duration, open ? Ease.OutCubic : Ease.InCubic))
+                .Group(Tween.Alpha(_canvasGroup, open ? 1f : 0f, duration, Ease.Linear));
+            if (open)
+                _transition.OnComplete(this, view => view._canvasGroup.SetInteractive(true));
         }
     }
 }

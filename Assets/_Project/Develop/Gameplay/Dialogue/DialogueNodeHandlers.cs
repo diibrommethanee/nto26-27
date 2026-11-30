@@ -1,8 +1,10 @@
+using _Project.Develop.Gameplay.Npc;
 using System;
 using _Project.Develop.Data.Dialogue;
 using _Project.Develop.Gameplay.Quests;
 using MessagePipe;
 using System.Collections.Generic;
+using _Project.Develop.Gameplay.Evidence;
 
 namespace _Project.Develop.Gameplay.Dialogue
 {
@@ -10,33 +12,31 @@ namespace _Project.Develop.Gameplay.Dialogue
     {
         private readonly IPublisher<DialogueShown> _publisher;
         private readonly IPublisher<StartQuestEvent> _questPublisher;
+        private readonly NpcStates _states;
+        private readonly EvidenceService _evidenceService;
         private readonly IDisposable _endedSubscription;
-        private DialogueNodeData _previousDialogue;
+        internal DialogueNodeData PreviousDialogue { get; set; }
 
         public Type NodeType => typeof(DialogueNodeData);
 
-        public DialogueNodeHandler(IPublisher<DialogueShown> publisher, IPublisher<StartQuestEvent> questPublisher, ISubscriber<DialogueEnded> endedSubscriber)
+        public DialogueNodeHandler(
+            IPublisher<DialogueShown> publisher,
+            IPublisher<StartQuestEvent> questPublisher,
+            ISubscriber<DialogueEnded> endedSubscriber,
+            EvidenceService evidenceService, NpcStates states)
         {
             _publisher = publisher;
             _questPublisher = questPublisher;
-            _endedSubscription = endedSubscriber.Subscribe(_ => _previousDialogue = null);
+            _states = states;
+            _evidenceService = evidenceService;
+            _endedSubscription = endedSubscriber.Subscribe(_ => PreviousDialogue = null);
         }
 
         public DialogueStep Handle(NodeData node)
         {
             var dialogue = (DialogueNodeData)node;
-            var resolved = new DialogueNodeData
-            {
-                id = dialogue.id,
-                character = dialogue.inheritCharacter ? _previousDialogue?.character : dialogue.character,
-                overrideName = dialogue.inheritCharacter ? _previousDialogue?.overrideName : dialogue.overrideName,
-                text = dialogue.text,
-                quest = dialogue.quest,
-                publishTalked = dialogue.publishTalked,
-                moodChange = dialogue.moodChange,
-                nextNodeId = dialogue.nextNodeId
-            };
-            _previousDialogue = resolved;
+            var resolved = dialogue.ResolveSpeaker(PreviousDialogue);
+            PreviousDialogue = resolved;
             _publisher.Publish(new DialogueShown(resolved));
 
             return DialogueStep.Wait(dialogue.nextNodeId, dialogue.publishTalked);
@@ -48,24 +48,39 @@ namespace _Project.Develop.Gameplay.Dialogue
 
             if (dialogue.moodChange != 0)
             {
-                var character = _previousDialogue.character;
-                character.state.mood += dialogue.moodChange;
+                var character = PreviousDialogue.character;
+                _states[character].Mood += dialogue.moodChange;
             }
 
             if (dialogue.quest != null)
                 _questPublisher.Publish(new StartQuestEvent(dialogue.quest));
+
+            if (dialogue.clue != null)
+                _evidenceService.Collect(dialogue.clue);
+
+            if (dialogue.hypothesis != null)
+                _evidenceService.UnlockHypothesis(dialogue.hypothesis);
         }
 
         public void Dispose()
         {
             _endedSubscription.Dispose();
-            _previousDialogue = null;
+            PreviousDialogue = null;
         }
     }
 
     public class ChoiceNodeHandler : IDialogueNodeHandler
     {
+        private readonly NpcStates _states;
+        private readonly EvidenceService _evidenceService;
+
         public Type NodeType => typeof(ChoiceNodeData);
+
+        public ChoiceNodeHandler(EvidenceService evidenceService, NpcStates states)
+        {
+            _states = states;
+            _evidenceService = evidenceService;
+        }
 
         public DialogueStep Handle(NodeData node)
         {
@@ -74,15 +89,7 @@ namespace _Project.Develop.Gameplay.Dialogue
 
             foreach (var option in choice.options)
             {
-                var visible = option.condition switch
-                {
-                    ChoiceConditionType.Always => true,
-                    ChoiceConditionType.RequiredMood =>
-                        option.character.state.mood >= option.moodThreshold,
-                    _ => throw new InvalidOperationException($"Unsupported choice condition: {option.condition}.")
-                };
-
-                if (visible)
+                if (IsAvailable(option))
                     available.Add(option);
             }
 
@@ -91,6 +98,19 @@ namespace _Project.Develop.Gameplay.Dialogue
 
             return DialogueStep.Choose(available);
         }
+
+        private bool IsAvailable(ChoiceOptionData option) =>
+            option.condition switch
+            {
+                ChoiceConditionType.Always => true,
+                ChoiceConditionType.RequiredMood =>
+                    _states[option.character].Mood >= option.moodThreshold,
+                ChoiceConditionType.HasClue =>
+                    _evidenceService.HasClue(option.requiredClue),
+                ChoiceConditionType.HasHypothesis =>
+                    _evidenceService.HasSolvedHypothesis(option.requiredHypothesis),
+                _ => throw new InvalidOperationException($"Unsupported choice condition: {option.condition}.")
+            };
     }
 
     public class EndNodeHandler : IDialogueNodeHandler

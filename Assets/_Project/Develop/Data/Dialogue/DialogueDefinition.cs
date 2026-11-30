@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using _Project.Develop.Data.Evidence;
 using _Project.Develop.Data.Npc;
 using _Project.Develop.Data.Questing.Quests;
 using UnityEngine;
@@ -10,6 +11,8 @@ namespace _Project.Develop.Data.Dialogue
     {
         public Hash128 graphId;
         public Hash128 entryNodeId;
+        public bool resumeAfterExit = true;
+        public DialogueDefinition returnDialogue;
 
         [SerializeReference] public List<NodeData> nodes = new();
     }
@@ -28,9 +31,23 @@ namespace _Project.Develop.Data.Dialogue
         public bool inheritCharacter;
         public string text;
         public Quest quest;
+        public Clue clue;
+        public Hypothesis hypothesis;
         public bool publishTalked;
         public int moodChange;
         public Hash128 nextNodeId;
+
+        public DialogueNodeData ResolveSpeaker(DialogueNodeData previous)
+        {
+            var line = (DialogueNodeData)MemberwiseClone();
+            if (inheritCharacter)
+            {
+                line.character = previous?.character;
+                line.overrideName = previous?.overrideName;
+            }
+            line.inheritCharacter = false;
+            return line;
+        }
     }
     
     [Serializable]
@@ -47,6 +64,8 @@ namespace _Project.Develop.Data.Dialogue
         public ChoiceConditionType condition;
         public NpcData character;
         public int moodThreshold;
+        public Clue requiredClue;
+        public Hypothesis requiredHypothesis;
 
         public Hash128 nextNodeId;
     }
@@ -54,7 +73,9 @@ namespace _Project.Develop.Data.Dialogue
     public enum ChoiceConditionType
     {
         Always = 0,
-        RequiredMood = 1
+        RequiredMood = 1,
+        HasClue = 2,
+        HasHypothesis = 3
     }
 
     [Serializable]

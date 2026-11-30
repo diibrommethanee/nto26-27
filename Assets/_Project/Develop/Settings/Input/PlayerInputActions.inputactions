@@ -12,7 +12,7 @@
                     "id": "8061e88e-f8b0-4c08-95d7-d47f1fe8483b",
                     "expectedControlType": "",
                     "processors": "",
-                    "interactions": "",
+                    "interactions": "Tap(duration=0.3,pressPoint=0.5)",
                     "initialStateCheck": false,
                     "priority": 0
                 },
@@ -43,6 +43,26 @@
                     "expectedControlType": "",
                     "processors": "",
                     "interactions": "",
+                    "initialStateCheck": false,
+                    "priority": 0
+                },
+                {
+                    "name": "SwitchSkill",
+                    "type": "Button",
+                    "id": "aac15050-ce89-42a0-9f08-dd541d95679a",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false,
+                    "priority": 0
+                },
+                {
+                    "name": "UseSkill",
+                    "type": "Button",
+                    "id": "d3f30a52-463a-4d7e-a8ab-abe42f514a22",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "Hold(duration=0.3)",
                     "initialStateCheck": false,
                     "priority": 0
                 }
@@ -84,11 +104,33 @@
                 {
                     "name": "",
                     "id": "ac5d2d7a-5dac-41fb-869a-c12a7684fc92",
-                    "path": "<Mouse>/rightButton",
+                    "path": "<Mouse>/leftButton",
                     "interactions": "",
                     "processors": "",
                     "groups": "",
                     "action": "Interaction",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "3dac92c6-d535-4d37-b4d6-004b22da1b3a",
+                    "path": "<Mouse>/middleButton",
+                    "interactions": "Tap(duration=0.2)",
+                    "processors": "",
+                    "groups": "",
+                    "action": "SwitchSkill",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "80490c63-494b-4bdb-af27-4ee4730e0eb7",
+                    "path": "<Mouse>/middleButton",
+                    "interactions": "Hold(duration=0.2)",
+                    "processors": "",
+                    "groups": "",
+                    "action": "UseSkill",
                     "isComposite": false,
                     "isPartOfComposite": false
                 }
@@ -172,6 +214,16 @@
                     "name": "Cancel",
                     "type": "Button",
                     "id": "15cef263-9014-4fd5-94d9-4e4a6234a6ef",
+                    "expectedControlType": "Button",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false,
+                    "priority": 0
+                },
+                {
+                    "name": "Pause",
+                    "type": "Button",
+                    "id": "09da3dd9-260f-4d7f-9f31-2064a9cc6797",
                     "expectedControlType": "Button",
                     "processors": "",
                     "interactions": "",
@@ -533,6 +585,17 @@
                     "processors": "",
                     "groups": "Keyboard&Mouse;Gamepad;Touch;Joystick;XR",
                     "action": "Cancel",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "2e9db976-9dc1-4f71-8dcc-e5b7f56156d6",
+                    "path": "<Keyboard>/escape",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Keyboard&Mouse",
+                    "action": "Pause",
                     "isComposite": false,
                     "isPartOfComposite": false
                 },

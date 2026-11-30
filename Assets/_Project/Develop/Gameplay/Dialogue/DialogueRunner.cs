@@ -14,24 +14,43 @@ namespace _Project.Develop.Gameplay.Dialogue
 
         private readonly Dictionary<Hash128, NodeData> _nodes = new();
         private readonly Dictionary<Type, IDialogueNodeHandler> _handlers = new();
+        private class SuspendedDialogue
+        {
+            public DialogueDefinition Dialogue;
+            public Hash128 ResumeNode;
+            public DialogueNodeData PreviousDialogue;
+            public bool TalkedPublished;
+            public bool ReturnPending;
+
+            public bool ShouldPlayReturn(DialogueDefinition requested) =>
+                Dialogue == requested && ReturnPending &&
+                requested.returnDialogue != null && requested.returnDialogue != requested;
+        }
+
+        private readonly Dictionary<NpcData, SuspendedDialogue> _suspended = new();
+        private readonly NpcStates _states;
         private readonly IPublisher<DialogueEnded> _endedPublisher;
         private readonly IPublisher<NpcTalkedEvent> _talkedPublisher;
         private readonly IPublisher<DialogueChoicesShown> _choicesPublisher;
         private IReadOnlyList<ChoiceOptionData> _choices;
         private NpcData _npc;
+        private DialogueDefinition _dialogue;
         private bool _talkedPublished;
+        private bool _playingReturnDialogue;
 
         private Hash128 _nextNodeId;
         private NodeData _waitingNode;
-        private bool _waitingForContinue;
         private bool _processing;
 
+        public NpcData Interlocutor => _npc;
         public bool IsRunning { get; private set; }
         public bool IsChoosing => _choices != null;
+        public event Action ContinueRequested;
 
         public DialogueRunner(IEnumerable<IDialogueNodeHandler> handlers, IPublisher<DialogueEnded> endedPublisher,
-            IPublisher<NpcTalkedEvent> talkedPublisher, IPublisher<DialogueChoicesShown> choicesPublisher)
+            IPublisher<NpcTalkedEvent> talkedPublisher, IPublisher<DialogueChoicesShown> choicesPublisher, NpcStates states)
         {
+            _states = states;
             _endedPublisher = endedPublisher;
             _talkedPublisher = talkedPublisher;
             _choicesPublisher = choicesPublisher;
@@ -67,13 +86,41 @@ namespace _Project.Develop.Gameplay.Dialogue
                 return;
             }
 
+            SuspendedDialogue checkpoint = null;
+            if (npc != null) _suspended.TryGetValue(npc, out checkpoint);
+            var playReturn = checkpoint?.ShouldPlayReturn(dialogue) == true;
+            if (playReturn)
+                dialogue = dialogue.returnDialogue;
+
+            if (!TryLoadNodes(dialogue))
+                return;
+
+            _nextNodeId = dialogue.entryNodeId;
+            _dialogue = dialogue;
+            _npc = npc;
+            _playingReturnDialogue = playReturn;
+            _talkedPublished = playReturn;
+            if (checkpoint != null && !playReturn)
+            {
+                _suspended.Remove(npc);
+                if (checkpoint.Dialogue == dialogue && dialogue.resumeAfterExit)
+                    ResumeAtCheckpoint(checkpoint);
+            }
+
+            IsRunning = true;
+
+            ProcessNodes();
+        }
+
+        private bool TryLoadNodes(DialogueDefinition dialogue)
+        {
             foreach (var node in dialogue.nodes)
             {
                 if (node == null || !_nodes.TryAdd(node.id, node))
                 {
                     Debug.LogError("Cannot start dialogue: null node or duplicate node ID.");
                     _nodes.Clear();
-                    return;
+                    return false;
                 }
             }
 
@@ -81,32 +128,35 @@ namespace _Project.Develop.Gameplay.Dialogue
             {
                 Debug.LogError("Cannot start dialogue: entry node was not found.");
                 _nodes.Clear();
-                return;
+                return false;
             }
 
-            _nextNodeId = dialogue.entryNodeId;
-            _npc = npc;
-            _talkedPublished = false;
-            _waitingForContinue = false;
-            IsRunning = true;
+            return true;
+        }
 
-            ProcessNodes();
+        private void ResumeAtCheckpoint(SuspendedDialogue checkpoint)
+        {
+            if (!_nodes.TryGetValue(checkpoint.ResumeNode, out var node) || node is EndNodeData)
+                return;
+
+            _nextNodeId = checkpoint.ResumeNode;
+            _talkedPublished = checkpoint.TalkedPublished;
+            if (_handlers[typeof(DialogueNodeData)] is DialogueNodeHandler handler)
+                handler.PreviousDialogue = checkpoint.PreviousDialogue;
         }
 
         public void Continue()
         {
-            if (!IsRunning || !_waitingForContinue || _processing)
+            if (!IsRunning || _waitingNode == null || _processing)
                 return;
 
-            _waitingForContinue = false;
             var completedNode = _waitingNode;
             _waitingNode = null;
 
             _processing = true;
             try
             {
-                if (IsRunning && completedNode != null &&
-                    _handlers[completedNode.GetType()] is IDialogueContinuationHandler handler)
+                if (_handlers[completedNode.GetType()] is IDialogueContinuationHandler handler)
                 {
                     handler.Complete(completedNode);
                 }
@@ -118,6 +168,11 @@ namespace _Project.Develop.Gameplay.Dialogue
 
             if (IsRunning)
                 ProcessNodes();
+        }
+
+        public void RequestContinue()
+        {
+            ContinueRequested?.Invoke();
         }
 
         public void Choose(int index)
@@ -133,17 +188,46 @@ namespace _Project.Develop.Gameplay.Dialogue
             ProcessNodes();
         }
 
+        public void Interrupt()
+        {
+            if (!IsRunning || _processing)
+                return;
+
+            if (_waitingNode != null && _nodes.TryGetValue(_nextNodeId, out var next) && next is EndNodeData)
+            {
+                Continue();
+                return;
+            }
+
+            if (!_playingReturnDialogue && _npc != null && (_waitingNode != null || IsChoosing) &&
+                (_dialogue.resumeAfterExit || _dialogue.returnDialogue != null))
+            {
+                var previousDialogue = (_handlers[typeof(DialogueNodeData)] as DialogueNodeHandler)?.PreviousDialogue;
+                _suspended[_npc] = new SuspendedDialogue
+                {
+                    Dialogue = _dialogue,
+                    ResumeNode = _waitingNode?.id ?? _nextNodeId,
+                    PreviousDialogue = previousDialogue,
+                    TalkedPublished = _talkedPublished,
+                    ReturnPending = _dialogue.returnDialogue != null
+                };
+            }
+
+            Stop();
+        }
+
         public void Stop()
         {
             if (!IsRunning)
                 return;
 
             IsRunning = false;
-            _waitingForContinue = false;
             _waitingNode = null;
             _choices = null;
             _nextNodeId = default;
             _npc = null;
+            _dialogue = null;
+            _playingReturnDialogue = false;
             _nodes.Clear();
 
             _endedPublisher.Publish(new DialogueEnded());
@@ -161,17 +245,10 @@ namespace _Project.Develop.Gameplay.Dialogue
                         return;
 
                     if (!_nodes.TryGetValue(_nextNodeId, out var node))
-                    {
-                        var missingNodeId = _nextNodeId;
-                        Stop();
-                        throw new InvalidOperationException($"Dialogue node '{missingNodeId}' was not found.");
-                    }
+                        throw new InvalidOperationException($"Dialogue node '{_nextNodeId}' was not found.");
 
                     if (!_handlers.TryGetValue(node.GetType(), out var handler))
-                    {
-                        Stop();
                         throw new InvalidOperationException($"No dialogue handler registered for {node.GetType().Name}.");
-                    }
 
                     var step = handler.Handle(node);
                     
@@ -183,14 +260,12 @@ namespace _Project.Develop.Gameplay.Dialogue
                         case DialogueStepKind.Wait:
                             _waitingNode = node;
                             _nextNodeId = step.nextNodeId;
-                            _waitingForContinue = true;
                             if (step.publishTalked)
                                 PublishTalked();
                             return;
 
                         case DialogueStepKind.Choose:
                             _choices = step.choices;
-                            _waitingForContinue = false;
                             _waitingNode = null;
                             _choicesPublisher.Publish(new DialogueChoicesShown(_choices));
                             return;
@@ -200,19 +275,14 @@ namespace _Project.Develop.Gameplay.Dialogue
                             break;
 
                         case DialogueStepKind.End:
-                            if (_npc != null && step.setDialogue != null)
-                                _npc.state.dialogue = step.setDialogue;
-                            PublishTalked();
-                            Stop();
+                            FinishDialogue(step.setDialogue);
                             return;
 
                         default:
-                            Stop();
                             throw new InvalidOperationException($"Unsupported dialogue step: {step.kind}.");
                     }
                 }
 
-                Stop();
                 throw new InvalidOperationException("Dialogue exceeded the automatic step limit. Check for a loop.");
             }
             catch
@@ -224,6 +294,22 @@ namespace _Project.Develop.Gameplay.Dialogue
             {
                 _processing = false;
             }
+        }
+
+        private void FinishDialogue(DialogueDefinition nextDialogue)
+        {
+            if (_npc != null && nextDialogue != null)
+            {
+                _states[_npc].Dialogue = nextDialogue;
+                _suspended.Remove(_npc);
+            }
+            else if (_playingReturnDialogue)
+            {
+                _suspended[_npc].ReturnPending = false;
+            }
+
+            PublishTalked();
+            Stop();
         }
 
         private void PublishTalked()

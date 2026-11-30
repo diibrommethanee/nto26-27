@@ -100,7 +100,7 @@ namespace _Project.Develop.Gameplay.Input
                     ""id"": ""8061e88e-f8b0-4c08-95d7-d47f1fe8483b"",
                     ""expectedControlType"": """",
                     ""processors"": """",
-                    ""interactions"": """",
+                    ""interactions"": ""Tap(duration=0.3,pressPoint=0.5)"",
                     ""initialStateCheck"": false,
                     ""priority"": 0
                 },
@@ -131,6 +131,26 @@ namespace _Project.Develop.Gameplay.Input
                     ""expectedControlType"": """",
                     ""processors"": """",
                     ""interactions"": """",
+                    ""initialStateCheck"": false,
+                    ""priority"": 0
+                },
+                {
+                    ""name"": ""SwitchSkill"",
+                    ""type"": ""Button"",
+                    ""id"": ""aac15050-ce89-42a0-9f08-dd541d95679a"",
+                    ""expectedControlType"": """",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false,
+                    ""priority"": 0
+                },
+                {
+                    ""name"": ""UseSkill"",
+                    ""type"": ""Button"",
+                    ""id"": ""d3f30a52-463a-4d7e-a8ab-abe42f514a22"",
+                    ""expectedControlType"": """",
+                    ""processors"": """",
+                    ""interactions"": ""Hold(duration=0.3)"",
                     ""initialStateCheck"": false,
                     ""priority"": 0
                 }
@@ -172,11 +192,33 @@ namespace _Project.Develop.Gameplay.Input
                 {
                     ""name"": """",
                     ""id"": ""ac5d2d7a-5dac-41fb-869a-c12a7684fc92"",
-                    ""path"": ""<Mouse>/rightButton"",
+                    ""path"": ""<Mouse>/leftButton"",
                     ""interactions"": """",
                     ""processors"": """",
                     ""groups"": """",
                     ""action"": ""Interaction"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""3dac92c6-d535-4d37-b4d6-004b22da1b3a"",
+                    ""path"": ""<Mouse>/middleButton"",
+                    ""interactions"": ""Tap(duration=0.2)"",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""SwitchSkill"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""80490c63-494b-4bdb-af27-4ee4730e0eb7"",
+                    ""path"": ""<Mouse>/middleButton"",
+                    ""interactions"": ""Hold(duration=0.2)"",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""UseSkill"",
                     ""isComposite"": false,
                     ""isPartOfComposite"": false
                 }
@@ -260,6 +302,16 @@ namespace _Project.Develop.Gameplay.Input
                     ""name"": ""Cancel"",
                     ""type"": ""Button"",
                     ""id"": ""15cef263-9014-4fd5-94d9-4e4a6234a6ef"",
+                    ""expectedControlType"": ""Button"",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false,
+                    ""priority"": 0
+                },
+                {
+                    ""name"": ""Pause"",
+                    ""type"": ""Button"",
+                    ""id"": ""09da3dd9-260f-4d7f-9f31-2064a9cc6797"",
                     ""expectedControlType"": ""Button"",
                     ""processors"": """",
                     ""interactions"": """",
@@ -626,6 +678,17 @@ namespace _Project.Develop.Gameplay.Input
                 },
                 {
                     ""name"": """",
+                    ""id"": ""2e9db976-9dc1-4f71-8dcc-e5b7f56156d6"",
+                    ""path"": ""<Keyboard>/escape"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": ""Keyboard&Mouse"",
+                    ""action"": ""Pause"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
                     ""id"": ""c52c8e0b-8179-41d3-b8a1-d149033bbe86"",
                     ""path"": ""<Mouse>/position"",
                     ""interactions"": """",
@@ -828,6 +891,8 @@ namespace _Project.Develop.Gameplay.Input
             m_Player_CameraPan = m_Player.FindAction("CameraPan", throwIfNotFound: true);
             m_Player_MousePosition = m_Player.FindAction("MousePosition", throwIfNotFound: true);
             m_Player_Interaction = m_Player.FindAction("Interaction", throwIfNotFound: true);
+            m_Player_SwitchSkill = m_Player.FindAction("SwitchSkill", throwIfNotFound: true);
+            m_Player_UseSkill = m_Player.FindAction("UseSkill", throwIfNotFound: true);
             // Camera
             m_Camera = asset.FindActionMap("Camera", throwIfNotFound: true);
             m_Camera_Zoom = m_Camera.FindAction("Zoom", throwIfNotFound: true);
@@ -837,6 +902,7 @@ namespace _Project.Develop.Gameplay.Input
             m_UI_Navigate = m_UI.FindAction("Navigate", throwIfNotFound: true);
             m_UI_Submit = m_UI.FindAction("Submit", throwIfNotFound: true);
             m_UI_Cancel = m_UI.FindAction("Cancel", throwIfNotFound: true);
+            m_UI_Pause = m_UI.FindAction("Pause", throwIfNotFound: true);
             m_UI_Point = m_UI.FindAction("Point", throwIfNotFound: true);
             m_UI_Click = m_UI.FindAction("Click", throwIfNotFound: true);
             m_UI_RightClick = m_UI.FindAction("RightClick", throwIfNotFound: true);
@@ -930,6 +996,8 @@ namespace _Project.Develop.Gameplay.Input
         private readonly InputAction m_Player_CameraPan;
         private readonly InputAction m_Player_MousePosition;
         private readonly InputAction m_Player_Interaction;
+        private readonly InputAction m_Player_SwitchSkill;
+        private readonly InputAction m_Player_UseSkill;
         /// <summary>
         /// Provides access to input actions defined in input action map "Player".
         /// </summary>
@@ -957,6 +1025,14 @@ namespace _Project.Develop.Gameplay.Input
             /// Provides access to the underlying input action "Player/Interaction".
             /// </summary>
             public InputAction @Interaction => m_Wrapper.m_Player_Interaction;
+            /// <summary>
+            /// Provides access to the underlying input action "Player/SwitchSkill".
+            /// </summary>
+            public InputAction @SwitchSkill => m_Wrapper.m_Player_SwitchSkill;
+            /// <summary>
+            /// Provides access to the underlying input action "Player/UseSkill".
+            /// </summary>
+            public InputAction @UseSkill => m_Wrapper.m_Player_UseSkill;
             /// <summary>
             /// Provides access to the underlying input action map instance.
             /// </summary>
@@ -995,6 +1071,12 @@ namespace _Project.Develop.Gameplay.Input
                 @Interaction.started += instance.OnInteraction;
                 @Interaction.performed += instance.OnInteraction;
                 @Interaction.canceled += instance.OnInteraction;
+                @SwitchSkill.started += instance.OnSwitchSkill;
+                @SwitchSkill.performed += instance.OnSwitchSkill;
+                @SwitchSkill.canceled += instance.OnSwitchSkill;
+                @UseSkill.started += instance.OnUseSkill;
+                @UseSkill.performed += instance.OnUseSkill;
+                @UseSkill.canceled += instance.OnUseSkill;
             }
 
             /// <summary>
@@ -1018,6 +1100,12 @@ namespace _Project.Develop.Gameplay.Input
                 @Interaction.started -= instance.OnInteraction;
                 @Interaction.performed -= instance.OnInteraction;
                 @Interaction.canceled -= instance.OnInteraction;
+                @SwitchSkill.started -= instance.OnSwitchSkill;
+                @SwitchSkill.performed -= instance.OnSwitchSkill;
+                @SwitchSkill.canceled -= instance.OnSwitchSkill;
+                @UseSkill.started -= instance.OnUseSkill;
+                @UseSkill.performed -= instance.OnUseSkill;
+                @UseSkill.canceled -= instance.OnUseSkill;
             }
 
             /// <summary>
@@ -1165,6 +1253,7 @@ namespace _Project.Develop.Gameplay.Input
         private readonly InputAction m_UI_Navigate;
         private readonly InputAction m_UI_Submit;
         private readonly InputAction m_UI_Cancel;
+        private readonly InputAction m_UI_Pause;
         private readonly InputAction m_UI_Point;
         private readonly InputAction m_UI_Click;
         private readonly InputAction m_UI_RightClick;
@@ -1195,6 +1284,10 @@ namespace _Project.Develop.Gameplay.Input
             /// Provides access to the underlying input action "UI/Cancel".
             /// </summary>
             public InputAction @Cancel => m_Wrapper.m_UI_Cancel;
+            /// <summary>
+            /// Provides access to the underlying input action "UI/Pause".
+            /// </summary>
+            public InputAction @Pause => m_Wrapper.m_UI_Pause;
             /// <summary>
             /// Provides access to the underlying input action "UI/Point".
             /// </summary>
@@ -1258,6 +1351,9 @@ namespace _Project.Develop.Gameplay.Input
                 @Cancel.started += instance.OnCancel;
                 @Cancel.performed += instance.OnCancel;
                 @Cancel.canceled += instance.OnCancel;
+                @Pause.started += instance.OnPause;
+                @Pause.performed += instance.OnPause;
+                @Pause.canceled += instance.OnPause;
                 @Point.started += instance.OnPoint;
                 @Point.performed += instance.OnPoint;
                 @Point.canceled += instance.OnPoint;
@@ -1299,6 +1395,9 @@ namespace _Project.Develop.Gameplay.Input
                 @Cancel.started -= instance.OnCancel;
                 @Cancel.performed -= instance.OnCancel;
                 @Cancel.canceled -= instance.OnCancel;
+                @Pause.started -= instance.OnPause;
+                @Pause.performed -= instance.OnPause;
+                @Pause.canceled -= instance.OnPause;
                 @Point.started -= instance.OnPoint;
                 @Point.performed -= instance.OnPoint;
                 @Point.canceled -= instance.OnPoint;
@@ -1453,6 +1552,20 @@ namespace _Project.Develop.Gameplay.Input
             /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
             /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
             void OnInteraction(InputAction.CallbackContext context);
+            /// <summary>
+            /// Method invoked when associated input action "SwitchSkill" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+            /// </summary>
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+            void OnSwitchSkill(InputAction.CallbackContext context);
+            /// <summary>
+            /// Method invoked when associated input action "UseSkill" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+            /// </summary>
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+            void OnUseSkill(InputAction.CallbackContext context);
         }
         /// <summary>
         /// Interface to implement callback methods for all input action callbacks associated with input actions defined by "Camera" which allows adding and removing callbacks.
@@ -1504,6 +1617,13 @@ namespace _Project.Develop.Gameplay.Input
             /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
             /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
             void OnCancel(InputAction.CallbackContext context);
+            /// <summary>
+            /// Method invoked when associated input action "Pause" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+            /// </summary>
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+            void OnPause(InputAction.CallbackContext context);
             /// <summary>
             /// Method invoked when associated input action "Point" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
             /// </summary>

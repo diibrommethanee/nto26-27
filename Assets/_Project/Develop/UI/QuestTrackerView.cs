@@ -1,15 +1,24 @@
-using _Project.Develop.Data.Questing;
 using _Project.Develop.Data.Questing.Quests;
+using _Project.Develop.Data.Surfaces;
 using _Project.Develop.Gameplay.Quests;
+using _Project.Develop.Gameplay.Input;
+using _Project.Develop.Gameplay.Player.Abilities;
+using _Project.Develop.UI.Surface;
+using Cysharp.Threading.Tasks;
+using PrimeTween;
 using System;
+using System.Linq;
+using System.Threading;
 using MessagePipe;
 using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
 using VContainer;
 
 namespace _Project.Develop.UI
 {
-    public class QuestTrackerView : MonoBehaviour
+    public class QuestTrackerView : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, IPointerClickHandler
     {
         private const string CompletedText = "Завершено";
         
@@ -17,125 +26,211 @@ namespace _Project.Develop.UI
         [SerializeField] private TextMeshProUGUI descriptionText;
         [SerializeField] private TextMeshProUGUI currentStepText;
 
+        private GameObject _descriptionSection;
+        private LayoutElement _descriptionLayout;
+        private CanvasGroup _descriptionFade;
+        private VerticalLayoutGroup _descriptionContent;
+        private Tween _descriptionTween;
+        private bool _descriptionOpen;
+        private bool _hoverDelayElapsed;
+        private CancellationTokenSource _hoverDelay;
         private CanvasGroup _group;
+        private SurfaceGraphic _cover;
+        private (SurfaceGraphic graphic, SurfaceStyle style, Color tint)[] _defaultSurfaces;
+        private InputController _input;
+        private ISubscriber<ZoomModeChanged> _zoomMode;
+        private IDisposable _zoomSubscription;
+        private Tween _trackerFade;
+        private IBufferedSubscriber<SelectedSkillChanged> _skills;
+        private IDisposable _skillSubscription;
+        private bool _abilityActive;
+        private bool _zoomActive;
+        private bool CanShowTracker => !_zoomActive && !_abilityActive;
 
-        private ISubscriber<QuestStepCompletedEvent> _subscriber;
-        private ISubscriber<StartQuestEvent> _startedSubscriber;
-        private ISubscriber<QuestCompletedEvent> _completedSubscriber;
-        private IQuestRegistry _registry;
-        private IDisposable _subscription;
-        private IDisposable _startedSubscription;
-        private IDisposable _completedSubscription;
-        
+        private QuestService _quests;
         private Quest _currentQuest;
-        private string _currentStepId;
-        private bool _isCompleted;
 
         [Inject]
-        public void Construct(ISubscriber<QuestStepCompletedEvent> subscriber,
-            ISubscriber<StartQuestEvent> startedSubscriber,
-            ISubscriber<QuestCompletedEvent> completedSubscriber,
-            IQuestRegistry registry)
+        public void Construct(QuestService quests, InputController input, ISubscriber<ZoomModeChanged> zoomMode,
+            IBufferedSubscriber<SelectedSkillChanged> skills)
         {
-            _subscriber = subscriber;
-            _startedSubscriber = startedSubscriber;
-            _completedSubscriber = completedSubscriber;
-            _registry = registry;
+            _quests = quests;
+            _input = input;
+            _zoomMode = zoomMode;
+            _skills = skills;
         }
 
         private void Start()
         {
             _group = GetComponent<CanvasGroup>();
+            _cover = GetComponent<SurfaceGraphic>();
+            _cover.ShowTextureAndPattern = false;
+            _defaultSurfaces = GetComponentsInChildren<SurfaceGraphic>(true)
+                .Select(graphic => (graphic, graphic.style, graphic.color))
+                .ToArray();
+            _cover.raycastTarget = true;
+            _descriptionSection = descriptionText.transform.parent.gameObject;
+            _descriptionSection.transform.SetAsLastSibling();
+            _descriptionContent = _descriptionSection.GetComponent<VerticalLayoutGroup>();
+            _descriptionLayout = _descriptionSection.AddComponent<LayoutElement>();
+            _descriptionLayout.layoutPriority = 2;
+            _descriptionFade = _descriptionSection.AddComponent<CanvasGroup>();
+            _descriptionFade.alpha = 0f;
+            _descriptionSection.AddComponent<RectMask2D>();
+            _descriptionSection.SetActive(false);
             
             _group.alpha = 0;
             _group.blocksRaycasts = false;
             
-            _subscription = _subscriber.Subscribe(OnStepUpdated);
-            _startedSubscription = _startedSubscriber.Subscribe(OnQuestStarted);
-            _completedSubscription = _completedSubscriber.Subscribe(OnQuestCompleted);
+            _zoomActive = _input.IsZoomMode;
+            _skillSubscription = _skills.Subscribe(change =>
+            {
+                if (_abilityActive == change.IsActive) return;
+                _abilityActive = change.IsActive;
+                RefreshTrackerVisibility();
+            });
+            _quests.TrackedQuestChanged += ShowQuest;
+            ShowQuest(_quests.TrackedQuest);
+            _zoomSubscription = _zoomMode.Subscribe(OnZoomModeChanged);
         }
 
-        private void OnQuestCompleted(QuestCompletedEvent evt)
+        private void ApplySurfaceStyle(SurfaceStyle style)
         {
-            if (_currentQuest != evt.Quest) return;
-            
-            if (_isCompleted) return;
-
-            _isCompleted = true;
-            _currentStepId = null;
-            currentStepText.text = CompletedText;
-        }
-        
-        private void OnQuestStarted(StartQuestEvent evt)
-        {
-            var quest = evt.Quest;
-            if (quest == null)
+            foreach (var surface in _defaultSurfaces)
             {
-                Debug.LogWarning("[QuestTracker] StartQuestEvent contains a null quest.");
-                return;
-            }
-
-            _currentQuest = quest;
-            _currentStepId = null;
-            _isCompleted = false;
-
-            _group.alpha = 1;
-            _group.blocksRaycasts = true;
-            
-            titleText.text = quest.questName;
-            descriptionText.text = quest.description;
-
-            if (quest.steps != null && quest.steps.Count > 0 && quest.steps[0] != null)
-            {
-                var firstStep = quest.steps[0];
-                _currentStepId = firstStep.id;
-                currentStepText.text = firstStep.title;
-            }
-            else
-            {
-                currentStepText.text = string.Empty;
-                Debug.LogWarning($"[QuestTracker] Quest '{quest.name}' has no steps.");
+                var source = SurfaceGraphic.FillSource.Fill;
+                if (style != null)
+                {
+                    var section = surface.graphic.transform;
+                    if (section == titleText.transform.parent) source = SurfaceGraphic.FillSource.Edge;
+                    else if (section == currentStepText.transform.parent) source = SurfaceGraphic.FillSource.Accent;
+                    else if (section == descriptionText.transform.parent) source = SurfaceGraphic.FillSource.PatternTint;
+                }
+                surface.graphic.FillFrom = source;
+                surface.graphic.style = style != null ? style : surface.style;
+                surface.graphic.color = style != null ? Color.white : surface.tint;
             }
         }
-        
-        private void OnStepUpdated(QuestStepCompletedEvent evt)
+
+        private void ShowQuest(QuestProgress progress)
         {
-            if (_isCompleted && evt.Quest == _currentQuest)
-                return;
-
-            var quest = evt.Quest;
-            if (quest == null || !_registry.Contains(quest))
+            _currentQuest = progress?.Data;
+            if (_currentQuest == null)
             {
-                Debug.LogWarning("[QuestTracker] Quest was not found in the registry.");
+                EndHover();
+                _trackerFade.Stop();
+                _group.alpha = 0f;
+                _group.SetInteractive(false);
                 return;
             }
 
-            if (!_registry.TryGetStep(quest, evt.StepId, out var step))
+            ApplySurfaceStyle(_currentQuest.surfaceStyle);
+            titleText.text = _currentQuest.questName;
+            descriptionText.text = _currentQuest.description;
+            currentStepText.text = progress.CurrentStep?.Data.title ?? CompletedText;
+            UpdateDescriptionVisibility();
+            if (CanShowTracker && !_trackerFade.isAlive && _group.alpha < 1f)
+                FadeTracker(true);
+        }
+
+        private void OnZoomModeChanged(ZoomModeChanged message)
+        {
+            _zoomActive = message.IsActive;
+            RefreshTrackerVisibility();
+        }
+
+        private void RefreshTrackerVisibility()
+        {
+            EndHover();
+            _trackerFade.Stop();
+            if (_currentQuest)
+                FadeTracker(CanShowTracker);
+        }
+
+        private void FadeTracker(bool visible)
+        {
+            _group.SetInteractive(false);
+            _trackerFade = Tween.Alpha(_group, visible ? 1f : 0f, visible ? 0.28f : 0.18f,
+                Ease.OutCubic, useUnscaledTime: true);
+            if (visible)
+                _trackerFade.OnComplete(this, view => view._group.SetInteractive(true));
+        }
+
+        public void OnPointerClick(PointerEventData eventData)
+        {
+            if (eventData.button == PointerEventData.InputButton.Left)
+                _quests.TrackNextActiveQuest();
+        }
+
+        public void OnPointerEnter(PointerEventData eventData)
+        {
+            if (_hoverDelay != null) return;
+            _hoverDelay = new CancellationTokenSource();
+            WaitForHoverAsync(_hoverDelay.Token).Forget();
+        }
+
+        private async UniTask WaitForHoverAsync(CancellationToken token)
+        {
+            if (await UniTask.Delay(200, ignoreTimeScale: true, cancellationToken: token)
+                .SuppressCancellationThrow()) return;
+
+            _hoverDelayElapsed = true;
+            UpdateDescriptionVisibility();
+        }
+
+        public void OnPointerExit(PointerEventData eventData)
+        {
+            EndHover();
+        }
+
+        private void OnDisable() => EndHover();
+
+        private void EndHover()
+        {
+            _hoverDelay?.Cancel();
+            _hoverDelay?.Dispose();
+            _hoverDelay = null;
+            _hoverDelayElapsed = false;
+            UpdateDescriptionVisibility();
+        }
+
+        private void UpdateDescriptionVisibility()
+        {
+            bool open = _hoverDelayElapsed && !string.IsNullOrWhiteSpace(descriptionText.text);
+            if (_descriptionOpen == open) return;
+            _descriptionOpen = open;
+            _descriptionTween.Stop();
+
+            var rect = (RectTransform)_descriptionSection.transform;
+            float startHeight = _descriptionSection.activeSelf ? rect.rect.height : 0f;
+            float startAlpha = _descriptionFade.alpha;
+            _descriptionSection.SetActive(true);
+            _descriptionLayout.minHeight = 0f;
+            _descriptionLayout.preferredHeight = startHeight;
+            LayoutRebuilder.ForceRebuildLayoutImmediate(rect);
+            float endHeight = open ? _descriptionContent.preferredHeight : 0f;
+
+            _descriptionTween = Tween.Custom(this, 0f, 1f, open ? .28f : .18f,
+                (view, t) =>
+                {
+                    view._descriptionLayout.preferredHeight = Mathf.Lerp(startHeight, endHeight, t);
+                    view._descriptionFade.alpha = Mathf.Lerp(startAlpha, open ? 1f : 0f, t * t);
+                }, open ? Ease.OutCubic : Ease.InOutSine, useUnscaledTime: true);
+            _descriptionTween.OnComplete(this, view =>
             {
-                Debug.LogWarning($"[QuestTracker] Step '{evt.StepId}' was not found in quest '{quest.name}'.");
-                return;
-            }
-
-            _currentQuest = quest;
-            _currentStepId = evt.StepId;
-            _isCompleted = false;
-
-            _group.alpha = 1;
-            _group.blocksRaycasts = true;
-            
-            titleText.text = quest.questName;
-            descriptionText.text = quest.description;
-            currentStepText.text = step.title;
+                view._descriptionSection.SetActive(view._descriptionOpen);
+                view._descriptionLayout.minHeight = -1f;
+                view._descriptionLayout.preferredHeight = -1f;
+            });
         }
 
         private void OnDestroy()
         {
-            _subscription?.Dispose();
-            _startedSubscription?.Dispose();
-            _completedSubscription?.Dispose();
-            _subscription = null;
-            _startedSubscription = null;
-            _completedSubscription = null;
+            _descriptionTween.Stop();
+            _zoomSubscription?.Dispose();
+            _skillSubscription?.Dispose();
+            _trackerFade.Stop();
+            if (_quests != null) _quests.TrackedQuestChanged -= ShowQuest;
         }
     }
 }
