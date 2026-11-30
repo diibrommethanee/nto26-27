@@ -15,6 +15,8 @@ namespace _Project.Develop.Gameplay.Abilities.Scent
         [SerializeField] private Transform start;
         [SerializeField] private Transform end;
         [SerializeField, Min(0.1f)] private float detectionRadius = 7f;
+        [SerializeField, Min(0.01f)] private float fadeInDuration = 0.3f;
+        [SerializeField, Min(0.01f)] private float fadeOutDuration = 0.3f;
 
         [SerializeField] private SurfaceStyle indicatorStyle;
 
@@ -37,6 +39,7 @@ namespace _Project.Develop.Gameplay.Abilities.Scent
         private MeshRenderer _renderer;
         private MaterialPropertyBlock _properties;
         private bool _smellActive;
+        private float _fadeProgress;
         private bool ShouldRender => _smellActive && _player != null && IsWithinRange();
         private IBufferedSubscriber<SmellVisibilityChanged> _smell;
         private NextDayBuffService _buffService;
@@ -92,7 +95,10 @@ namespace _Project.Develop.Gameplay.Abilities.Scent
 
         private void LateUpdate()
         {
-            _renderer.enabled = ShouldRender;
+            bool visible = ShouldRender;
+            float duration = visible ? fadeInDuration : fadeOutDuration;
+            _fadeProgress = Mathf.MoveTowards(_fadeProgress, visible ? 1f : 0f, Time.deltaTime / duration);
+            _renderer.enabled = _fadeProgress > 0f;
             if (!_renderer.enabled)
                 return;
 
@@ -113,7 +119,7 @@ namespace _Project.Develop.Gameplay.Abilities.Scent
             _properties.SetFloat(SpeedId, scent.flowSpeed);
             _properties.SetFloat(WaveId, scent.waveAmplitude);
             _properties.SetFloat(WidthId, scent.ribbonWidth);
-            _properties.SetFloat(IntensityId, scent.intensity);
+            _properties.SetFloat(IntensityId, scent.intensity * Mathf.SmoothStep(0f, 1f, _fadeProgress));
             _renderer.SetPropertyBlock(_properties);
         }
 
@@ -165,21 +171,15 @@ namespace _Project.Develop.Gameplay.Abilities.Scent
         }
 
         private void Subscribe() =>
-            _subscription = _smell.Subscribe(message => SetSmellActive(message.IsActive));
+            _subscription = _smell.Subscribe(message => _smellActive = message.IsActive);
 
         private void OnDisable()
         {
             _subscription?.Dispose();
             _subscription = null;
-            SetSmellActive(false);
-        }
-
-        private void SetSmellActive(bool active)
-        {
-            _smellActive = active;
-
-            if (_renderer != null)
-                _renderer.enabled = ShouldRender;
+            _smellActive = false;
+            _fadeProgress = 0f;
+            _renderer.enabled = false;
         }
 
         private void OnDestroy()
