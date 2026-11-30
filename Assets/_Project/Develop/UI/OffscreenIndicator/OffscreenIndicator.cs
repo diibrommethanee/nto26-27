@@ -45,7 +45,7 @@ namespace _Project.Develop.UI
         private readonly List<Marker> _markers = new();
         private readonly HashSet<NpcData> _targets = new();
         private readonly Dictionary<NpcData, Marker> _npcMarkers = new();
-        private readonly List<Marker> _abilityMarkers = new();
+        private readonly Dictionary<Behaviour, Marker> _abilityMarkers = new();
         private EvidenceService _evidence;
         private IDisposable _skillSubscription;
         private SkillType? _activeSkill;
@@ -136,18 +136,16 @@ namespace _Project.Develop.UI
         private void RefreshAbilityMarkers()
         {
             _abilityMarkersDirty = false;
-            foreach (var marker in _abilityMarkers)
+            foreach (var marker in _abilityMarkers.Values)
                 marker.Retiring = true;
-            _abilityMarkers.Clear();
 
             if (_activeSkill == SkillType.Hearing)
             {
                 foreach (var source in FindObjectsByType<HearingSource>(FindObjectsInactive.Include))
                 {
                     if (source.gameObject.scene != gameObject.scene) continue;
-                    var marker = CreateMarker(source.transform, source.indicatorStyle ?? profile.surfaceStyle, 1.06f, 24f);
-                    marker.Source = marker.Hearing = source;
-                    _abilityMarkers.Add(marker);
+                    var marker = GetAbilityMarker(source, source.transform, source.indicatorStyle ?? profile.surfaceStyle);
+                    marker.Hearing = source;
                 }
             }
             else if (_activeSkill == SkillType.Smell)
@@ -155,14 +153,23 @@ namespace _Project.Develop.UI
                 foreach (var trail in FindObjectsByType<ScentTrail>(FindObjectsInactive.Include))
                 {
                     if (trail.gameObject.scene != gameObject.scene || !trail.StartPoint || !trail.EndPoint) continue;
-                    var marker = CreateMarker(trail.StartPoint, trail.IndicatorStyle ?? profile.surfaceStyle, 1.06f, 24f);
-                    marker.Source = trail;
+                    var marker = GetAbilityMarker(trail, trail.StartPoint, trail.IndicatorStyle ?? profile.surfaceStyle);
                     marker.TrailEnd = trail.EndPoint;
-                    _abilityMarkers.Add(marker);
                 }
             }
+        }
 
-            _markers.AddRange(_abilityMarkers);
+        private Marker GetAbilityMarker(Behaviour source, Transform target, SurfaceStyle style)
+        {
+            if (!_abilityMarkers.TryGetValue(source, out var marker))
+            {
+                marker = CreateMarker(target, style, 1.06f, 24f);
+                marker.Source = source;
+                _abilityMarkers.Add(source, marker);
+                _markers.Add(marker);
+            }
+            marker.Retiring = false;
+            return marker;
         }
 
         private float GetViewportX(Marker marker)
@@ -206,6 +213,7 @@ namespace _Project.Develop.UI
                     dt / (side == 0 ? 0.35f : 0.42f));
                 if (marker.Retiring && marker.Reveal <= 0f)
                 {
+                    if (!ReferenceEquals(marker.Source, null)) _abilityMarkers.Remove(marker.Source);
                     Destroy(marker.Badge.gameObject);
                     _markers.RemoveAt(i);
                     continue;

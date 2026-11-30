@@ -79,8 +79,13 @@ namespace _Project.Develop.Gameplay.Player.Abilities
 
         private void OnSwitchSkill(InputAction.CallbackContext _)
         {
+            if (_active != null)
+            {
+                SetActiveSkill(null);
+                return;
+            }
+
             if (!Available((_selectedIndex + 1) % _abilities.Length)) return;
-            SetActiveSkill(null);
             _selectedIndex = (_selectedIndex + 1) % _abilities.Length;
             PublishSelectedSkill();
         }

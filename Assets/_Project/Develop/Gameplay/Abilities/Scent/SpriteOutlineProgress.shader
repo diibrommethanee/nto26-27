@@ -32,6 +32,7 @@ Shader "Game/Sprite Outline Progress"
             HLSLPROGRAM
             #pragma vertex Vert
             #pragma fragment Frag
+            #include "Assets/_Project/Art/Materials/Lighting/HearingGrade.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 
             TEXTURE2D(_MainTex);
@@ -55,6 +56,7 @@ Shader "Game/Sprite Outline Progress"
             struct Varyings
             {
                 float4 positionHCS : SV_POSITION;
+                float2 hearingPosition : TEXCOORD1;
                 float4 color : COLOR;
                 float2 uv : TEXCOORD0;
             };
@@ -73,6 +75,7 @@ Shader "Game/Sprite Outline Progress"
             {
                 Varyings output;
                 output.positionHCS = TransformObjectToHClip(input.positionOS);
+                output.hearingPosition = TransformObjectToWorld(input.positionOS).xy;
                 output.color = input.color * _Color;
                 output.uv = input.uv;
                 return output;
@@ -102,7 +105,7 @@ Shader "Game/Sprite Outline Progress"
 
                 float4 result = lerp(sprite, _OutlineColor * input.color, outlineMask);
                 result.a = max(sprite.a, outlineMask * _OutlineColor.a * input.color.a);
-                return result;
+                return ApplyHearingGrade(result, input.hearingPosition);
             }
             ENDHLSL
         }

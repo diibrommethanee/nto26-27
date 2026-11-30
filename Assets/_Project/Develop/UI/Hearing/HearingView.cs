@@ -34,6 +34,52 @@ namespace _Project.Develop.UI.Hearing
         private NextDayBuffService _buffService;
         private TMPWriter _writer;
         private Canvas _canvas;
+        private static readonly int HearingWeight = Shader.PropertyToID("_CarriageHearingWeight");
+        private bool _hearingActive;
+        private float _profileBlend;
+        private float _waveBlend;
+
+        private void LateUpdate()
+        {
+            _profileBlend = AdvanceBlend(_profileBlend, _hearingActive);
+            Shader.SetGlobalFloat(HearingWeight, Mathf.SmoothStep(0f, 1f, _profileBlend));
+
+            float target = _hearingActive && _canvas.enabled ? SignalStrength() : 0f;
+            _waveBlend = Mathf.MoveTowards(_waveBlend, target, Time.unscaledDeltaTime / 0.45f);
+            float alpha = Mathf.SmoothStep(0f, 1f, _waveBlend);
+            if (_stage == ListeningStage.ReadingTranscript)
+                alpha = Mathf.Min(alpha, _visibility.alpha);
+            wave.Draw(alpha, player.transform.position.y);
+        }
+
+        private float SignalStrength()
+        {
+            if (_source != null && _stage != ListeningStage.Tuning) return 1f;
+
+            float strongest = 0f;
+            foreach (var source in sources)
+            {
+                if (!source.CanHear(0f, _buffService, _evidence)) continue;
+                float radius = _buffService.AbilityRadius(source.radius);
+                float distance = Vector2.Distance(player.transform.position, source.transform.position);
+                float proximity = Mathf.InverseLerp(radius * 2.3f, radius * 0.75f, distance);
+                strongest = Mathf.Max(strongest, proximity);
+            }
+            return strongest;
+        }
+
+        private static float AdvanceBlend(float current, bool showing)
+        {
+            float duration = showing ? EnterSeconds : ExitSeconds;
+            return Mathf.MoveTowards(current, showing ? 1f : 0f, Time.unscaledDeltaTime / duration);
+        }
+        private void OnDisable()
+        {
+            if (_canvas == null) return;
+            _profileBlend = _waveBlend = 0f;
+            Shader.SetGlobalFloat(HearingWeight, 0f);
+            wave.Draw(0f, player.transform.position.y);
+        }
         private CanvasGroup _visibility;
         private Tween _visibilityTween;
         private float _statusAlpha;
@@ -60,12 +106,14 @@ namespace _Project.Develop.UI.Hearing
                 _visibility = panel.AddComponent<CanvasGroup>();
             _visibility.alpha = 0f;
             _statusAlpha = status.alpha;
-            wave.raycastTarget = false;
+            wave.CreateWindowSurfaces();
             _subscription = hearing.Subscribe(OnHearingChanged);
         }
 
         private void OnHearingChanged(HearingChanged message)
         {
+            _hearingActive = message.IsActive;
+
             if (!message.IsActive)
             {
                 _visibilityTween.Stop();
@@ -92,7 +140,7 @@ namespace _Project.Develop.UI.Hearing
             transform.position = _source != null
                 ? _source.transform.position
                 : GetNoSignalPosition(playerPosition, out repeatNoSignal);
-            wave.gameObject.SetActive(_source != null);
+
             _canvas.enabled = !_input.IsZoomMode;
             status.text = string.Empty;
             status.alpha = _statusAlpha;
