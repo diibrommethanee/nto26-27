@@ -29,6 +29,7 @@ namespace _Project.Develop.Gameplay.Quests
         private readonly EvidenceService _evidence;
         private readonly IPublisher<QuestStepCompletedEvent> _stepCompletedPublisher;
         private readonly IPublisher<QuestCompletedEvent> _questCompletedPublisher;
+        private readonly IPublisher<QuestStartedEvent> _questStartedPublisher;
 
         public IReadOnlyList<QuestProgress> ActiveQuests { get; }
         public IReadOnlyList<QuestProgress> CompletedQuests { get; }
@@ -106,6 +107,7 @@ namespace _Project.Develop.Gameplay.Quests
             Progression progression,
             IPublisher<QuestStepCompletedEvent> stepCompletedPublisher,
             IPublisher<QuestCompletedEvent> questCompletedPublisher,
+            IPublisher<QuestStartedEvent> questStartedPublisher,
             EvidenceService evidence, QuestRewards rewards)
         {
             ActiveQuests = _activeQuests.AsReadOnly();
@@ -115,6 +117,7 @@ namespace _Project.Develop.Gameplay.Quests
             _evidence = evidence;
             _stepCompletedPublisher = stepCompletedPublisher;
             _questCompletedPublisher = questCompletedPublisher;
+            _questStartedPublisher = questStartedPublisher;
 
             _subscriptions.Add(npcSubscriber.Subscribe(OnNpcInteracted));
             _subscriptions.Add(talkedSubscriber.Subscribe(OnNpcTalked));
@@ -155,6 +158,7 @@ namespace _Project.Develop.Gameplay.Quests
 
             _activeQuests.Add(progress);
             Track(progress);
+            _questStartedPublisher.Publish(new QuestStartedEvent(data));
             FinishUnlockedSteps(progress);
             ActiveTargetsChanged?.Invoke();
             return true;

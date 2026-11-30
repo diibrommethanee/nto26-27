@@ -114,6 +114,7 @@ namespace _Project.Develop.Infrastructure.DI
             }, Lifetime.Scoped).AsSelf().As<ISavable>();
             builder.Register<QuestRewards>(Lifetime.Scoped);
             builder.RegisterMessageBroker<QuestCompletedEvent>(options);
+            builder.RegisterMessageBroker<QuestStartedEvent>(options);
             builder.RegisterMessageBroker<QuestStepCompletedEvent>(options);
             builder.RegisterMessageBroker<StartQuestEvent>(options);
             builder.RegisterInstance(questDatabase);
