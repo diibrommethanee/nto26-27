@@ -1,6 +1,7 @@
 using TMPro;
 using UnityEngine;
 using VContainer;
+using _Project.Develop.Gameplay.Input;
 using _Project.Develop.Gameplay.Timeline;
 using MessagePipe;
 using System;
@@ -17,11 +18,14 @@ namespace _Project.Develop.UI.Timeline
         private DayService _dayService;
         private IDisposable _phaseSubscription;
         private IDisposable _minutesSubscription;
+        private IDisposable _zoomSubscription;
         private int _startMinutes = 660;
         private int _maxMinutes = 660;
 
         [Inject]
-        public void Construct(DayService dayService, ISubscriber<DayPhaseChanged> phaseSubscriber, ISubscriber<RemainingMinutesChanged> minutesSubscriber)
+        public void Construct(DayService dayService, ISubscriber<DayPhaseChanged> phaseSubscriber,
+            ISubscriber<RemainingMinutesChanged> minutesSubscriber, InputController input,
+            ISubscriber<ZoomModeChanged> zoomSubscriber)
         {
             _dayService = dayService;
             _startMinutes = _dayService.StartingMinutes;
@@ -33,11 +37,19 @@ namespace _Project.Develop.UI.Timeline
                     _phaseLabel.text = evt.Phase.ToString();
             });
             _minutesSubscription = minutesSubscriber.Subscribe(_ => RefreshTime());
+            SetVisible(!input.IsZoomMode);
+            _zoomSubscription = zoomSubscriber.Subscribe(message => SetVisible(!message.IsActive));
 
             if (_phaseLabel != null)
                 _phaseLabel.text = _dayService.Phase.ToString();
 
             RefreshTime();
+        }
+
+        private void SetVisible(bool visible)
+        {
+            _timeText.transform.parent.gameObject.SetActive(visible);
+            _minuteHand.parent.gameObject.SetActive(visible);
         }
 
         private void RefreshTime()
@@ -81,6 +93,7 @@ namespace _Project.Develop.UI.Timeline
         {
             _phaseSubscription?.Dispose();
             _minutesSubscription?.Dispose();
+            _zoomSubscription?.Dispose();
         }
     }
 }
