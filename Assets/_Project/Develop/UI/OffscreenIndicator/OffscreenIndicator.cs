@@ -110,7 +110,7 @@ namespace _Project.Develop.UI
             _targetsDirty = false;
             _targets.Clear();
             foreach (var quest in _quests.ActiveQuests)
-                if (quest.CurrentStep?.Data.target is NpcData npc)
+                if (quest.CurrentStep?.Data is { UsesObjectTarget: true, target: NpcData npc })
                     _targets.Add(npc);
 
             foreach (var npc in FindObjectsByType<NpcInteract>(FindObjectsInactive.Include))

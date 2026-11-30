@@ -117,12 +117,12 @@ TextureImporter:
       name: things_0
       rect:
         serializedVersion: 2
-        x: 81
-        y: 880
-        width: 439
-        height: 472
+        x: 62
+        y: 326
+        width: 804
+        height: 641
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -139,12 +139,12 @@ TextureImporter:
       name: things_1
       rect:
         serializedVersion: 2
-        x: 668
-        y: 928
-        width: 429
-        height: 417
+        x: 1034
+        y: 607
+        width: 355
+        height: 381
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -161,12 +161,12 @@ TextureImporter:
       name: things_2
       rect:
         serializedVersion: 2
-        x: 1262
-        y: 897
-        width: 406
-        height: 473
+        x: 1424
+        y: 603
+        width: 347
+        height: 338
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -183,12 +183,12 @@ TextureImporter:
       name: things_3
       rect:
         serializedVersion: 2
-        x: 388
-        y: 135
-        width: 591
-        height: 477
+        x: 1822
+        y: 597
+        width: 327
+        height: 382
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -205,12 +205,12 @@ TextureImporter:
       name: things_4
       rect:
         serializedVersion: 2
-        x: 1467
-        y: 37
-        width: 1000
-        height: 797
+        x: 2269
+        y: 341
+        width: 273
+        height: 615
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -223,11 +223,33 @@ TextureImporter:
       indices: 
       edges: []
       weights: []
+    - serializedVersion: 2
+      name: things_5
+      rect:
+        serializedVersion: 2
+        x: 1053
+        y: 93
+        width: 493
+        height: 418
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 4acc2453d69767c44b89d2f555f54be7
+      internalID: 91635784
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
     outline: []
     customData: 
     physicsShape: []
     bones: []
-    spriteID: 
+    spriteID: c81b3342b6edcb14bb711f4b8aa1ca1d
     internalID: 0
     vertices: []
     indices: 
@@ -235,13 +257,16 @@ TextureImporter:
     weights: []
     secondaryTextures: []
     spriteCustomMetadata:
-      entries: []
+      entries:
+      - key: SpriteEditor.SliceSettings
+        value: '{"sliceOnImport":false,"gridCellCount":{"x":1.0,"y":1.0},"gridSpriteSize":{"x":64.0,"y":64.0},"gridSpriteOffset":{"x":0.0,"y":0.0},"gridSpritePadding":{"x":0.0,"y":0.0},"pivot":{"x":0.5,"y":0.5},"pivotPixels":{"x":0.0,"y":0.0},"autoSlicingMethod":0,"spriteAlignment":0,"pivotUnitMode":0,"slicingType":0,"keepEmptyRects":false,"isAlternate":false}'
     nameFileIdTable:
       things_0: 1438586877017756170
       things_1: -1791379330777487337
       things_2: 8632197195026990477
       things_3: 3599464253535848085
       things_4: -4708178511617437212
+      things_5: 91635784
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

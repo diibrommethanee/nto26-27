@@ -45,11 +45,11 @@ namespace _Project.Develop.UI.Hearing
             Shader.SetGlobalFloat(HearingWeight, Mathf.SmoothStep(0f, 1f, _profileBlend));
 
             float target = _hearingActive && _canvas.enabled ? SignalStrength() : 0f;
-            _waveBlend = Mathf.MoveTowards(_waveBlend, target, Time.unscaledDeltaTime / 0.45f);
-            float alpha = Mathf.SmoothStep(0f, 1f, _waveBlend);
             if (_stage == ListeningStage.ReadingTranscript)
-                alpha = Mathf.Min(alpha, _visibility.alpha);
-            wave.Draw(alpha);
+                target = Mathf.Min(target, _visibility.alpha);
+
+            _waveBlend = Mathf.MoveTowards(_waveBlend, target, Time.unscaledDeltaTime / 0.45f);
+            wave.Draw(Mathf.SmoothStep(0f, 1f, _waveBlend));
         }
 
         private float SignalStrength()

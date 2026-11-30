@@ -4,6 +4,7 @@ using _Project.Develop.UI;
 using _Project.Develop.Data.Evidence;
 using _Project.Develop.Data.Player;
 using _Project.Develop.Data.Questing;
+using _Project.Develop.Data.Questing.Quests;
 using _Project.Develop.Data.Train;
 using _Project.Develop.Data.Tea;
 using _Project.Develop.Data.Timeline;
@@ -98,6 +99,7 @@ namespace _Project.Develop.Infrastructure.DI
         private void RegisterInvestigation(IContainerBuilder builder, MessagePipeOptions options)
         {
             builder.RegisterMessageBroker<UnlockTarget>(options);
+            builder.RegisterMessageBroker<QuestEventType>(options);
             builder.Register(c =>
             {
                 var progress = new Progression(c.Resolve<IPublisher<UnlockTarget>>().Publish, carriages);

@@ -30,7 +30,8 @@ namespace _Project.Develop.UI
         private Tween _hudFade;
         private IDisposable _hudVisibilitySubscription;
         private float _visibility;
-        private Vector2 _weights;
+        private float _selection;
+        private SkillType _selectedSkill;
         private bool _initialized;
         private Icon _activeIcon;
 
@@ -72,8 +73,6 @@ namespace _Project.Develop.UI
             _smell.SetVisibility(_input.Progress.IsOpen(UnlockTarget.Smell) ? alpha : 0f);
         }
 
-        private const float SelectedWeight = .75f;
-
         private void OnSelectedSkillChanged(SelectedSkillChanged selected)
         {
             Icon icon = selected.Skill == SkillType.Hearing ? _hearing : _smell;
@@ -85,24 +84,27 @@ namespace _Project.Develop.UI
                 _activeIcon = activeIcon;
             }
 
-            Vector2 target = (selected.Skill == SkillType.Hearing ? Vector2.right : Vector2.up) * SelectedWeight;
-            _transition.Stop();
+            if (_initialized && _selectedSkill == selected.Skill) return;
+
+            _selectedSkill = selected.Skill;
+            float target = selected.Skill == SkillType.Hearing ? 0f : 1f;
             if (!_initialized)
             {
-                Apply(target);
                 _initialized = true;
+                ApplySelection(target);
                 return;
             }
 
-            _transition = Tween.Custom(this, _weights, target, 0.22f,
-                (view, value) => view.Apply(value), Ease.InOutSine, useUnscaledTime: true);
+            _transition.Stop();
+            _transition = Tween.Custom(this, _selection, target, .14f,
+                (view, value) => view.ApplySelection(value), Ease.OutCubic, useUnscaledTime: true);
         }
 
-        private void Apply(Vector2 weights)
+        private void ApplySelection(float value)
         {
-            _weights = weights;
-            _hearing.Apply(weights.x);
-            _smell.Apply(weights.y);
+            _selection = value;
+            _hearing.SetSelection(1f - value);
+            _smell.SetSelection(value);
         }
 
         private void OnDestroy()
@@ -120,15 +122,15 @@ namespace _Project.Develop.UI
 
         private class Icon
         {
-            private static readonly Color InactiveTint = new Color(.94f, .91f, .88f, .90f);
+            private static readonly Color InactiveTint = new Color(.80f, .80f, .80f, 1f);
 
             private readonly Image _image;
             private readonly Image _shadow;
             private readonly Color _tint;
             private readonly Vector3 _baseScale;
             private Tween _press;
+            private Vector2 _appearance = new Vector2(0f, 1f);
             private float _selectionScale = 1f;
-            private float _pressScale = 1f;
 
             public Icon(Transform root, Image shadow)
             {
@@ -136,6 +138,7 @@ namespace _Project.Develop.UI
                 _tint = _image.color;
                 _baseScale = root.localScale;
                 _shadow = shadow;
+                ApplyAppearance(_appearance);
             }
 
             public void SetVisibility(float alpha)
@@ -144,40 +147,56 @@ namespace _Project.Develop.UI
                 _shadow.canvasRenderer.SetAlpha(alpha);
             }
 
-            public void Apply(float weight)
+            public void SetSelection(float amount)
             {
-                float selection = Mathf.Clamp01(weight / SelectedWeight);
-                _image.color = _tint * Color.Lerp(InactiveTint, Color.white, selection);
-                _selectionScale = Mathf.SmoothStep(1f, 1.04f, weight);
+                _selectionScale = Mathf.Lerp(.94f, 1f, amount);
                 ApplyScale();
             }
 
             public void SetActive(bool active, bool animate)
             {
                 StopPress();
-                float target = active ? .965f : 1f;
+                var target = new Vector2(active ? 1f : 0f, 1f);
                 if (!animate)
                 {
-                    SetPressScale(target);
+                    ApplyAppearance(target);
                     return;
                 }
 
-                _press = Tween.Custom(this, _pressScale, target, active ? .08f : .18f,
-                    (icon, value) => icon.SetPressScale(value),
-                    active ? Ease.OutSine : Ease.InOutSine, useUnscaledTime: true);
+                if (active)
+                {
+                    Vector2 start = _appearance;
+                    _press = Tween.Custom(this, 0f, 1f, .16f, (icon, progress) =>
+                    {
+                        const float peakTime = .34f;
+                        var peak = new Vector2(1f, 1.08f);
+                        Vector2 value = progress < peakTime
+                            ? Vector2.Lerp(start, peak, Mathf.SmoothStep(0f, 1f, progress / peakTime))
+                            : Vector2.Lerp(peak, target, Mathf.SmoothStep(0f, 1f, (progress - peakTime) / (1f - peakTime)));
+                        icon.ApplyAppearance(value);
+                    }, Ease.Linear, useUnscaledTime: true);
+                    return;
+                }
+
+                _press = Tween.Custom(this, _appearance, target, .12f,
+                    (icon, value) => icon.ApplyAppearance(value), Ease.OutSine, useUnscaledTime: true);
             }
 
-            public void StopPress() => _press.Stop();
-
-            private void SetPressScale(float value)
+            public void StopPress()
             {
-                _pressScale = value;
+                _press.Stop();
+            }
+
+            private void ApplyAppearance(Vector2 appearance)
+            {
+                _appearance = appearance;
+                _image.color = _tint * Color.Lerp(InactiveTint, Color.white, appearance.x);
                 ApplyScale();
             }
 
             private void ApplyScale()
             {
-                _image.rectTransform.localScale = _baseScale * (_selectionScale * _pressScale);
+                _image.rectTransform.localScale = _baseScale * (_selectionScale * _appearance.y);
             }
         }
     }

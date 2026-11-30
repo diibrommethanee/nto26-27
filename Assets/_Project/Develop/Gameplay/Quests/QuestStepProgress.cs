@@ -8,7 +8,7 @@ namespace _Project.Develop.Gameplay.Quests
         public QuestStep Data { get; }
         public int CurrentAmount { get; private set; }
 
-        public bool IsCompleted => CurrentAmount >= Data.requiredAmount;
+        public bool IsCompleted => CurrentAmount >= Data.RequiredAmount;
 
         public QuestStepProgress(QuestStep data)
         {
@@ -17,16 +17,17 @@ namespace _Project.Develop.Gameplay.Quests
 
         internal bool TryComplete(QuestEventType eventType, QuestTarget target)
         {
-            if (Data.eventType != eventType || Data.target != target) return false;
+            if (Data.eventType != eventType || (Data.UsesObjectTarget && (target == null || Data.target != target)))
+                return false;
 
-            if (CurrentAmount < Data.requiredAmount)
+            if (CurrentAmount < Data.RequiredAmount)
                 CurrentAmount++;
             return IsCompleted;
         }
 
         internal void RestoreAmount(int amount)
         {
-            CurrentAmount = Math.Min(amount, Data.requiredAmount);
+            CurrentAmount = Math.Min(amount, Data.RequiredAmount);
         }
     }
 }

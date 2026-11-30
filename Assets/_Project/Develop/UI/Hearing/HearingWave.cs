@@ -61,11 +61,13 @@ namespace _Project.Develop.UI.Hearing
         private float _targetAmplitude = 1f;
         private float _progress;
         private float _flash;
+        private bool _flashRising;
         private float _tilt;
 
         public void ResetSignal()
         {
-            _amplitude = _targetAmplitude = 1f;
+            _targetAmplitude = 1f;
+            _flashRising = false;
             _progress = _flash = 0f;
         }
 
@@ -82,14 +84,15 @@ namespace _Project.Develop.UI.Hearing
 
         public void SetProgress(float progress) => _progress = progress;
 
-        public void Flash() => _flash = 1f;
+        public void Flash() => _flashRising = true;
 
         public void Draw(float opacity)
         {
             float delta = Time.unscaledDeltaTime;
             _time += delta * 2f;
             _amplitude = Mathf.Lerp(_amplitude, _targetAmplitude, 1f - Mathf.Exp(-delta * 7f));
-            _flash = Mathf.MoveTowards(_flash, 0f, delta * 2.8f);
+            _flash = Mathf.MoveTowards(_flash, _flashRising ? 1f : 0f, delta * (_flashRising ? 12.5f : 2.8f));
+            if (_flash >= 1f) _flashRising = false;
             Color ink = Color.Lerp(signalColor, Color.white, 0.25f * _progress + 0.5f * _flash);
             float pulse = 0.68f + 0.32f * Mathf.Cos(_time * 2.2f);
             ink.a *= opacity * Mathf.Lerp(pulse, 1f, opacity);
