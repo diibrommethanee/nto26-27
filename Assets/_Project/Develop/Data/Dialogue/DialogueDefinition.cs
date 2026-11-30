@@ -33,6 +33,7 @@ namespace _Project.Develop.Data.Dialogue
         public Quest quest;
         public Clue clue;
         public Hypothesis hypothesis;
+        public string sceneEventId;
         public bool publishTalked;
         public int moodChange;
         public Hash128 nextNodeId;

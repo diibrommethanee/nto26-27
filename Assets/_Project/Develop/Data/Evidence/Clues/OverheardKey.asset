@@ -18,6 +18,7 @@ MonoBehaviour:
   sticker: 1
   hypothesis: {fileID: 11400000, guid: 064e3386310ca4d4aa17d43cd01a59b9, type: 2}
   reward:
+    fihReaction: 2
     dialogueNpc: {fileID: 0}
     dialogue: {fileID: 0}
     moodNpc: {fileID: 0}

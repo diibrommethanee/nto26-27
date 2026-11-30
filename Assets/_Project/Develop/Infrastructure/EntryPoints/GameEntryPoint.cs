@@ -14,7 +14,7 @@ namespace _Project.Develop.Infrastructure.EntryPoints
 
         private readonly Progression _progress;
 
-        public GameEntryPoint(CheckpointService checkpoints, CheckpointIndicator indicator, RestaurantIntro intro, Progression progress)
+        public GameEntryPoint(CheckpointService checkpoints, CheckpointIndicator indicator, Progression progress, RestaurantIntro intro = null)
         {
             _progress = progress;
             _intro = intro;
@@ -25,11 +25,16 @@ namespace _Project.Develop.Infrastructure.EntryPoints
         public void Start()
         {
             _checkpoints.SavingChanged += _indicator.SetSaving;
-            if (_progress.SkipTutorial) { _intro.Skip(); return; }
+            if (_progress.SkipTutorial)
+            {
+                _intro?.Skip();
+                return;
+            }
+
             if (System.IO.File.Exists(CheckpointService.SavePath))
                 _checkpoints.Restore();
             else
-                _intro.Play();
+                _intro?.Play();
         }
 
         public void Dispose()

@@ -43,7 +43,7 @@ namespace _Project.Develop.Gameplay.Player
             _player = GetComponent<PlayerController>();
             _camera = UnityCamera.main;
 
-            _lasso = new PlayerLasso(_input, _evidenceService, _camera, _ability, gameObject, _stats);
+            _lasso = new PlayerLasso(_input, _evidenceService, _camera, _ability, _player, gameObject, _stats);
         }
         
         private void Update()
@@ -108,7 +108,8 @@ namespace _Project.Develop.Gameplay.Player
 
             if (pickup != null && pickup == _currentPickup)
             {
-                pickup.Collect(_evidenceService);
+                if (pickup.Collect(_evidenceService) && pickup.AutoDialogueNpc != null)
+                    _player.ApproachNpc(pickup.AutoDialogueNpc);
                 return;
             }
             if (!ReferenceEquals(target, _currentTarget))

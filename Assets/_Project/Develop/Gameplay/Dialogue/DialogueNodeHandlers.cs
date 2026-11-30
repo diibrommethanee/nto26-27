@@ -12,6 +12,7 @@ namespace _Project.Develop.Gameplay.Dialogue
     {
         private readonly IPublisher<DialogueShown> _publisher;
         private readonly IPublisher<StartQuestEvent> _questPublisher;
+        private readonly IPublisher<DialogueSceneEvent> _sceneEventPublisher;
         private readonly NpcStates _states;
         private readonly EvidenceService _evidenceService;
         private readonly IDisposable _endedSubscription;
@@ -22,11 +23,13 @@ namespace _Project.Develop.Gameplay.Dialogue
         public DialogueNodeHandler(
             IPublisher<DialogueShown> publisher,
             IPublisher<StartQuestEvent> questPublisher,
+            IPublisher<DialogueSceneEvent> sceneEventPublisher,
             ISubscriber<DialogueEnded> endedSubscriber,
             EvidenceService evidenceService, NpcStates states)
         {
             _publisher = publisher;
             _questPublisher = questPublisher;
+            _sceneEventPublisher = sceneEventPublisher;
             _states = states;
             _evidenceService = evidenceService;
             _endedSubscription = endedSubscriber.Subscribe(_ => PreviousDialogue = null);
@@ -60,6 +63,9 @@ namespace _Project.Develop.Gameplay.Dialogue
 
             if (dialogue.hypothesis != null)
                 _evidenceService.UnlockHypothesis(dialogue.hypothesis);
+
+            if (!string.IsNullOrWhiteSpace(dialogue.sceneEventId))
+                _sceneEventPublisher.Publish(new DialogueSceneEvent(dialogue.sceneEventId.Trim()));
         }
 
         public void Dispose()

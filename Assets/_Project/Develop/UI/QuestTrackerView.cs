@@ -26,6 +26,7 @@ namespace _Project.Develop.UI
         [SerializeField] private TextMeshProUGUI descriptionText;
         [SerializeField] private TextMeshProUGUI currentStepText;
 
+        private float _minimumTrackerWidth;
         private GameObject _descriptionSection;
         private LayoutElement _descriptionLayout;
         private CanvasGroup _descriptionFade;
@@ -62,6 +63,7 @@ namespace _Project.Develop.UI
 
         private void Start()
         {
+            _minimumTrackerWidth = ((RectTransform)transform).rect.width;
             _group = GetComponent<CanvasGroup>();
             _cover = GetComponent<SurfaceGraphic>();
             _cover.ShowTextureAndPattern = false;
@@ -126,11 +128,30 @@ namespace _Project.Develop.UI
 
             ApplySurfaceStyle(_currentQuest.surfaceStyle);
             titleText.text = _currentQuest.questName;
-            descriptionText.text = _currentQuest.description;
+            ResizeTitle();
+            descriptionText.text = progress.IsCompleted ? string.Empty : _currentQuest.description;
             currentStepText.text = progress.CurrentStep?.Data.title ?? CompletedText;
             UpdateDescriptionVisibility();
             if (CanShowTracker && !_trackerFade.isAlive && _group.alpha < 1f)
                 FadeTracker(true);
+        }
+
+        private void ResizeTitle()
+        {
+            var title = (RectTransform)titleText.transform.parent;
+            var header = (RectTransform)title.parent;
+            var tracker = (RectTransform)transform;
+
+            float textWidth = titleText.GetPreferredValues(titleText.text, float.PositiveInfinity, float.PositiveInfinity).x;
+            float titleWidth = Mathf.Ceil(textWidth + title.GetComponent<VerticalLayoutGroup>().padding.horizontal);
+            float stepWidth = ((RectTransform)currentStepText.transform.parent).rect.width;
+            float headerWidth = Mathf.Max(titleWidth, stepWidth);
+            int trackerPadding = GetComponent<VerticalLayoutGroup>().padding.horizontal;
+
+            title.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, titleWidth);
+            header.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, headerWidth);
+            tracker.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,
+                Mathf.Max(_minimumTrackerWidth, headerWidth + trackerPadding));
         }
 
         private void OnZoomModeChanged(ZoomModeChanged message)

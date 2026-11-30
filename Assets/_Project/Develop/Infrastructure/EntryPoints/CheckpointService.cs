@@ -77,7 +77,9 @@ namespace _Project.Develop.Infrastructure.EntryPoints
         {
             if (!File.Exists(SavePath)) return;
             var root = JObject.Parse(File.ReadAllText(SavePath));
-            if ((int?)root["version"] != CurrentVersion) throw new InvalidDataException("Unsupported checkpoint version.");
+            var version = (int?)root["version"];
+            if (version != 1 && version != CurrentVersion)
+                throw new InvalidDataException("Unsupported checkpoint version.");
             var participants = FindParticipants();
             RestorePrefabs(root["prefabs"] as JObject, participants);
             foreach (var pair in participants)
