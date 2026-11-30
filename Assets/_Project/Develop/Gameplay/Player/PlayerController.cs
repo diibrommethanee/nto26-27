@@ -1,4 +1,6 @@
 using _Project.Develop.Data.Player;
+using _Project.Develop.Data.Questing.Quests;
+using MessagePipe;
 using _Project.Develop.Gameplay.Dialogue;
 using _Project.Develop.Gameplay.Input;
 using _Project.Develop.Gameplay.Environment;
@@ -31,6 +33,9 @@ namespace _Project.Develop.Gameplay.Player
         private PlayerAbility _ability;
         private UnityCamera _camera;
         private Vector2 _moveStartPosition;
+        private Vector2? _groundWalkOrigin;
+        private IPublisher<QuestEventType> _questActions;
+        private const float WalkedDistance = .35f;
         private bool _moveStartedDuringChoice;
         private NextDayBuffService _buffService;
         
@@ -40,6 +45,7 @@ namespace _Project.Develop.Gameplay.Player
             get => new[] { transform.position.x, transform.position.y, transform.position.z };
             set
             {
+                _groundWalkOrigin = null;
                 if (!_agent.Warp(new Vector3(value[0], value[1], value[2])))
                     throw new System.InvalidOperationException("Cannot restore player position.");
             }
@@ -74,12 +80,14 @@ namespace _Project.Develop.Gameplay.Player
         }
 
         [Inject]
-        private void Construct(InputController input, DialogueRunner dialogue, PlayerStats stats, NextDayBuffService buffService)
+        private void Construct(InputController input, DialogueRunner dialogue, PlayerStats stats, NextDayBuffService buffService,
+            IPublisher<QuestEventType> questActions)
         {
             _input = input;
             _dialogue = dialogue;
             _stats = stats;
             _buffService = buffService;
+            _questActions = questActions;
         }
 
         private void Start()
@@ -132,7 +140,8 @@ namespace _Project.Develop.Gameplay.Player
 
             _pendingNpc = null;
             var target = ray.GetPoint(distance);
-            TrySetMoveTarget(target);
+            if (TrySetMoveTarget(target) && !IsFlying)
+                _groundWalkOrigin = transform.position;
         }
 
         private bool HitsInteractionTarget(Ray ray)
@@ -183,6 +192,7 @@ namespace _Project.Develop.Gameplay.Player
 
         public void PlaceAtEntrance(Vector3 entrance)
         {
+            _groundWalkOrigin = null;
             if (!_agent.Warp(entrance)) throw new System.InvalidOperationException("Entrance must be on the NavMesh.");
         }
 
@@ -198,6 +208,7 @@ namespace _Project.Develop.Gameplay.Player
                 return;
             }
 
+            _groundWalkOrigin = null;
             _onCutsceneArrival = onCutsceneArrival;
             var zone = npc.DialogueZone;
             _pendingNpc = npc;
@@ -251,10 +262,14 @@ namespace _Project.Develop.Gameplay.Player
         private void Update()
         {
             if (UpdateDraft())
+            {
+                _groundWalkOrigin = null;
                 return;
+            }
 
             if (_input.CutsceneActive && _onCutsceneArrival == null)
             {
+                _groundWalkOrigin = null;
                 _pendingNpc = null;
                 if (_agent.hasPath)
                     _agent.ResetPath();
@@ -268,7 +283,23 @@ namespace _Project.Develop.Gameplay.Player
             if (!Mathf.Approximately(Velocity.x, 0f))
                 FaceDirection(Velocity.x);
 
+            ReportGroundWalk();
             FinishApproachWhenStopped();
+        }
+
+        private void ReportGroundWalk()
+        {
+            if (_groundWalkOrigin is not Vector2 origin) return;
+
+            if (!IsFlying && ((Vector2)transform.position - origin).sqrMagnitude >= WalkedDistance * WalkedDistance)
+            {
+                _groundWalkOrigin = null;
+                _questActions.Publish(QuestEventType.Walked);
+            }
+            else if (IsFlying || (!_agent.pathPending && !_agent.hasPath))
+            {
+                _groundWalkOrigin = null;
+            }
         }
 
         private bool UpdateDraft()
@@ -385,6 +416,7 @@ namespace _Project.Develop.Gameplay.Player
 
         private void OnDisable()
         {
+            _groundWalkOrigin = null;
             if (_draft)
                 _agent.autoBraking = _walkingAutoBraking;
             if (DraftControlsMovement)

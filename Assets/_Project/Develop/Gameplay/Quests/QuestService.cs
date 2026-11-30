@@ -1,4 +1,7 @@
 using _Project.Develop.Data.Questing.Quests;
+using _Project.Develop.Data.Questing.Rewards;
+using _Project.Develop.Gameplay.Input;
+using _Project.Develop.Gameplay.Player.Abilities;
 using _Project.Develop.Data.Evidence;
 using _Project.Develop.Gameplay.Evidence;
 using _Project.Develop.Gameplay.Npc;
@@ -20,6 +23,9 @@ namespace _Project.Develop.Gameplay.Quests
         private readonly List<IDisposable> _subscriptions = new();
 
         private readonly QuestRewards _rewards;
+        private readonly Progression _progression;
+        private readonly Queue<(QuestEventType Type, QuestTarget Target)> _pendingEvents = new();
+        private bool _processingEvents;
         private readonly EvidenceService _evidence;
         private readonly IPublisher<QuestStepCompletedEvent> _stepCompletedPublisher;
         private readonly IPublisher<QuestCompletedEvent> _questCompletedPublisher;
@@ -95,6 +101,9 @@ namespace _Project.Develop.Gameplay.Quests
         public QuestService(ISubscriber<NpcInteractedEvent> npcSubscriber,
             ISubscriber<NpcTalkedEvent> talkedSubscriber,
             ISubscriber<StartQuestEvent> startQuestSubscriber,
+            ISubscriber<QuestEventType> actions, ISubscriber<UnlockTarget> unlocks,
+            ISubscriber<ZoomModeChanged> zoom, ISubscriber<SelectedSkillChanged> skills,
+            Progression progression,
             IPublisher<QuestStepCompletedEvent> stepCompletedPublisher,
             IPublisher<QuestCompletedEvent> questCompletedPublisher,
             EvidenceService evidence, QuestRewards rewards)
@@ -102,6 +111,7 @@ namespace _Project.Develop.Gameplay.Quests
             ActiveQuests = _activeQuests.AsReadOnly();
             CompletedQuests = _completedQuests.AsReadOnly();
             _rewards = rewards;
+            _progression = progression;
             _evidence = evidence;
             _stepCompletedPublisher = stepCompletedPublisher;
             _questCompletedPublisher = questCompletedPublisher;
@@ -109,6 +119,17 @@ namespace _Project.Develop.Gameplay.Quests
             _subscriptions.Add(npcSubscriber.Subscribe(OnNpcInteracted));
             _subscriptions.Add(talkedSubscriber.Subscribe(OnNpcTalked));
             _subscriptions.Add(startQuestSubscriber.Subscribe(OnStartQuest));
+            _subscriptions.Add(actions.Subscribe(action => UpdateProgress(action)));
+            _subscriptions.Add(unlocks.Subscribe(_ => UpdateProgress(QuestEventType.TargetUnlocked)));
+            _subscriptions.Add(zoom.Subscribe(mode =>
+            {
+                if (mode.IsActive) UpdateProgress(QuestEventType.OverviewOpened);
+            }));
+            _subscriptions.Add(skills.Subscribe(skill =>
+            {
+                if (skill.IsActive)
+                    UpdateProgress(skill.Skill == SkillType.Hearing ? QuestEventType.HearingUsed : QuestEventType.SmellUsed);
+            }));
         }
 
         public void OnStartQuest(StartQuestEvent evt)
@@ -134,6 +155,7 @@ namespace _Project.Develop.Gameplay.Quests
 
             _activeQuests.Add(progress);
             Track(progress);
+            FinishUnlockedSteps(progress);
             ActiveTargetsChanged?.Invoke();
             return true;
         }
@@ -171,33 +193,62 @@ namespace _Project.Develop.Gameplay.Quests
             UpdateProgress(QuestEventType.HypothesisPassed, hypothesis);
         }
 
-        private void UpdateProgress(QuestEventType eventType, QuestTarget target)
+        private void UpdateProgress(QuestEventType eventType, QuestTarget target = null)
         {
-            if (target == null)
-                return;
+            _pendingEvents.Enqueue((eventType, target));
+            if (_processingEvents) return;
 
-            var targetsChanged = false;
-            for (var i = _activeQuests.Count - 1; i >= 0; i--)
+            _processingEvents = true;
+            try
             {
-                var quest = _activeQuests[i];
-                var step = quest.CurrentStep;
-
-                if (step == null || !step.TryComplete(eventType, target))
-                    continue;
-
-                _stepCompletedPublisher.Publish(
-                    new QuestStepCompletedEvent(quest.Data, step.Data.id));
-
-                quest.AdvanceStep();
-                targetsChanged = true;
-
-                if (quest.IsCompleted)
-                    CompleteQuest(quest);
-                else
-                    Track(quest);
+                while (_pendingEvents.TryDequeue(out var evt))
+                {
+                    bool changed = false;
+                    foreach (var quest in _activeQuests.AsEnumerable().Reverse())
+                    {
+                        if (!_activeQuests.Contains(quest)) continue;
+                        if (evt.Type == QuestEventType.TargetUnlocked)
+                        {
+                            changed |= FinishUnlockedSteps(quest);
+                        }
+                        else if (quest.CurrentStep is { } step && step.TryComplete(evt.Type, evt.Target))
+                        {
+                            FinishStep(quest);
+                            FinishUnlockedSteps(quest);
+                            changed = true;
+                        }
+                    }
+                    if (changed) ActiveTargetsChanged?.Invoke();
+                }
             }
+            finally
+            {
+                _processingEvents = false;
+            }
+        }
 
-            if (targetsChanged) ActiveTargetsChanged?.Invoke();
+        private bool FinishUnlockedSteps(QuestProgress quest)
+        {
+            bool changed = false;
+            while (_activeQuests.Contains(quest) && quest.CurrentStep is { } step && step.Data.UsesUnlockTarget
+                && _progression.IsOpen(step.Data.unlockTarget))
+            {
+                step.TryComplete(QuestEventType.TargetUnlocked, null);
+                FinishStep(quest);
+                changed = true;
+            }
+            return changed;
+        }
+
+        private void FinishStep(QuestProgress quest)
+        {
+            var step = quest.CurrentStep;
+            quest.AdvanceStep();
+            _stepCompletedPublisher.Publish(new QuestStepCompletedEvent(quest.Data, step.Data.id));
+            if (quest.IsCompleted)
+                CompleteQuest(quest);
+            else
+                Track(quest);
         }
 
         private void CompleteQuest(QuestProgress quest)

@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: OldEmptyCup
   m_EditorClassIdentifier: Data::_Project.Develop.Data.Evidence.Clue
   title: "\u041F\u0443\u0441\u0442\u0430\u044F \u0447\u0430\u0448\u043A\u0430"
-  icon: {fileID: 3599464253535848085, guid: eb228ae666eca9f40a45ec176e305734, type: 3}
+  icon: {fileID: 91635784, guid: eb228ae666eca9f40a45ec176e305734, type: 3}
   type: 1
   fillWord: 
   fillIndex: 0

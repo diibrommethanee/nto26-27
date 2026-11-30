@@ -7,6 +7,15 @@ namespace _Project.Develop.Data.Questing.Quests
         NpcTalked,
         ClueCollected,
         HypothesisCollected,
-        HypothesisPassed
+        HypothesisPassed,
+        TargetUnlocked,
+        Walked,
+        NotebookOpened,
+        HearingUsed,
+        SmellUsed,
+        OverviewOpened,
+        TeaDrunk,
+        TeaServed,
+        DayEnded
     }
 }

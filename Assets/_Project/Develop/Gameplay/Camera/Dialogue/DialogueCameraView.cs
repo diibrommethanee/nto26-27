@@ -36,16 +36,16 @@ namespace _Project.Develop.Gameplay.Camera
             environmentCamera.SetStrength(blend, player, npc);
             foregroundCamera.SetStrength(blend, player, npc);
             if (npc)
-                FrameSpeakers(aspect, zoom);
+                FrameSpeakers(followPosition.x, aspect, zoom);
 
             var target = new Vector3(center.x - followPosition.x, center.y - followPosition.y, offset.z);
             offset = Vector3.Lerp(offset, target, blend);
             zoom = Mathf.Lerp(zoom, size, blend);
         }
 
-        private void FrameSpeakers(float aspect, float gameplayZoom)
+        private void FrameSpeakers(float playerX, float aspect, float gameplayZoom)
         {
-            Vector2 playerPosition = player.position;
+            var playerPosition = new Vector2(playerX, player.position.y);
             Vector2 npcPosition = npc.position;
             center = Vector2.Lerp(playerPosition, npcPosition, 0.4f);
 

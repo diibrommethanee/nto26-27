@@ -168,10 +168,8 @@ namespace _Project.Develop.Gameplay.Camera
             var viewportX = _camera.WorldToViewportPoint(playerPosition).x;
             if (_input.CutsceneActive || dialogue.IsFraming)
                 _holdingScrolledView = false;
-            else if (_holdingScrolledView)
+            else if (wasHolding || Mathf.Abs(_currentPanOffset) > 0.01f)
                 _holdingScrolledView = viewportX < 0.18f || viewportX > 0.82f;
-            else if (Mathf.Abs(_currentPanOffset) > 0.01f)
-                _holdingScrolledView = viewportX < 0f || viewportX > 1f;
 
             _follow.TrackerSettings.PositionDamping = _holdingScrolledView ? Vector3.zero : _followDamping;
             if (_holdingScrolledView && !wasHolding)
