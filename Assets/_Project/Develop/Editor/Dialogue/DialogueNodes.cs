@@ -42,6 +42,8 @@ namespace _Project.Develop.Editor.Dialogue
             context.AddInputPort<Clue>("Evidence").WithDisplayName("Clue").Build();
             context.AddInputPort<Hypothesis>("Hypothesis").Build();
 
+            context.AddInputPort<string>("SceneEvent").WithDisplayName("Scene Event").Build();
+
             context.AddInputPort<bool>("PublishTalked").WithDisplayName("Publish Talked").WithDefaultValue(false).Build();
             
             context.AddInputPort<int>("MoodChange").WithDisplayName("Mood Change").WithDefaultValue(0).Build();

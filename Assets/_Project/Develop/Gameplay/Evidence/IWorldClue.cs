@@ -6,6 +6,6 @@ namespace _Project.Develop.Gameplay.Evidence
     {
         bool IsCollected { get; }
         bool CanCollect(SkillType? activeSkill);
-        void Collect(EvidenceService evidenceService);
+        bool Collect(EvidenceService evidenceService);
     }
 }

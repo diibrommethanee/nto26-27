@@ -10,7 +10,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 12501, guid: 0000000000000000e000000000000000, type: 0}
-  m_Name: Fih_OpenNotebook_Start
+  m_Name: Fih_NoteStart
   m_EditorClassIdentifier: UnityEditor.dll::Unity.GraphToolkit.Editor.Implementation.GraphObjectImp
   m_GraphModel:
     rid: 3967460729282625626
@@ -47,9 +47,9 @@ MonoBehaviour:
         m_LocalSubgraphs: []
         m_LastKnownBounds:
           serializedVersion: 2
-          x: 276.66666
+          x: 1.9999999
           y: 189.33333
-          width: 1294
+          width: 1568.6666
           height: 389.3333
         m_GraphElementMetaData:
         - m_Guid:
@@ -137,15 +137,19 @@ MonoBehaviour:
           serializedVersion: 2
           Hash: 0490483cd0d3b5011ce7fc71d065753e
         m_Version: 2
-        m_Position: {x: 277.2418, y: 194.58565}
+        m_Position: {x: 2.470398, y: 189.51605}
         m_Title: 
         m_Tooltip: 
         m_NodePreviewModel:
           rid: -2
         m_State: 0
         m_InputConstantsById:
-          m_KeyList: []
-          m_ValueList: []
+          m_KeyList:
+          - __option_ResumeAfterExit
+          - ReturnDialogue
+          m_ValueList:
+          - rid: 3967460858337951755
+          - rid: 3967460858337951756
         m_InputPortInfos:
           expandedPortsById:
             m_KeyList: []
@@ -373,7 +377,7 @@ MonoBehaviour:
     - rid: 3967460729282625670
       type: {class: 'Constant`1[[_Project.Develop.Data.Questing.Quests.Quest, Data]]', ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
       data:
-        m_Value: {fileID: 11400000, guid: 29a188bbe7e4fd74bb7e16bffdf0c2e3, type: 2}
+        m_Value: {fileID: 11400000, guid: dc7ac027d45614e47ac2bd5194b9117f, type: 2}
     - rid: 3967460729282625671
       type: {class: 'Constant`1[[_Project.Develop.Data.Evidence.Clue, Data]]', ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
       data:
@@ -461,3 +465,11 @@ MonoBehaviour:
           m_PortDirection: 1
           m_PortOrientation: 0
           m_Title: 
+    - rid: 3967460858337951755
+      type: {class: 'Constant`1[[System.Boolean, mscorlib]]', ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
+      data:
+        m_Value: 1
+    - rid: 3967460858337951756
+      type: {class: 'Constant`1[[_Project.Develop.Data.Dialogue.DialogueDefinition, Data]]', ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
+      data:
+        m_Value: {fileID: 0}

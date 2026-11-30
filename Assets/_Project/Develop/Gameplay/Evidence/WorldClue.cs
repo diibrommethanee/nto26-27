@@ -1,5 +1,6 @@
 using _Project.Develop.Data.Evidence;
 using _Project.Develop.Gameplay.Input;
+using _Project.Develop.Gameplay.NPC;
 using UnityEngine;
 
 namespace _Project.Develop.Gameplay.Evidence
@@ -17,7 +18,8 @@ namespace _Project.Develop.Gameplay.Evidence
 
         [SerializeField] private Clue clue;
         [SerializeField] private ClueSkillRequirement requiredSkill;
-        
+        [SerializeField] private NpcInteract autoDialogueNpc;
+
         private SpriteRenderer _sprite;
         private Collider2D _collider;
 
@@ -26,6 +28,7 @@ namespace _Project.Develop.Gameplay.Evidence
         public bool IsCollected { get; private set; }
         public bool IsPickup => clue.type == ClueType.Collectible;
         public ClueSkillRequirement RequiredSkill => requiredSkill;
+        public NpcInteract AutoDialogueNpc => autoDialogueNpc;
 
         public bool CanCollect(SkillType? activeSkill)
         {
@@ -56,17 +59,19 @@ namespace _Project.Develop.Gameplay.Evidence
             _sprite.SetPropertyBlock(_propertyBlock);
         }
 
-        public void Collect(EvidenceService evidenceService)
+        public bool Collect(EvidenceService evidenceService)
         {
             if (IsCollected)
-                return;
+                return false;
 
             SetCollectedOutline(true);
             IsCollected = true;
-            evidenceService.Collect(clue, transform.position, sourceSprite: IsPickup ? _sprite.sprite : null);
+            var collected = evidenceService.Collect(clue, transform.position, sourceSprite: IsPickup ? _sprite.sprite : null);
             _collider.enabled = false;
             if (IsPickup)
                 gameObject.SetActive(false);
+
+            return collected;
         }
     }
 }

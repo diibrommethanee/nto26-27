@@ -46,9 +46,9 @@ MonoBehaviour:
         m_LastKnownBounds:
           serializedVersion: 2
           x: 69.33333
-          y: 280.6667
-          width: 1072.6666
-          height: 346.6667
+          y: 275.33334
+          width: 1065.9999
+          height: 344.66666
         m_GraphElementMetaData:
         - m_Guid:
             m_Value0: 8349425731082990684
@@ -126,8 +126,12 @@ MonoBehaviour:
           rid: -2
         m_State: 0
         m_InputConstantsById:
-          m_KeyList: []
-          m_ValueList: []
+          m_KeyList:
+          - __option_ResumeAfterExit
+          - ReturnDialogue
+          m_ValueList:
+          - rid: 3967460858337951757
+          - rid: 3967460858337951758
         m_InputPortInfos:
           expandedPortsById:
             m_KeyList: []
@@ -156,7 +160,7 @@ MonoBehaviour:
           serializedVersion: 2
           Hash: 9184040d6f8bc7837eac372e1bcaecd7
         m_Version: 2
-        m_Position: {x: 332.645, y: 282.43573}
+        m_Position: {x: 463.44028, y: 275.3383}
         m_Title: 
         m_Tooltip: 
         m_NodePreviewModel:
@@ -338,3 +342,11 @@ MonoBehaviour:
     - rid: 3967460789135343820
       type: {class: EndNode, ns: _Project.Develop.Editor.Dialogue, asm: Assembly-CSharp-Editor}
       data: 
+    - rid: 3967460858337951757
+      type: {class: 'Constant`1[[System.Boolean, mscorlib]]', ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
+      data:
+        m_Value: 1
+    - rid: 3967460858337951758
+      type: {class: 'Constant`1[[_Project.Develop.Data.Dialogue.DialogueDefinition, Data]]', ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
+      data:
+        m_Value: {fileID: 0}
