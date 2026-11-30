@@ -1,6 +1,7 @@
-using System.Linq;
+﻿using System.Linq;
 using _Project.Develop.Data;
 using _Project.Develop.UI;
+using _Project.Develop.UI.Timeline;
 using _Project.Develop.Data.Evidence;
 using _Project.Develop.Data.Player;
 using _Project.Develop.Data.Questing;
@@ -54,6 +55,7 @@ namespace _Project.Develop.Infrastructure.DI
             RegisterTrain(builder, options);
             RegisterCheckpoints(builder, sceneRoots);
             RegisterPauseMenu(builder, sceneRoots);
+            RegisterClockView(builder, sceneRoots);
         }
 
         private void RegisterDayAndTea(IContainerBuilder builder, MessagePipeOptions options)
@@ -66,6 +68,7 @@ namespace _Project.Develop.Infrastructure.DI
             builder.RegisterMessageBroker<ForceDayPhase>(options);
             builder.RegisterMessageBroker<DayEndingCutsceneFinished>(options);
             builder.RegisterMessageBroker<DayPhaseChanged>(options);
+            builder.RegisterMessageBroker<RemainingMinutesChanged>(options);
             builder.RegisterEntryPoint<DayService>().AsSelf();
             builder.Register<NextDayTransition>(Lifetime.Scoped);
         }
@@ -142,5 +145,17 @@ namespace _Project.Develop.Infrastructure.DI
             builder.RegisterInstance(view);
             builder.RegisterEntryPoint<GamePauseController>();
         }
+
+        private static void RegisterClockView(IContainerBuilder builder, GameObject[] sceneRoots)
+        {
+            var view = sceneRoots.SelectMany(root => root.GetComponents<ClockView>()).FirstOrDefault();
+            if (view != null)
+                builder.RegisterComponent(view);
+        }
     }
 }
+
+
+
+
+
