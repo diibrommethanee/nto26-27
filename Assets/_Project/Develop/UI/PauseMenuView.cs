@@ -61,6 +61,8 @@ namespace _Project.Develop.UI
         private CanvasGroup _settingsCanvasGroup;
         private RectTransform _settingsRect;
         private Sequence _settingsTransition;
+        private Tween _visibilityTransition;
+        public bool SettingsOverlayVisible => _settingsOpenedFromMainMenu;
         private Vector3 _settingsScale;
         private Vector2 _settingsPosition;
         private IAudioService _audioService;
@@ -126,11 +128,14 @@ namespace _Project.Develop.UI
             _listenersBound = true;
 
             ShowPause();
-            SetVisible(false);
+            canvasGroup.alpha = 0f;
+            canvasGroup.interactable = false;
+            canvasGroup.blocksRaycasts = false;
         }
 
         public void ShowPause(bool playOpenSound = false)
         {
+            _settingsTransition.Stop();
             _settingsOpenedFromMainMenu = false;
             IsPauseRootVisible = true;
             pausePanel.SetActive(true);
@@ -143,7 +148,7 @@ namespace _Project.Develop.UI
         public void ShowSettings()
         {
             PlayMenuSound(menuButtonSound);
-            var shouldAnimate = !settingsPanel.activeSelf;
+            var shouldAnimate = !settingsPanel.activeSelf || canvasGroup.alpha <= 0f;
             _settingsOpenedFromMainMenu = false;
             IsPauseRootVisible = false;
             pausePanel.SetActive(false);
@@ -182,9 +187,19 @@ namespace _Project.Develop.UI
 
         public void SetVisible(bool visible)
         {
-            canvasGroup.alpha = visible ? 1f : 0f;
+            _visibilityTransition.Stop();
             canvasGroup.interactable = visible;
-            canvasGroup.blocksRaycasts = visible;
+            canvasGroup.blocksRaycasts = visible || canvasGroup.alpha > 0f;
+            _visibilityTransition = Tween.Alpha(canvasGroup, visible ? 1f : 0f, .22f,
+                Ease.InOutCubic, useUnscaledTime: true);
+            if (!visible)
+            {
+                _visibilityTransition.OnComplete(this, view =>
+                {
+                    view.canvasGroup.blocksRaycasts = false;
+                    view._settingsOpenedFromMainMenu = false;
+                });
+            }
         }
 
         private void OnResumeClicked()
@@ -203,14 +218,20 @@ namespace _Project.Develop.UI
         private void OnSettingsBackClicked()
         {
             PlayMenuSound(menuButtonSound);
-            if (!_settingsOpenedFromMainMenu)
+            if (_settingsOpenedFromMainMenu)
             {
-                ShowPause();
+                SetVisible(false);
                 return;
             }
 
-            _settingsOpenedFromMainMenu = false;
-            SetVisible(false);
+            _settingsTransition.Stop();
+            _settingsCanvasGroup.interactable = false;
+            _settingsCanvasGroup.blocksRaycasts = false;
+            _settingsTransition = Sequence.Create(useUnscaledTime: true)
+                .Group(Tween.Alpha(_settingsCanvasGroup, 0f, .18f, Ease.InCubic))
+                .Group(Tween.UIAnchoredPosition(_settingsRect, _settingsPosition - Vector2.up * SettingsOpenOffset,
+                    .18f, Ease.InCubic));
+            _settingsTransition.OnComplete(this, view => view.ShowPause());
         }
 
         private void OnInvertMouseXChanged(bool inverted)
@@ -367,6 +388,7 @@ namespace _Project.Develop.UI
         private void OnDestroy()
         {
             _settingsTransition.Stop();
+            _visibilityTransition.Stop();
             if (!_listenersBound)
                 return;
 
