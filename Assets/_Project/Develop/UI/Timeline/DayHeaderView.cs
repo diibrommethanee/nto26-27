@@ -13,6 +13,7 @@ namespace _Project.Develop.UI.Timeline
     {
         [SerializeField] private TMP_Text label;
         [SerializeField] private CanvasGroup visibility;
+        [SerializeField, Min(0f)] private float showDelaySeconds = 0.5f;
         [SerializeField, Min(0.01f)] private float fadeInSeconds = 0.45f;
         [SerializeField, Min(0f)] private float holdSeconds = 1.6f;
         [SerializeField, Min(0.01f)] private float fadeOutSeconds = 0.55f;
@@ -48,7 +49,7 @@ namespace _Project.Develop.UI.Timeline
             _animation.Stop();
             visibility.alpha = 0f;
             _animation = Sequence.Create(useUnscaledTime: true)
-                .Chain(Tween.Alpha(visibility, 1f, fadeInSeconds, Ease.OutSine))
+                .Chain(Tween.Alpha(visibility, 1f, fadeInSeconds, Ease.OutSine, startDelay: showDelaySeconds))
                 .ChainDelay(holdSeconds)
                 .Chain(Tween.Alpha(visibility, 0f, fadeOutSeconds, Ease.InSine));
         }

@@ -21,6 +21,7 @@ namespace _Project.Develop.UI
         private Material skyInstance;
         private Sequence sequence;
         private float startTime;
+        private Image startupCover;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetSession() => shown = false;
@@ -40,6 +41,16 @@ namespace _Project.Develop.UI
             skyInstance = new Material(skyMaterial);
             sky.material = skyInstance;
             startTime = Time.unscaledTime;
+            var cover = new GameObject("Startup Cover", typeof(RectTransform), typeof(Image));
+            var rect = (RectTransform)cover.transform;
+            rect.SetParent(transform, false);
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = Vector2.zero;
+            rect.offsetMax = Vector2.zero;
+            startupCover = cover.GetComponent<Image>();
+            startupCover.color = new Color32(219, 216, 243, 255);
+            startupCover.raycastTarget = false;
             foreach (var element in elements)
             {
                 element.alpha = 0f;
@@ -48,10 +59,18 @@ namespace _Project.Develop.UI
             }
         }
 
-        private void Start()
+        private System.Collections.IEnumerator Start()
         {
-            if (!skyInstance) return;
+            if (!skyInstance) yield break;
+
+            while (!Application.isEditor && !UnityEngine.Rendering.SplashScreen.isFinished)
+                yield return null;
+
+            startTime = Time.unscaledTime;
             sequence = Sequence.Create(useUnscaledTime: true);
+            sequence.Chain(Tween.Custom(1f, 0f, .4f, alpha => startupCover.color =
+                new Color(219f / 255f, 216f / 255f, 243f / 255f, alpha), Ease.InOutSine));
+            sequence.ChainCallback(() => Destroy(startupCover.gameObject));
             for (int i = 0; i < elements.Count; i++)
             {
                 var logo = elements[i];

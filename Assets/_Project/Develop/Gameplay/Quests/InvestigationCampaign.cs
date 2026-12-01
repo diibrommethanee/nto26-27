@@ -57,9 +57,10 @@ namespace _Project.Develop.Gameplay.Quests
                 for(int i=0;i<cases.Length;i++)
                 {
                     var q=quests.ActiveQuests.FirstOrDefault(x=>x.Data==cases[i]);
-                    if(q==null) continue;
-                    evidence.UnlockHypothesis(pages[i]);
-                    if(q.CurrentStep.Data.eventType==QuestEventType.DayEnded)
+                    if (q != null || quests.CompletedQuests.Any(progress => progress.Data == cases[i]))
+                        evidence.UnlockHypothesis(pages[i]);
+
+                    if (q?.CurrentStep.Data.eventType == QuestEventType.DayEnded)
                         phases.Publish(new ForceDayPhase(DayPhase.Evening));
                 }
             }
