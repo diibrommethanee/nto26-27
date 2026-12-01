@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: GrilleUnlocked
   m_EditorClassIdentifier: Data::_Project.Develop.Data.Evidence.Clue
   title: "\u0420\u0435\u0448\u0451\u0442\u043A\u0430 \u043E\u0442\u043A\u0440\u044B\u0442\u0430"
-  icon: {fileID: 21300000, guid: b1ed12c05601a4943b275f09d2da1279, type: 3}
+  icon: {fileID: 21300000, guid: 75633984f4fa4d13bf8b1748d6827e3e, type: 3}
   type: 1
   sticker: 0
   hypothesis: {fileID: 0}

@@ -14,6 +14,7 @@ namespace _Project.Develop.Gameplay.Dialogue
         private readonly IPublisher<StartQuestEvent> _questPublisher;
         private readonly IPublisher<DialogueSceneEvent> _sceneEventPublisher;
         private readonly NpcStates _states;
+        private readonly Progression _progression;
         private readonly EvidenceService _evidenceService;
         private readonly IDisposable _endedSubscription;
         internal DialogueNodeData PreviousDialogue { get; set; }
@@ -25,12 +26,13 @@ namespace _Project.Develop.Gameplay.Dialogue
             IPublisher<StartQuestEvent> questPublisher,
             IPublisher<DialogueSceneEvent> sceneEventPublisher,
             ISubscriber<DialogueEnded> endedSubscriber,
-            EvidenceService evidenceService, NpcStates states)
+            EvidenceService evidenceService, NpcStates states, Progression progression)
         {
             _publisher = publisher;
             _questPublisher = questPublisher;
             _sceneEventPublisher = sceneEventPublisher;
             _states = states;
+            _progression = progression;
             _evidenceService = evidenceService;
             _endedSubscription = endedSubscriber.Subscribe(_ => PreviousDialogue = null);
         }
@@ -54,6 +56,9 @@ namespace _Project.Develop.Gameplay.Dialogue
                 var character = PreviousDialogue.character;
                 _states[character].Mood += dialogue.moodChange;
             }
+
+            foreach (var target in dialogue.unlocks)
+                _progression.Unlock(target);
 
             if (dialogue.quest != null)
                 _questPublisher.Publish(new StartQuestEvent(dialogue.quest));

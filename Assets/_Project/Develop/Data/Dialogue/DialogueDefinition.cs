@@ -1,3 +1,4 @@
+using _Project.Develop.Data.Questing.Rewards;
 using System;
 using System.Collections.Generic;
 using _Project.Develop.Data.Evidence;
@@ -36,6 +37,7 @@ namespace _Project.Develop.Data.Dialogue
         public string sceneEventId;
         public bool publishTalked;
         public int moodChange;
+        public UnlockTarget[] unlocks = Array.Empty<UnlockTarget>();
         public Hash128 nextNodeId;
 
         public DialogueNodeData ResolveSpeaker(DialogueNodeData previous)

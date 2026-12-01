@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: ThreeKnocks
   m_EditorClassIdentifier: Data::_Project.Develop.Data.Evidence.Clue
   title: "\u0422\u0440\u0438 \u0443\u0434\u0430\u0440\u0430"
-  icon: {fileID: 21300000, guid: b1ed12c05601a4943b275f09d2da1279, type: 3}
+  icon: {fileID: 21300000, guid: 75633984f4fa4d13bf8b1748d6827e3e, type: 3}
   type: 0
   sticker: 0
   hypothesis: {fileID: 0}
