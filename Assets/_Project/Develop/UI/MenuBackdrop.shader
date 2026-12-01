@@ -19,7 +19,8 @@ Shader "Lumimoth/Menu Backdrop"
 
             struct Vertex { float4 position : POSITION; float2 uv : TEXCOORD0; fixed4 color : COLOR; };
             struct Pixel { float4 position : SV_POSITION; float4 screen : TEXCOORD0; float2 uv : TEXCOORD1; fixed4 tint : COLOR; };
-            float _Clock, _StarIntensity, _StarAspect;
+            float _Clock, _StarIntensity, _StarAspect, _Scenery;
+            float4 _CandleLight;
             sampler2D _MainTex, _StarTex;
             float4 _StarUV, _StarTex_TexelSize;
 
@@ -66,8 +67,22 @@ Shader "Lumimoth/Menu Backdrop"
                 float aspect = _ScreenParams.x / _ScreenParams.y;
                 float2 p = (uv - .5) * float2(aspect, 1);
                 fixed4 color = tex2D(_MainTex, i.uv) * i.tint;
-                float3 starlight = stars(p, 7, 0) + .48 * stars(p + 11, 10, 2.4);
-                color.rgb = saturate(color.rgb + starlight * _StarIntensity);
+                float2 wick = (uv - _CandleLight.xy) * float2(aspect, 1);
+                float flicker = .93 + .04 * sin(_Clock * 7.1) + .03 * sin(_Clock * 12.7);
+                float glow = exp(-24 * dot(wick, wick)) * _CandleLight.z * flicker;
+                float2 pool = (wick + float2(0, .12)) * float2(.85, 2.4);
+                float reflection = exp(-20 * dot(pool, pool)) * glow;
+                float vignette = smoothstep(.25, 1.12, length((uv - .5) * float2(1.7, 1.28)));
+                float3 shadows = lerp(float3(.64, .67, .78), float3(.37, .39, .51), _Scenery);
+                float3 light = float3(1, .53, .22);
+                float2 contact = (wick + float2(-.017, .146)) * float2(12, 48);
+                float contactShadow = exp(-dot(contact, contact)) * _CandleLight.z;
+                float3 starlight = 0;
+                if (_Scenery < .5)
+                    starlight = (stars(p, 7, 0) + .48 * stars(p + 11, 10, 2.4)) * _StarIntensity * .68;
+                color.rgb = saturate(color.rgb * (shadows * (1 - .5 * vignette) + light * glow)
+                    + light * (.11 * glow + .08 * reflection) + starlight);
+                color.rgb *= 1 - .24 * contactShadow;
                 return color;
             }
             ENDCG

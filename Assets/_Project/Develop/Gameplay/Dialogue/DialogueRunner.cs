@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using _Project.Develop.Data.Dialogue;
 using _Project.Develop.Data.Npc;
 using _Project.Develop.Gameplay.Npc;
@@ -45,6 +46,8 @@ namespace _Project.Develop.Gameplay.Dialogue
         public NpcData Interlocutor => _npc;
         public bool IsRunning { get; private set; }
         public bool IsChoosing => _choices != null;
+        public bool IncludesSpeaker(NpcData speaker) => IsRunning &&
+            (_npc == speaker || _nodes.Values.OfType<DialogueNodeData>().Any(node => node.character == speaker));
         public event Action ContinueRequested;
 
         public DialogueRunner(IEnumerable<IDialogueNodeHandler> handlers, IPublisher<DialogueEnded> endedPublisher,

@@ -19,7 +19,7 @@ namespace _Project.Develop.Gameplay.Camera.Parallax
         private readonly List<(SpriteRenderer renderer, int depth)> _fogTiles = new();
         private readonly Sprite[] _fogSprites = new Sprite[3];
         private readonly List<ParallaxLayer> _parallaxLayers = new();
-        private readonly List<(ParallaxLayer[] tiles, float width)> _strips = new();
+        private readonly List<(ParallaxLayer[] tiles, float width, float[] offsets)> _strips = new();
         
         [Inject]
         private void Construct(TrainMovement train)
@@ -30,7 +30,7 @@ namespace _Project.Develop.Gameplay.Camera.Parallax
         private void Start()
         {
             _parallaxCamera = UnityCamera.main!.GetComponent<ParallaxCamera>();
-            _parallaxCamera.onCameraTranslate += Move;
+            _parallaxCamera.onCameraTranslate += MoveWithCamera;
 
             SetLayers();
         }
@@ -40,7 +40,9 @@ namespace _Project.Develop.Gameplay.Camera.Parallax
             if (!Application.isPlaying)
                 return;
 
-            Move(_train.CurrentSpeed * Time.deltaTime);
+            float distance = _train.CurrentSpeed * Time.deltaTime;
+            foreach (var layer in _parallaxLayers)
+                layer.MoveWithTrain(distance);
             float strength = Mathf.Lerp(stationFog, travellingFog, _train.Speed01.CurrentValue);
             foreach (var (renderer, depth) in _fogTiles)
             {
@@ -62,13 +64,13 @@ namespace _Project.Develop.Gameplay.Camera.Parallax
                     continue;
 
                 var totalWidth = strip.width * strip.tiles.Length;
-                var centerOffset = strip.tiles[0].GetComponent<SpriteRenderer>().bounds.center.x - strip.tiles[0].transform.position.x;
                 var leftBoundary = cameraX - totalWidth * 0.5f;
 
-                foreach (var tile in strip.tiles)
+                for (int i = 0; i < strip.tiles.Length; i++)
                 {
+                    var tile = strip.tiles[i];
                     var position = tile.transform.position;
-                    var centerX = position.x + centerOffset;
+                    var centerX = position.x + strip.offsets[i];
 
                     position.x += leftBoundary + Mathf.Repeat(centerX - leftBoundary, totalWidth) - centerX;
                     tile.transform.position = position;
@@ -92,7 +94,9 @@ namespace _Project.Develop.Gameplay.Camera.Parallax
                 if (!Application.isPlaying)
                     continue;
 
-                var width = layer.GetComponent<SpriteRenderer>().bounds.size.x - 0.01f;
+                var source = layer.GetComponent<SpriteRenderer>();
+                const float overlapInWorldUnits = 0.02f;
+                var width = source.bounds.size.x - overlapInWorldUnits;
 
                 var tiles = new ParallaxLayer[3];
                 tiles[0] = layer;
@@ -102,16 +106,16 @@ namespace _Project.Develop.Gameplay.Camera.Parallax
                     var copy = Instantiate(layer, transform);
                     copy.name = $"{layer.name}_Tile{j}";
 
-                    var direction = j == 1 ? -1f : 1f;
-
-                    copy.transform.position =
-                        layer.transform.position + Vector3.right * (width * direction);
+                    int slot = j == 1 ? -1 : 1;
+                    copy.transform.position += Vector3.right * (width * slot);
 
                     tiles[j] = copy;
                     _parallaxLayers.Add(copy);
                 }
 
-                _strips.Add((tiles, width));
+                var offsets = System.Array.ConvertAll(tiles, tile =>
+                    tile.GetComponent<SpriteRenderer>().bounds.center.x - tile.transform.position.x);
+                _strips.Add((tiles, width, offsets));
 
                 int order = layer.GetComponent<SpriteRenderer>().sortingOrder;
                 if (order == 2 || order == 4 || order == 7)
@@ -188,10 +192,10 @@ namespace _Project.Develop.Gameplay.Camera.Parallax
                 Mathf.PerlinNoise(17f + (u - 1f) * width, y), Mathf.SmoothStep(0f, 1f, u));
         }
 
-        private void Move(float delta)
+        private void MoveWithCamera(float delta)
         {
             foreach (var layer in _parallaxLayers)
-                layer.Move(delta);
+                layer.MoveWithCamera(delta);
         }
 
         private void OnDestroy()
@@ -207,7 +211,7 @@ namespace _Project.Develop.Gameplay.Camera.Parallax
                 Destroy(sprite.texture);
                 Destroy(sprite);
             }
-            _parallaxCamera.onCameraTranslate -= Move;
+            _parallaxCamera.onCameraTranslate -= MoveWithCamera;
         }
     }
 }

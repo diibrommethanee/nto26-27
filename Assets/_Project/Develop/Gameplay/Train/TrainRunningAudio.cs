@@ -36,6 +36,10 @@ namespace _Project.Develop.Gameplay.Train
             _source.dopplerLevel = 0f;
             _source.clip = runningClip;
             _source.volume = 0f;
+
+            var filter = gameObject.AddComponent<AudioLowPassFilter>();
+            filter.cutoffFrequency = 1450f;
+            filter.lowpassResonanceQ = 1f;
         }
 
         private void OnEnable()
@@ -52,77 +56,27 @@ namespace _Project.Develop.Gameplay.Train
 
         private void Update()
         {
-            if (Time.timeScale <= 0.001f)
-            {
-                StopAudio();
-                return;
-            }
+            float target = Time.timeScale > 0.001f ? volume * _settings.SoundVolume * _speed01 : 0f;
+            _source.volume = Mathf.MoveTowards(_source.volume, target, Time.unscaledDeltaTime * 0.22f);
 
-            if (_speed01 > 0.001f && runningClip != null && _source != null && !_source.isPlaying)
-                StartAudio();
+            if (target > 0f && !_source.isPlaying)
+                _source.Play();
+            else if (_source.volume == 0f && _source.isPlaying)
+                _source.Stop();
         }
 
         private void Subscribe()
         {
             _speedSubscription?.Dispose();
-            _speedSubscription = _train.Speed01.Subscribe(ApplySpeed);
-            _settings.Changed -= ApplySettings;
-            _settings.Changed += ApplySettings;
-        }
-
-        private void ApplySpeed(float speed01)
-        {
-            _speed01 = Mathf.Clamp01(speed01);
-            if (runningClip == null || _source == null)
-                return;
-
-            if (_speed01 > 0.001f && Time.timeScale > 0.001f)
-            {
-                StartAudio();
-            }
-            else
-            {
-                StopAudio();
-            }
-        }
-
-        private void StartAudio()
-        {
-            if (_source == null || runningClip == null)
-                return;
-
-            if (!_source.isPlaying)
-                _source.Play();
-            ApplySettings();
-        }
-
-        private void StopAudio()
-        {
-            if (_source == null)
-                return;
-
-            if (_source.isPlaying)
-                _source.Stop();
-            _source.volume = 0f;
-        }
-
-        private void ApplySettings()
-        {
-            if (_source == null)
-                return;
-
-            _source.volume = Time.timeScale > 0.001f && _speed01 > 0.001f
-                ? volume * _settings.SoundVolume * _speed01
-                : 0f;
+            _speedSubscription = _train.Speed01.Subscribe(speed => _speed01 = Mathf.Clamp01(speed));
         }
 
         private void OnDisable()
         {
             _speedSubscription?.Dispose();
             _speedSubscription = null;
-            if (_settings != null)
-                _settings.Changed -= ApplySettings;
-            StopAudio();
+            _source.Stop();
+            _source.volume = 0f;
         }
     }
 }

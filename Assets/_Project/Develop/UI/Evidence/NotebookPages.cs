@@ -29,6 +29,7 @@ namespace _Project.Develop.UI.Evidence
         private readonly HypothesisView _template;
         private readonly EvidenceService _evidence;
         private readonly Action _clearSelection;
+        private readonly Action _playPageTurn;
 
         private Tween _turn;
         private int _position;
@@ -44,7 +45,7 @@ namespace _Project.Develop.UI.Evidence
 
         public NotebookPages(RectTransform board,
             Image matLeft, Image matRight, Image surfaceLeft, Image surfaceRight,
-            EvidenceService evidence, Action clearSelection)
+            EvidenceService evidence, Action clearSelection, Action playPageTurn)
         {
             _board = board;
 
@@ -55,6 +56,7 @@ namespace _Project.Develop.UI.Evidence
             _pendingClues = CreateClueArea(0, "Pending");
             _evidence = evidence;
             _clearSelection = clearSelection;
+            _playPageTurn = playPageTurn;
             _template = board.GetComponentInChildren<HypothesisView>(true);
             _template.gameObject.SetActive(false);
 
@@ -238,6 +240,9 @@ namespace _Project.Develop.UI.Evidence
 
             var flick = _gesture.IsFlick;
             var commit = _gesture.Progress >= .5f || flick;
+            if (commit)
+                _playPageTurn();
+
             var goal = commit ? 1f : 0f;
             var remainder = Mathf.Abs(goal - _gesture.Progress);
             var duration = Mathf.Clamp(PageTurnDuration * remainder / (flick ? 1.2f : 1f), .22f, .49f);

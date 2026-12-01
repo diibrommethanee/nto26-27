@@ -20,10 +20,24 @@ namespace _Project.Develop.Gameplay.Evidence
         private readonly List<Hypothesis> _unlockedHypotheses = new();
         private Dictionary<Hypothesis, IReadOnlyList<Clue>> _solvedHypotheses = new();
 
+        private int? _cluesAtDayStart;
+
+        [Save] private int CluesAtDayStart
+        {
+            get => _cluesAtDayStart ?? 0;
+            set => _cluesAtDayStart = value;
+        }
+
         public IReadOnlyList<Clue> Collected { get; }
+        public IEnumerable<Clue> CollectedToday => _collected.Skip(CluesAtDayStart);
+        internal void BeginDay() => _cluesAtDayStart = _collected.Count;
         public IReadOnlyList<Hypothesis> UnlockedHypotheses { get; }
         public event Action Restored;
-        public void AfterRestore() => Restored?.Invoke();
+        public void AfterRestore()
+        {
+            _cluesAtDayStart ??= _collected.Count;
+            Restored?.Invoke();
+        }
         public event Action<Hypothesis> HypothesisUnlocked;
         public event Action<Hypothesis> HypothesisPassed;
         public event Action<Clue, Vector3?, Vector2?> ClueCollected;

@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: eafa34a0de8532b4aad173f06963d2d5, type: 3}
+  m_Name: KnockingSource
+  m_EditorClassIdentifier: Data::_Project.Develop.Data.Evidence.Hypothesis
+  title: "\u041A\u0443\u0434\u0430 \u0438\u0441\u0447\u0435\u0437 \u0421\u043B\u0430\u0434\u043A\u043E\u0435\u0436\u043A\u0430?"
+  nodes:
+  - type: 0
+    text: "\u0427\u0442\u043E \u0443\u0441\u0442\u0430\u043D\u043E\u0432\u0438\u043B\u0438 \u0437\u0430\u043F\u0430\u0445 \u0438 \u0441\u043B\u0443\u0445?"
+    correctClue: {fileID: 0}
+  - type: 1
+    text: 
+    correctClue: {fileID: 11400000, guid: c0ccbc034b1144a41874922b2030d425, type: 2}
+  reward:
+    unlocks: 
+    fihReaction: 0
+    dialogueNpc: {fileID: 11400000, guid: be8bb25c9fb69cc4eba7a7eff521e1e6, type: 2}
+    dialogue: {fileID: 7194093555672020370, guid: 66f9878a8e99f0a489502938cce1c945, type: 3}
+    moodNpc: {fileID: 0}
+    moodIncrease: 0

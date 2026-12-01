@@ -12,4 +12,4 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e19da73d2edf40f6985f1022840de3cb, type: 3}
   m_Name: Layer1
   m_EditorClassIdentifier: Data::_Project.Develop.Data.Camera.Parallax.ParallaxFactor
-  value: 0.6478083
+  value: 0.98

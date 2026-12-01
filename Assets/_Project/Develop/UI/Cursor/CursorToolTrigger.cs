@@ -1,4 +1,5 @@
-﻿using UnityEngine;
+using _Project.Develop.Gameplay.Player;
+using UnityEngine;
 using UnityEngine.EventSystems;
 
 namespace _Project.Develop.UI.Cursors
@@ -9,10 +10,27 @@ namespace _Project.Develop.UI.Cursors
         [SerializeField] private UICursor.CursorMode mode;
 
         private UICursor _cursor;
+        private BedDayEndInteract _bed;
 
         internal UICursor.CursorMode Mode => mode;
 
-        private void Awake() => _cursor = FindAnyObjectByType<UICursor>();
+        private void Awake()
+        {
+            _cursor = FindAnyObjectByType<UICursor>();
+            if (!TryGetComponent(out _bed))
+                return;
+
+            _bed.AvailabilityChanged += SetBedAvailability;
+            SetBedAvailability(_bed.IsAvailable);
+        }
+
+        private void SetBedAvailability(bool available) => enabled = available;
+
+        private void OnDestroy()
+        {
+            if (_bed != null)
+                _bed.AvailabilityChanged -= SetBedAvailability;
+        }
 
         public void OnPointerEnter(PointerEventData eventData) => _cursor.Hover(this);
 

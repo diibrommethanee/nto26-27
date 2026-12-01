@@ -15,7 +15,7 @@ MonoBehaviour:
   morning:
     profile: {fileID: 11400000, guid: fa21cdf12a5aa0c4ea69ab9b6cf42ebd, type: 2}
     color: {r: 1, g: 0.9372549, b: 0.88235295, a: 1}
-    intensity: 0.82
+    intensity: 0.77
   daytime:
     profile: {fileID: 11400000, guid: 2270950b256a46e4ca7b471d1e42c3ad, type: 2}
     color: {r: 1, g: 0.9843137, b: 0.9647059, a: 1}
@@ -23,5 +23,5 @@ MonoBehaviour:
   evening:
     profile: {fileID: 11400000, guid: 0eb0b39d4b905c548a24fee0076c08f5, type: 2}
     color: {r: 0.83, g: 0.85, b: 1, a: 1}
-    intensity: 0.66
+    intensity: 0.52
   transitionDuration: 1.5

@@ -7,9 +7,8 @@ namespace _Project.Develop.Gameplay.Environment
     public class DraftWindow : MonoBehaviour
     {
         private static readonly int Open = Animator.StringToHash("Open");
-        internal static readonly HashSet<DraftWindow> Active = new();
+        private static readonly HashSet<DraftWindow> Active = new();
 
-        [SerializeField] private DraftWindow partner;
         [SerializeField, Min(0f)] private float draftDepth = 6f;
         private Animator _animator;
 
@@ -28,20 +27,31 @@ namespace _Project.Develop.Gameplay.Environment
             }
         }
 
-        public bool HasDraft => isActiveAndEnabled && IsOpen && partner && partner.isActiveAndEnabled && partner.IsOpen;
-
-        public bool Contains(Vector3 position)
+        internal static bool TryGetSpan(Vector3 position, out float left, out float right)
         {
-            float a = transform.position.x;
-            float b = partner.transform.position.x;
-            float top = Mathf.Max(transform.position.y, partner.transform.position.y);
-            float bottom = Mathf.Min(transform.position.y - draftDepth, partner.transform.position.y - partner.draftDepth);
-            return position.x >= Mathf.Min(a, b) && position.x <= Mathf.Max(a, b)
-                && position.y >= bottom && position.y <= top;
-        }
+            left = float.PositiveInfinity;
+            right = float.NegativeInfinity;
+            foreach (var a in Active)
+            {
+                if (!a.IsOpen || a.transform.position.x > position.x)
+                    continue;
 
-        public float ExitX(float direction) => direction < 0
-            ? Mathf.Min(transform.position.x, partner.transform.position.x)
-            : Mathf.Max(transform.position.x, partner.transform.position.x);
+                foreach (var b in Active)
+                {
+                    var start = a.transform.position;
+                    var end = b.transform.position;
+                    if (end.x <= start.x || end.x < position.x || !b.IsOpen)
+                        continue;
+
+                    if (position.y > Mathf.Max(start.y, end.y) ||
+                        position.y < Mathf.Min(start.y - a.draftDepth, end.y - b.draftDepth))
+                        continue;
+
+                    left = Mathf.Min(left, start.x);
+                    right = Mathf.Max(right, end.x);
+                }
+            }
+            return left < right;
+        }
     }
 }

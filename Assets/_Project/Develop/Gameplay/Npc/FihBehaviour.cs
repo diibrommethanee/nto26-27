@@ -2,6 +2,7 @@ using _Project.Develop.Data;
 using _Project.Develop.Data.Questing.Rewards;
 using _Project.Develop.Gameplay.Dialogue;
 using _Project.Develop.Gameplay.Quests;
+using _Project.Develop.Gameplay.NPC;
 using UnityEngine;
 using VContainer;
 
@@ -26,7 +27,11 @@ namespace _Project.Develop.Gameplay.Npc
         private float _retreatPlayerX;
         private float _retreatDirection;
 
+        [SerializeField, Min(2f)] private float maxPlayerDistance = 5f;
         private NpcMovement _movement;
+        private NpcInteract _npc;
+        private bool _followingPlayer;
+        private float _followTargetX;
         private QuestRewards _rewards;
         private Progression _progress;
         private DialogueRunner _dialogue;
@@ -39,6 +44,7 @@ namespace _Project.Develop.Gameplay.Npc
         public void Construct(QuestRewards rewards, Progression progress, DialogueRunner dialogue)
         {
             _movement = GetComponent<NpcMovement>();
+            _npc = GetComponent<NpcInteract>();
             _home = _movement.Feet;
             _progress = progress;
             _dialogue = dialogue;
@@ -76,6 +82,30 @@ namespace _Project.Develop.Gameplay.Npc
 
         private void Update()
         {
+            if (_dialogue.IncludesSpeaker(_npc.Data) || (Observing && !_dialogue.IsRunning))
+            {
+                float offset = player.position.x - _movement.Feet.x;
+                if (Mathf.Abs(offset) > maxPlayerDistance ||
+                    (_followingPlayer && _movement.IsMoving && Mathf.Abs(offset) > maxPlayerDistance - 1f))
+                {
+                    var followDestination = _movement.Feet;
+                    followDestination.x = player.position.x - Mathf.Sign(offset) * (maxPlayerDistance - 1f);
+                    if (_followingPlayer && _movement.IsMoving && Mathf.Abs(followDestination.x - _followTargetX) < 1f)
+                        return;
+                    if (_progress.Accessible(_movement.Feet.x, followDestination.x) && _movement.MoveTo(followDestination))
+                    {
+                        _followingPlayer = true;
+                        _followTargetX = followDestination.x;
+                        _travelling = false;
+                        return;
+                    }
+                }
+                else if (_followingPlayer)
+                {
+                    if (_movement.IsMoving) _movement.Stop();
+                    _followingPlayer = false;
+                }
+            }
             if (!Observing) return;
             if (_dialogue.IsRunning)
             {
@@ -122,7 +152,9 @@ namespace _Project.Develop.Gameplay.Npc
 
             if (!_progress.Accessible(_movement.Feet.x, destination.x))
                 destination = restaurantWindow;
-            _travelling = _progress.Accessible(_movement.Feet.x, destination.x) && _movement.MoveTo(destination);
+            destination = KeepNearPlayer(destination);
+            _travelling = Mathf.Abs(destination.x - _movement.Feet.x) > 0.45f &&
+                _progress.Accessible(_movement.Feet.x, destination.x) && _movement.MoveTo(destination);
             if (!_travelling) { _step++; _wait = 1f; }
         }
 
@@ -171,6 +203,7 @@ namespace _Project.Develop.Gameplay.Npc
                     destination = restaurantWindow;
                     break;
             }
+            destination = KeepNearPlayer(destination);
             if (Mathf.Abs(destination.x - _movement.Feet.x) > 0.45f &&
                 _progress.Accessible(_movement.Feet.x, destination.x) && _movement.MoveTo(destination) &&
                 action == SocialAction.GiveSpace)
@@ -180,6 +213,16 @@ namespace _Project.Develop.Gameplay.Npc
                 _responseTime = 4f;
             }
             _attentionCooldown = 5f + 3f * _linger;
+        }
+
+        private Vector3 KeepNearPlayer(Vector3 destination)
+        {
+            float routeRadius = maxPlayerDistance - 1f;
+            float constrainedX = Mathf.Clamp(destination.x, player.position.x - routeRadius,
+                player.position.x + routeRadius);
+            return constrainedX == destination.x
+                ? destination
+                : new Vector3(constrainedX, _movement.Feet.y, destination.z);
         }
 
         private enum SocialAction { ReturnHome, GiveSpace, Meet, CheckWindow }

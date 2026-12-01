@@ -34,6 +34,17 @@ namespace _Project.Develop.Gameplay.Quests
         public IReadOnlyList<QuestProgress> ActiveQuests { get; }
         public IReadOnlyList<QuestProgress> CompletedQuests { get; }
 
+        private int? _questsAtDayStart;
+
+        [Save] private int QuestsAtDayStart
+        {
+            get => _questsAtDayStart ?? 0;
+            set => _questsAtDayStart = value;
+        }
+
+        public IEnumerable<QuestProgress> CompletedToday => _completedQuests.Skip(QuestsAtDayStart);
+        internal void BeginDay() => _questsAtDayStart = _completedQuests.Count;
+
         private IEnumerable<QuestProgress> AllQuests => _activeQuests.Concat(_completedQuests);
         private QuestProgress DefaultTrackedQuest => _activeQuests.LastOrDefault() ?? _completedQuests.LastOrDefault();
 
@@ -66,6 +77,7 @@ namespace _Project.Develop.Gameplay.Quests
 
         public void AfterRestore()
         {
+            _questsAtDayStart ??= _completedQuests.Count;
             var tracked = _restoredTrackedKey == null ? null : AllQuests
                 .FirstOrDefault(quest => CheckpointCatalog.Instance.Key(quest.Data) == _restoredTrackedKey);
             _restoredTrackedKey = null;
