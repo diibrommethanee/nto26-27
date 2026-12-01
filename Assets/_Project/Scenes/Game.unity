@@ -22772,6 +22772,8 @@ GameObject:
   - component: {fileID: 926947315}
   - component: {fileID: 926947316}
   - component: {fileID: 926947317}
+  - component: {fileID: 926947318}
+  - component: {fileID: 926947319}
   m_Layer: 0
   m_Name: GameScope
   m_TagString: Untagged
@@ -23074,6 +23076,34 @@ PolygonCollider2D:
       - {x: 0.405, y: -0.125}
       - {x: 0.405, y: 0.275}
   m_UseDelaunayMesh: 1
+--- !u!114 &926947318
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 926947314}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 10ff9c33eba8437aaaef1978b9c7be38, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::_Project.Develop.Gameplay.Train.TrainRunningAudio
+  runningClip: {fileID: 8300000, guid: e9d84f4690bd23e41869d70d3cb01651, type: 3}
+  volume: 0.1
+--- !u!114 &926947319
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 926947314}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f3802b83dbfb4d72a193fd664662319c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::_Project.Develop.Gameplay.Quests.QuestAudioFeedback
+  acceptedSound: {fileID: 8300000, guid: d7b8cb0274f98094883b7f8de7d9bdeb, type: 3}
+  completedSound: {fileID: 8300000, guid: 60e986774895fef4aaf229c079bc4a45, type: 3}
 --- !u!1 &935317430
 GameObject:
   m_ObjectHideFlags: 0
@@ -34038,6 +34068,10 @@ MonoBehaviour:
   characterText: {fileID: 0}
   contentText: {fileID: 0}
   choicesContainer: {fileID: 1628665871}
+  typingSound: {fileID: 8300000, guid: f6b821c4aaea64f4394f2dd47f2f2948, type: 3}
+  buttonHoverSound: {fileID: 8300000, guid: b2727b7e6e239324f9e5199fe6f41850, type: 3}
+  skipSound: {fileID: 8300000, guid: bafac0915f48a7540bd7a5ada698b67a, type: 3}
+  charactersPerTypingSound: 3
   notebook: {fileID: 0}
   worldCanvas: {fileID: 746341402}
   worldCharacter: {fileID: 728760595}
@@ -48659,6 +48693,11 @@ MonoBehaviour:
   masterVolumeSlider: {fileID: 3100000107}
   musicVolumeSlider: {fileID: 3100000285}
   soundVolumeSlider: {fileID: 3100000069}
+  sliderSound: {fileID: 8300000, guid: bafac0915f48a7540bd7a5ada698b67a, type: 3}
+  pauseOpenSound: {fileID: 8300000, guid: d3530ed17df87354abb2d5ed741379bf, type: 3}
+  pauseCloseSound: {fileID: 8300000, guid: d3530ed17df87354abb2d5ed741379bf, type: 3}
+  menuButtonSound: {fileID: 8300000, guid: f6b821c4aaea64f4394f2dd47f2f2948, type: 3}
+  hoverSound: {fileID: 8300000, guid: bafac0915f48a7540bd7a5ada698b67a, type: 3}
   resolutionButton: {fileID: 3100000202}
   resolutionValueText: {fileID: 3100000136}
 --- !u!225 &3100000188
@@ -58011,6 +58050,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Gameplay::_Project.Develop.Gameplay.Player.PlayerMovement
   moveTargetParticles: {fileID: 4336801020346977793}
+  emptyClickSound: {fileID: 8300000, guid: f6b821c4aaea64f4394f2dd47f2f2948, type: 3}
   footstepsSource: {fileID: 642673823}
   footstepClips:
   - {fileID: 8300000, guid: 9ebadb42a05f9e54e95cb14445f9cf67, type: 3}
@@ -58018,7 +58058,6 @@ MonoBehaviour:
   - {fileID: 8300000, guid: 71164a548068e3e4590ad4ac52fdcdf0, type: 3}
   - {fileID: 8300000, guid: ff8bd1ada8265b341aee22eee2f02c66, type: 3}
   - {fileID: 8300000, guid: 60b463837a14b514c909343935e58692, type: 3}
-  stepDistance: 1
   minFootstepSpeed: 0.1
 --- !u!195 &5301033638596137938
 NavMeshAgent:
@@ -58313,6 +58352,12 @@ MonoBehaviour:
   clueFlyDuration: 0.55
   clueFlyArc: 90
   clueFlyIconSize: 48
+  openSound: {fileID: 8300000, guid: c522caac3d2fa1345b81cafef5be6307, type: 3}
+  closeSound: {fileID: 8300000, guid: 60439dedf30b9224a8f2a83867687888, type: 3}
+  emptyClickSound: {fileID: 8300000, guid: f6b821c4aaea64f4394f2dd47f2f2948, type: 3}
+  cluePickSound: {fileID: 8300000, guid: 0ec1096c242213543947217af7d7aeea, type: 3}
+  clueReleaseSound: {fileID: 8300000, guid: 2c1972febb8a1e44198495e181ad9dae, type: 3}
+  clueConnectSound: {fileID: 8300000, guid: d7b8cb0274f98094883b7f8de7d9bdeb, type: 3}
 --- !u!4 &5910345728069292032
 Transform:
   m_ObjectHideFlags: 0

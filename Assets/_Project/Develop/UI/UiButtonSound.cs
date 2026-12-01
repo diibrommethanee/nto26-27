@@ -1,14 +1,16 @@
 using _Project.Develop.Gameplay.Audio;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using VContainer;
 
 namespace _Project.Develop.UI
 {
     [RequireComponent(typeof(Button))]
-    public class UIButtonSound : MonoBehaviour
+    public class UIButtonSound : MonoBehaviour, IPointerEnterHandler
     {
         [SerializeField] private AudioClip clickSound;
+        [SerializeField] private AudioClip hoverSound;
 
         private IAudioService _audioService;
         private Button _button;
@@ -44,6 +46,12 @@ namespace _Project.Develop.UI
             }
 
             _audioService.PlaySFX(clickSound);
+        }
+
+        public void OnPointerEnter(PointerEventData eventData)
+        {
+            if (hoverSound != null)
+                _audioService?.PlaySFX(hoverSound);
         }
     }
 }

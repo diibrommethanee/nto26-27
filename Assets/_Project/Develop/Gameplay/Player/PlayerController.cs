@@ -7,6 +7,7 @@ using _Project.Develop.Gameplay.Environment;
 using _Project.Develop.Gameplay.NPC;
 using _Project.Develop.Gameplay.Player.Abilities;
 using _Project.Develop.Gameplay.Tea;
+using _Project.Develop.Gameplay.Audio;
 using Cysharp.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.AI;
@@ -20,14 +21,13 @@ namespace _Project.Develop.Gameplay.Player
     public class PlayerController : MonoBehaviour, _Project.Develop.Data.ISavable, IPlayerController
     {
         [SerializeField] private ParticleSystem moveTargetParticles;
+        [SerializeField] private AudioClip emptyClickSound;
         
         [Header("Footsteps")]
         [SerializeField] private AudioSource footstepsSource;
         [SerializeField] private AudioClip[] footstepClips;
-        [SerializeField, Min(0.1f)] private float stepDistance = 0.65f;
         [SerializeField, Min(0f)] private float minFootstepSpeed = 0.1f;
 
-        private float _distanceSinceLastStep;
         private int _lastFootstepIndex = -1;
         
         private NavMeshAgent _agent;
@@ -44,6 +44,7 @@ namespace _Project.Develop.Gameplay.Player
         private Vector2 _moveStartPosition;
         private Vector2? _groundWalkOrigin;
         private IPublisher<QuestEventType> _questActions;
+        private IAudioService _audioService;
         private const float WalkedDistance = .35f;
         private bool _moveStartedDuringChoice;
         private NextDayBuffService _buffService;
@@ -90,13 +91,14 @@ namespace _Project.Develop.Gameplay.Player
 
         [Inject]
         private void Construct(InputController input, DialogueRunner dialogue, PlayerStats stats, NextDayBuffService buffService,
-            IPublisher<QuestEventType> questActions)
+            IPublisher<QuestEventType> questActions, IAudioService audioService)
         {
             _input = input;
             _dialogue = dialogue;
             _stats = stats;
             _buffService = buffService;
             _questActions = questActions;
+            _audioService = audioService;
         }
 
         private void Start()
@@ -146,6 +148,8 @@ namespace _Project.Develop.Gameplay.Player
 
             if (!plane.Raycast(ray, out var distance))
                 return;
+
+            _audioService?.PlaySFX(emptyClickSound);
 
             _pendingNpc = null;
             var target = ray.GetPoint(distance);
@@ -273,7 +277,6 @@ namespace _Project.Develop.Gameplay.Player
             if (UpdateDraft())
             {
                 _groundWalkOrigin = null;
-                _distanceSinceLastStep = 0f;
                 return;
             }
 
@@ -283,7 +286,6 @@ namespace _Project.Develop.Gameplay.Player
                 _pendingNpc = null;
                 if (_agent.hasPath)
                     _agent.ResetPath();
-                _distanceSinceLastStep = 0f;
                 return;
             }
 
@@ -295,41 +297,16 @@ namespace _Project.Develop.Gameplay.Player
                 FaceDirection(Velocity.x);
 
             ReportGroundWalk();
-            UpdateFootsteps();
             FinishApproachWhenStopped();
         }
 
-        private void UpdateFootsteps()
+        public void PlayFootstep()
         {
             if (footstepsSource == null || footstepClips == null || footstepClips.Length == 0)
                 return;
 
-            if (IsFlying || DraftControlsMovement)
-            {
-                _distanceSinceLastStep = 0f;
+            if (IsFlying || DraftControlsMovement || Velocity.magnitude < minFootstepSpeed)
                 return;
-            }
-
-            var speed = Velocity.magnitude;
-
-            if (speed < minFootstepSpeed)
-            {
-                _distanceSinceLastStep = 0f;
-                return;
-            }
-
-            _distanceSinceLastStep += speed * Time.deltaTime;
-
-            if (_distanceSinceLastStep < stepDistance)
-                return;
-
-            _distanceSinceLastStep %= Mathf.Max(0.1f, stepDistance);
-
-            PlayFootstep();
-        }
-
-        private void PlayFootstep()
-        {
             int index = Random.Range(0, footstepClips.Length);
 
             if (footstepClips.Length > 1 && index == _lastFootstepIndex)
@@ -499,7 +476,6 @@ namespace _Project.Develop.Gameplay.Player
             _pendingNpc = null;
             if (_agent.isOnNavMesh)
                 _agent.ResetPath();
-            _distanceSinceLastStep = 0f;
         }
 
         private void OnDestroy()
@@ -514,5 +490,6 @@ namespace _Project.Develop.Gameplay.Player
         bool IsFlying { get; }
         float FlightHeight { get; }
         Vector2 Velocity { get; }
+        void PlayFootstep();
     }
 }
