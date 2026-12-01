@@ -43021,10 +43021,10 @@ MonoBehaviour:
   characterText: {fileID: 0}
   contentText: {fileID: 0}
   choicesContainer: {fileID: 1628665871}
-  typingSound: {fileID: 8300000, guid: 944f3be4136cb4b4a9532940da72c278, type: 3}
-  buttonHoverSound: {fileID: 8300000, guid: cc6eaa97060882a458df82b9011698ed, type: 3}
+  typingSound: {fileID: 8300000, guid: a1d206659113ca142ad2b40bb0451c8c, type: 3}
+  buttonHoverSound: {fileID: 8300000, guid: bd2766cfcb91d794f8f420471e635e38, type: 3}
   skipSound: {fileID: 8300000, guid: 1c24f7822090881429ee29ab450661fe, type: 3}
-  charactersPerTypingSound: 5
+  charactersPerTypingSound: 2
   notebook: {fileID: 0}
   worldCanvas: {fileID: 746341402}
   worldCharacter: {fileID: 728760595}
@@ -58603,10 +58603,10 @@ MonoBehaviour:
   musicVolumeSlider: {fileID: 3100000285}
   soundVolumeSlider: {fileID: 3100000069}
   sliderSound: {fileID: 8300000, guid: 3ff83d802cf3f4749ad5964f56219d87, type: 3}
-  pauseOpenSound: {fileID: 8300000, guid: 1c24f7822090881429ee29ab450661fe, type: 3}
-  pauseCloseSound: {fileID: 8300000, guid: 408858c843488d346bdfaab598b7dddd, type: 3}
+  pauseOpenSound: {fileID: 8300000, guid: bb535900d26adb947971a665c395bdf1, type: 3}
+  pauseCloseSound: {fileID: 8300000, guid: e44f5715b57b1404dbd039b73333bd6f, type: 3}
   menuButtonSound: {fileID: 8300000, guid: 179be3e08b62afa499f0e1b70805e76a, type: 3}
-  hoverSound: {fileID: 8300000, guid: cc6eaa97060882a458df82b9011698ed, type: 3}
+  hoverSound: {fileID: 8300000, guid: bd2766cfcb91d794f8f420471e635e38, type: 3}
   resolutionButton: {fileID: 3100000202}
   resolutionValueText: {fileID: 3100000136}
 --- !u!225 &3100000188

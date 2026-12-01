@@ -34,7 +34,7 @@ namespace _Project.Develop.UI.Dialogue
         [SerializeField] private AudioClip typingSound;
         [SerializeField] private AudioClip buttonHoverSound;
         [SerializeField] private AudioClip skipSound;
-        [SerializeField, Min(1)] private int charactersPerTypingSound = 3;
+        [SerializeField, Min(1)] private int charactersPerTypingSound = 2;
         
         [SerializeField] private EvidenceView notebook;
 
