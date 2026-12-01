@@ -17,7 +17,7 @@ using PrimeTween;
 using TMPro;
 using UnityEngine;
 using UnityEngine.Playables;
-using UnityEngine.SceneManagement;
+using _Project.Develop.Gameplay.Camera;
 using UnityEngine.UI;
 using VContainer;
 
@@ -37,6 +37,10 @@ namespace _Project.Develop.UI.Timeline
         [SerializeField] private Canvas hud;
         [SerializeField] private TMP_Text notebookSummary;
         [SerializeField] private Button newDayButton;
+
+        [SerializeField] private CameraController trainCamera;
+        [SerializeField] private Transform teaWindow;
+        [SerializeField, Min(0.1f)] private float teaWindowZoom = 1.65f;
 
         [Header("NPC tea (optional separate canvas)")]
         [SerializeField] private GameObject npcTeaStage;
@@ -67,8 +71,8 @@ namespace _Project.Develop.UI.Timeline
         private Tween _summaryTween;
         private Sequence _transition;
 
-        private const float FadeIn = .36f;
-        private const float FadeOut = .22f;
+        private const float FadeIn = .65f;
+        private const float FadeOut = .45f;
 
         private enum EndingStage
         {
@@ -173,6 +177,7 @@ namespace _Project.Develop.UI.Timeline
                 _director.Stop();
 
             _teaForNpc = false;
+            trainCamera.ReleaseTeaWindow();
 
             if (_input != null)
                 _input.SetCutsceneActive(false);
@@ -212,6 +217,12 @@ namespace _Project.Develop.UI.Timeline
             GetNpcTeaStage()?.SetActive(true);
             SetNpcTeaCeremonyGroupActive(true);
             npcTeaMiniGame.BeginForNpc(npc);
+            var fade = GetFadeGroup(GetNpcTeaCeremonyGroup());
+            fade.alpha = 0f;
+            fade.interactable = false;
+            _transition = Sequence.Create(useUnscaledTime: true)
+                .Chain(Tween.Alpha(fade, 1f, FadeIn, Ease.InOutSine))
+                .OnComplete(() => fade.interactable = true);
         }
 
         private void OnStopped(PlayableDirector director)
@@ -251,13 +262,18 @@ namespace _Project.Develop.UI.Timeline
 
             bool served = _npcTea.TryServe(npc, ingredients);
 
-            _teaForNpc = false;
-            if (hud != null)
-                hud.enabled = _hudWasEnabled;
-            _input.SetCutsceneActive(false);
-
-            HideNpcTeaCanvas();
-            if (served) _questActions.Publish(QuestEventType.TeaServed);
+            var fade = GetFadeGroup(GetNpcTeaCeremonyGroup());
+            fade.interactable = false;
+            _transition = Sequence.Create(useUnscaledTime: true)
+                .Chain(Tween.Alpha(fade, 0f, FadeOut, Ease.InOutSine))
+                .OnComplete(() =>
+                {
+                    _teaForNpc = false;
+                    hud.enabled = _hudWasEnabled;
+                    _input.SetCutsceneActive(false);
+                    HideNpcTeaCanvas();
+                    if (served) _questActions.Publish(QuestEventType.TeaServed);
+                });
         }
 
         private GameObject GetNpcTeaStage() => npcTeaStage != null ? npcTeaStage : teaStage;
@@ -376,9 +392,11 @@ namespace _Project.Develop.UI.Timeline
             _teaFade.alpha = 0f;
             _teaFade.interactable = false;
             SetTeaCeremonyGroupActive(true);
+            trainCamera.FrameTeaWindow(teaWindow, teaWindowZoom);
             teaMiniGame.Begin();
             _transition = Sequence.Create(useUnscaledTime: true)
-                .Chain(Tween.Alpha(_teaFade, 1f, FadeIn, Ease.OutCubic))
+                .ChainDelay(.35f)
+                .Chain(Tween.Alpha(_teaFade, 1f, FadeIn, Ease.InOutSine))
                 .OnComplete(() => _teaFade.interactable = true);
         }
 
@@ -410,11 +428,9 @@ namespace _Project.Develop.UI.Timeline
 
         private async void StartNewDay()
         {
-            var scene = gameObject.scene;
             try
             {
-                if (await _nextDay.StartAsync() && this && scene == SceneManager.GetActiveScene())
-                    SceneManager.LoadScene(scene.name);
+                await _nextDay.StartAsync();
             }
             catch (Exception error)
             {

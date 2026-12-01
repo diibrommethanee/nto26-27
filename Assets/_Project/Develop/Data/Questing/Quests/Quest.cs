@@ -12,6 +12,7 @@ namespace _Project.Develop.Data.Questing.Quests
         
         [TextArea] public string description;
         public List<QuestStep> steps;
+        public bool countExistingEvidence;
         
         public QuestReward reward = new();
 
