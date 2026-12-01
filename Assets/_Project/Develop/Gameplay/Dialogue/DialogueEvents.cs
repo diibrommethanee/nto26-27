@@ -28,4 +28,14 @@ namespace _Project.Develop.Gameplay.Dialogue
     {
         
     }
+
+    public readonly struct DialogueSceneEvent
+    {
+        public readonly string eventId;
+
+        public DialogueSceneEvent(string eventId)
+        {
+            this.eventId = eventId;
+        }
+    }
 }

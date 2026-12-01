@@ -1,10 +1,12 @@
 using System;
 using _Project.Develop.Data.Settings;
+using _Project.Develop.Gameplay.Audio;
 using TMPro;
 using PrimeTween;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
+using VContainer;
 
 namespace _Project.Develop.UI
 {
@@ -32,6 +34,11 @@ namespace _Project.Develop.UI
         [SerializeField] private Slider masterVolumeSlider;
         [SerializeField] private Slider musicVolumeSlider;
         [SerializeField] private Slider soundVolumeSlider;
+        [SerializeField] private AudioClip sliderSound;
+        [SerializeField] private AudioClip pauseOpenSound;
+        [SerializeField] private AudioClip pauseCloseSound;
+        [SerializeField] private AudioClip menuButtonSound;
+        [SerializeField] private AudioClip hoverSound;
         [SerializeField] private Button resolutionButton;
         [SerializeField] private TMP_Text resolutionValueText;
 
@@ -51,6 +58,23 @@ namespace _Project.Develop.UI
         public bool IsPauseRootVisible { get; private set; }
         private bool _listenersBound;
         private bool _settingsOpenedFromMainMenu;
+        private CanvasGroup _settingsCanvasGroup;
+        private RectTransform _settingsRect;
+        private Sequence _settingsTransition;
+        private Tween _visibilityTransition;
+        public bool SettingsOverlayVisible => _settingsOpenedFromMainMenu;
+        private Vector3 _settingsScale;
+        private Vector2 _settingsPosition;
+        private IAudioService _audioService;
+        private float _nextSliderSoundTime;
+
+        private const float SettingsOpenDuration = 0.28f;
+        private const float SettingsOpenOffset = 24f;
+        private const float SettingsClosedScale = 0.96f;
+        private const float SliderSoundInterval = 0.12f;
+
+        [Inject]
+        private void Construct(IAudioService audioService) => _audioService = audioService;
 
         private void Awake()
         {
@@ -72,10 +96,24 @@ namespace _Project.Develop.UI
                 throw new InvalidOperationException(
                     $"Pause menu references are not fully assigned on {name}.");
 
+            _settingsRect = settingsPanel.transform as RectTransform;
+            if (_settingsRect == null)
+                throw new InvalidOperationException(
+                    $"The settings panel must have a RectTransform on {name}.");
+            _settingsCanvasGroup = settingsPanel.GetComponent<CanvasGroup>();
+            if (_settingsCanvasGroup == null)
+                _settingsCanvasGroup = settingsPanel.AddComponent<CanvasGroup>();
+            _settingsScale = _settingsRect.localScale;
+            _settingsPosition = _settingsRect.anchoredPosition;
+
             resumeButton.onClick.AddListener(OnResumeClicked);
             settingsButton.onClick.AddListener(ShowSettings);
             returnButton.onClick.AddListener(OnReturnClicked);
             settingsBackButton.onClick.AddListener(OnSettingsBackClicked);
+            BindHoverSound(resumeButton);
+            BindHoverSound(settingsButton);
+            BindHoverSound(returnButton);
+            BindHoverSound(settingsBackButton);
             invertMouseYToggle.onValueChanged.AddListener(OnInvertMouseYChanged);
             invertMouseXToggle.onValueChanged.AddListener(OnInvertMouseXChanged);
             mouseSensitivitySlider.onValueChanged.AddListener(OnMouseSensitivityChanged);
@@ -86,28 +124,38 @@ namespace _Project.Develop.UI
             musicVolumeSlider.onValueChanged.AddListener(OnMusicVolumeChanged);
             soundVolumeSlider.onValueChanged.AddListener(OnSoundVolumeChanged);
             resolutionButton.onClick.AddListener(OnResolutionNextClicked);
+            BindHoverSound(resolutionButton);
             _listenersBound = true;
 
             ShowPause();
-            SetVisible(false);
+            canvasGroup.alpha = 0f;
+            canvasGroup.interactable = false;
+            canvasGroup.blocksRaycasts = false;
         }
 
-        public void ShowPause()
+        public void ShowPause(bool playOpenSound = false)
         {
+            _settingsTransition.Stop();
             _settingsOpenedFromMainMenu = false;
             IsPauseRootVisible = true;
             pausePanel.SetActive(true);
             settingsPanel.SetActive(false);
             SetSelected(resumeButton);
+            if (playOpenSound)
+                PlayMenuSound(pauseOpenSound);
         }
 
         public void ShowSettings()
         {
+            PlayMenuSound(menuButtonSound);
+            var shouldAnimate = !settingsPanel.activeSelf || canvasGroup.alpha <= 0f;
             _settingsOpenedFromMainMenu = false;
             IsPauseRootVisible = false;
             pausePanel.SetActive(false);
             settingsPanel.SetActive(true);
             SetSelected(settingsBackButton);
+            if (shouldAnimate)
+                AnimateSettingsOpen();
         }
 
         public void OpenSettingsFromMainMenu()
@@ -139,54 +187,168 @@ namespace _Project.Develop.UI
 
         public void SetVisible(bool visible)
         {
-            canvasGroup.alpha = visible ? 1f : 0f;
+            _visibilityTransition.Stop();
             canvasGroup.interactable = visible;
-            canvasGroup.blocksRaycasts = visible;
+            canvasGroup.blocksRaycasts = visible || canvasGroup.alpha > 0f;
+            _visibilityTransition = Tween.Alpha(canvasGroup, visible ? 1f : 0f, .22f,
+                Ease.InOutCubic, useUnscaledTime: true);
+            if (!visible)
+            {
+                _visibilityTransition.OnComplete(this, view =>
+                {
+                    view.canvasGroup.blocksRaycasts = false;
+                    view._settingsOpenedFromMainMenu = false;
+                });
+            }
         }
 
-        private void OnResumeClicked() => ResumeRequested?.Invoke();
+        private void OnResumeClicked()
+        {
+            ResumeRequested?.Invoke();
+        }
 
-        private void OnReturnClicked() => ReturnRequested?.Invoke();
+        public void PlayPauseCloseSound() => PlayMenuSound(pauseCloseSound);
+
+        private void OnReturnClicked()
+        {
+            PlayMenuSound(menuButtonSound);
+            ReturnRequested?.Invoke();
+        }
 
         private void OnSettingsBackClicked()
         {
-            if (!_settingsOpenedFromMainMenu)
+            PlayMenuSound(menuButtonSound);
+            if (_settingsOpenedFromMainMenu)
             {
-                ShowPause();
+                SetVisible(false);
                 return;
             }
 
-            _settingsOpenedFromMainMenu = false;
-            SetVisible(false);
+            _settingsTransition.Stop();
+            _settingsCanvasGroup.interactable = false;
+            _settingsCanvasGroup.blocksRaycasts = false;
+            _settingsTransition = Sequence.Create(useUnscaledTime: true)
+                .Group(Tween.Alpha(_settingsCanvasGroup, 0f, .18f, Ease.InCubic))
+                .Group(Tween.UIAnchoredPosition(_settingsRect, _settingsPosition - Vector2.up * SettingsOpenOffset,
+                    .18f, Ease.InCubic));
+            _settingsTransition.OnComplete(this, view => view.ShowPause());
         }
 
         private void OnInvertMouseXChanged(bool inverted)
         {
+            PlayMenuSound(menuButtonSound);
             InvertMouseXChanged?.Invoke(inverted);
             AnimateCheckbox(invertMouseXTrack, inverted, true);
         }
 
         private void OnInvertMouseYChanged(bool inverted)
         {
+            PlayMenuSound(menuButtonSound);
             InvertMouseYChanged?.Invoke(inverted);
             AnimateCheckbox(invertMouseYTrack, inverted, true);
         }
 
-        private void OnMouseSensitivityChanged(float value) => MouseSensitivityChanged?.Invoke(value);
+        private void OnMouseSensitivityChanged(float value)
+        {
+            MouseSensitivityChanged?.Invoke(value);
+            PlaySliderSound();
+        }
 
-        private void OnCursorScaleChanged(float value) => CursorScaleChanged?.Invoke(value);
+        private void OnCursorScaleChanged(float value)
+        {
+            CursorScaleChanged?.Invoke(value);
+            PlaySliderSound();
+        }
 
-        private void OnTextSizeChanged(float value) => TextSizeChanged?.Invoke(value);
+        private void OnTextSizeChanged(float value)
+        {
+            TextSizeChanged?.Invoke(value);
+            PlaySliderSound();
+        }
 
-        private void OnFullscreenChanged(bool fullscreen) => FullscreenChanged?.Invoke(fullscreen);
+        private void OnFullscreenChanged(bool fullscreen)
+        {
+            PlayMenuSound(menuButtonSound);
+            FullscreenChanged?.Invoke(fullscreen);
+        }
 
-        private void OnMasterVolumeChanged(float value) => MasterVolumeChanged?.Invoke(value);
+        private void OnMasterVolumeChanged(float value)
+        {
+            MasterVolumeChanged?.Invoke(value);
+            PlaySliderSound();
+        }
 
-        private void OnMusicVolumeChanged(float value) => MusicVolumeChanged?.Invoke(value);
+        private void OnMusicVolumeChanged(float value)
+        {
+            MusicVolumeChanged?.Invoke(value);
+            PlaySliderSound();
+        }
 
-        private void OnSoundVolumeChanged(float value) => SoundVolumeChanged?.Invoke(value);
+        private void OnSoundVolumeChanged(float value)
+        {
+            SoundVolumeChanged?.Invoke(value);
+            PlaySliderSound();
+        }
 
-        private void OnResolutionNextClicked() => ResolutionNextRequested?.Invoke();
+        private void PlaySliderSound()
+        {
+            if (sliderSound == null || _audioService == null || Time.unscaledTime < _nextSliderSoundTime)
+                return;
+
+            _nextSliderSoundTime = Time.unscaledTime + SliderSoundInterval;
+            _audioService.PlaySFX(sliderSound);
+        }
+
+        private void OnResolutionNextClicked()
+        {
+            PlayMenuSound(menuButtonSound);
+            ResolutionNextRequested?.Invoke();
+        }
+
+        private void PlayMenuSound(AudioClip clip)
+        {
+            if (clip != null)
+                _audioService?.PlaySFX(clip);
+        }
+
+        private void BindHoverSound(Button button)
+        {
+            var trigger = button.GetComponent<EventTrigger>();
+            if (trigger == null)
+                trigger = button.gameObject.AddComponent<EventTrigger>();
+
+            var entry = trigger.triggers.Find(item => item.eventID == EventTriggerType.PointerEnter);
+            if (entry == null)
+            {
+                entry = new EventTrigger.Entry { eventID = EventTriggerType.PointerEnter };
+                trigger.triggers.Add(entry);
+            }
+
+            entry.callback.AddListener(_ => PlayMenuSound(hoverSound));
+        }
+
+        private void AnimateSettingsOpen()
+        {
+            _settingsTransition.Stop();
+            _settingsRect.localScale = _settingsScale * SettingsClosedScale;
+            _settingsRect.anchoredPosition = _settingsPosition - Vector2.up * SettingsOpenOffset;
+            _settingsCanvasGroup.alpha = 0f;
+            _settingsCanvasGroup.interactable = false;
+            _settingsCanvasGroup.blocksRaycasts = false;
+
+            _settingsTransition = Sequence.Create(useUnscaledTime: true)
+                .Group(Tween.Scale(_settingsRect, _settingsScale, SettingsOpenDuration,
+                    Ease.OutBack))
+                .Group(Tween.UIAnchoredPosition(_settingsRect, _settingsPosition,
+                    SettingsOpenDuration, Ease.OutCubic))
+                .Group(Tween.Alpha(_settingsCanvasGroup, 1f, SettingsOpenDuration,
+                    Ease.OutCubic));
+            _settingsTransition.OnComplete(this, view =>
+            {
+                view._settingsCanvasGroup.interactable = true;
+                view._settingsCanvasGroup.blocksRaycasts = true;
+            });
+        }
 
         private void SetCheckbox(Toggle toggle, Image image, bool isOn, bool animate)
         {
@@ -225,6 +387,8 @@ namespace _Project.Develop.UI
 
         private void OnDestroy()
         {
+            _settingsTransition.Stop();
+            _visibilityTransition.Stop();
             if (!_listenersBound)
                 return;
 

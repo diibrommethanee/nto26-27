@@ -19,8 +19,11 @@ MonoBehaviour:
     title: "\u041F\u043E\u0433\u043E\u0432\u043E\u0440\u0438\u0442\u044C \u0441 \u043F\u0435\u043A\u0430\u0440\u0435\u043C"
     target: {fileID: 11400000, guid: 2a7fdbfeba54b584da5b48e813688e3b, type: 2}
     eventType: 2
+    unlockTarget: 0
     requiredAmount: 1
   reward:
+    unlocks: 01000000i
+    fihReaction: 0
     dialogueNpc: {fileID: 11400000, guid: 2a7fdbfeba54b584da5b48e813688e3b, type: 2}
     dialogue: {fileID: 0}
     moodNpc: {fileID: 0}

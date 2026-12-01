@@ -10,6 +10,7 @@ namespace _Project.Develop.Data.Train
         [Min(0.1f)] public float brakingDuration = 3f;
         [Min(0.1f)] public float stopDuration = 15f;
         [Min(0.1f)] public float accelerationDuration = 4f;
+        [Min(0f)] public float travelSecondsPerGameMinute = 0.25f;
         [Min(0f)] public float travelSpeed = 2f;
     }
 }

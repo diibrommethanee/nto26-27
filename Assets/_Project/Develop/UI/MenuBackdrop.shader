@@ -1,6 +1,10 @@
 Shader "Lumimoth/Menu Backdrop"
 {
-    Properties { [NoScaleOffset] _StarTex ("Star Sprite Sheet", 2D) = "white" {} }
+    Properties
+    {
+        [PerRendererData] _MainTex ("Sprite Texture", 2D) = "white" {}
+        [NoScaleOffset] _StarTex ("Star Sprite Sheet", 2D) = "white" {}
+    }
     SubShader
     {
         Tags { "Queue"="Transparent" "RenderType"="Transparent" }
@@ -13,18 +17,19 @@ Shader "Lumimoth/Menu Backdrop"
             #pragma fragment frag
             #include "UnityCG.cginc"
 
-            struct Vertex { float4 position : POSITION; fixed4 color : COLOR; };
-            struct Pixel { float4 position : SV_POSITION; float4 screen : TEXCOORD0; fixed4 tint : COLOR; };
-            float _IntroProgress, _Focus, _Reveal, _Clock, _StarIntensity, _StarAspect;
-            sampler2D _StarTex;
+            struct Vertex { float4 position : POSITION; float2 uv : TEXCOORD0; fixed4 color : COLOR; };
+            struct Pixel { float4 position : SV_POSITION; float4 screen : TEXCOORD0; float2 uv : TEXCOORD1; fixed4 tint : COLOR; };
+            float _Clock, _StarIntensity, _StarAspect, _Scenery;
+            float4 _CandleLight;
+            sampler2D _MainTex, _StarTex;
             float4 _StarUV, _StarTex_TexelSize;
-            float4 _BookSize;
 
             Pixel vert(Vertex v)
             {
                 Pixel o;
                 o.position = UnityObjectToClipPos(v.position);
                 o.screen = ComputeScreenPos(o.position);
+                o.uv = v.uv;
                 o.tint = v.color;
                 return o;
             }
@@ -61,20 +66,24 @@ Shader "Lumimoth/Menu Backdrop"
                 float2 uv = i.screen.xy / i.screen.w;
                 float aspect = _ScreenParams.x / _ScreenParams.y;
                 float2 p = (uv - .5) * float2(aspect, 1);
-                float beamAxis = p.x + p.y * .62 + .18 + .02 * sin(_Clock * .17);
-                float beam = exp(-beamAxis * beamAxis * 4) * saturate(.72 + p.y);
-                float vignette = exp(-dot(p,p) * 2.6);
-                float3 color = lerp(float3(.061,.065,.085), float3(.25,.205,.205), vignette);
-                color += float3(.17,.124,.075) * beam;
-                float2 bookDistance = abs(p - float2(.008,-.018)) - _BookSize.xy * float2(1 + _Focus,1) * .48;
-                color += (hash(floor(i.position.xy)) - .5) * .018 * (1 - .8 * _Focus);
-                float3 starlight = stars(p, 7, 0) + .48 * stars(p + 11, 10, 2.4);
-                color += starlight * (.3 + .7 * beam) * _StarIntensity;
-                float2 fadeDistance = max(bookDistance, 0);
-                fadeDistance.x = max(fadeDistance.x - _BookSize.y * .85, 0) * (.24 / .28);
-                float gameVisibility = lerp(.07, .40, smoothstep(0, .24, length(fadeDistance)));
-                return fixed4(lerp(i.tint.rgb, color, _IntroProgress),
-                    i.tint.a * (1 - gameVisibility * _IntroProgress) * (1 - _Reveal));
+                fixed4 color = tex2D(_MainTex, i.uv) * i.tint;
+                float2 wick = (uv - _CandleLight.xy) * float2(aspect, 1);
+                float flicker = .93 + .04 * sin(_Clock * 7.1) + .03 * sin(_Clock * 12.7);
+                float glow = exp(-24 * dot(wick, wick)) * _CandleLight.z * flicker;
+                float2 pool = (wick + float2(0, .12)) * float2(.85, 2.4);
+                float reflection = exp(-20 * dot(pool, pool)) * glow;
+                float vignette = smoothstep(.25, 1.12, length((uv - .5) * float2(1.7, 1.28)));
+                float3 shadows = lerp(float3(.64, .67, .78), float3(.37, .39, .51), _Scenery);
+                float3 light = float3(1, .53, .22);
+                float2 contact = (wick + float2(-.017, .146)) * float2(12, 48);
+                float contactShadow = exp(-dot(contact, contact)) * _CandleLight.z;
+                float3 starlight = 0;
+                if (_Scenery < .5)
+                    starlight = (stars(p, 7, 0) + .48 * stars(p + 11, 10, 2.4)) * _StarIntensity * .68;
+                color.rgb = saturate(color.rgb * (shadows * (1 - .5 * vignette) + light * glow)
+                    + light * (.11 * glow + .08 * reflection) + starlight);
+                color.rgb *= 1 - .24 * contactShadow;
+                return color;
             }
             ENDCG
         }

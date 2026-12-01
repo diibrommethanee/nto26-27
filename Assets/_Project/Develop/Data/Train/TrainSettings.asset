@@ -17,4 +17,5 @@ MonoBehaviour:
   brakingDuration: 3
   stopDuration: 15
   accelerationDuration: 4
+  travelSecondsPerGameMinute: 0.25
   travelSpeed: 4

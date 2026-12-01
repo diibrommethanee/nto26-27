@@ -88,6 +88,7 @@ namespace _Project.Develop.Gameplay.Quests
 
     public class QuestRewards
     {
+        public event System.Action<FihReaction> FihTriggered;
         private readonly NpcStates _states;
 
         private readonly Progression _progression;
@@ -105,6 +106,8 @@ namespace _Project.Develop.Gameplay.Quests
 
             if (reward.moodNpc != null && reward.moodIncrease > 0)
                 _states[reward.moodNpc].Mood += reward.moodIncrease;
+            if (reward.fihReaction != FihReaction.None)
+                FihTriggered?.Invoke(reward.fihReaction);
         }
     }
 }

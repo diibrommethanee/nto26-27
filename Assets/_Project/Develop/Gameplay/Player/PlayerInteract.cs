@@ -20,7 +20,6 @@ namespace _Project.Develop.Gameplay.Player
         
         private IInteractable _currentTarget;
         private IInteractable _pressedInteractionTarget;
-        private NpcInteract _pressedNpc;
         private WorldClue _currentPickup;
         private WorldClue _pressedPickup;
         private PlayerLasso _lasso;
@@ -43,7 +42,7 @@ namespace _Project.Develop.Gameplay.Player
             _player = GetComponent<PlayerController>();
             _camera = UnityCamera.main;
 
-            _lasso = new PlayerLasso(_input, _evidenceService, _camera, _ability, gameObject, _stats);
+            _lasso = new PlayerLasso(_input, _evidenceService, _camera, _ability, _player, gameObject, _stats);
         }
         
         private void Update()
@@ -63,29 +62,12 @@ namespace _Project.Develop.Gameplay.Player
             if (!_input.Actions.Player.Interaction.enabled || _input.CutsceneActive || _input.IsZoomMode)
             {
                 _pressedInteractionTarget = null;
-                _pressedNpc = null;
                 _pressedPickup = null;
                 return;
             }
 
             bool pointerOverUi = _input.IsPointerOverUI;
-            HandleNpcClick(pointerOverUi);
             HandleInteraction(pointerOverUi);
-        }
-
-        private void HandleNpcClick(bool pointerOverUi)
-        {
-            var moveTo = _input.Actions.Player.MoveTo;
-            if (moveTo.WasPressedThisFrame())
-                _pressedNpc = pointerOverUi ? null : _currentTarget as NpcInteract;
-
-            if (moveTo.WasReleasedThisFrame())
-            {
-                var pressedNpc = _pressedNpc;
-                _pressedNpc = null;
-                if (!pointerOverUi && pressedNpc != null && ReferenceEquals(pressedNpc, _currentTarget))
-                    _player.ApproachNpc(pressedNpc);
-            }
         }
 
         private void HandleInteraction(bool pointerOverUi)
@@ -108,7 +90,8 @@ namespace _Project.Develop.Gameplay.Player
 
             if (pickup != null && pickup == _currentPickup)
             {
-                pickup.Collect(_evidenceService);
+                if (pickup.Collect(_evidenceService) && pickup.AutoDialogueNpc != null)
+                    _player.ApproachNpc(pickup.AutoDialogueNpc);
                 return;
             }
             if (!ReferenceEquals(target, _currentTarget))
@@ -116,6 +99,8 @@ namespace _Project.Develop.Gameplay.Player
 
             if (target is NpcInteract npc)
                 _player.ApproachNpc(npc);
+            else if (target is BedDayEndInteract bed)
+                _player.ApproachBed(bed);
             else
                 target?.Interact();
         }

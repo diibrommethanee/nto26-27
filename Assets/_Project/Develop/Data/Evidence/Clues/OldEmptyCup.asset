@@ -13,7 +13,15 @@ MonoBehaviour:
   m_Name: OldEmptyCup
   m_EditorClassIdentifier: Data::_Project.Develop.Data.Evidence.Clue
   title: "\u041F\u0443\u0441\u0442\u0430\u044F \u0447\u0430\u0448\u043A\u0430"
-  icon: {fileID: 3599464253535848085, guid: eb228ae666eca9f40a45ec176e305734, type: 3}
+  icon: {fileID: 91635784, guid: eb228ae666eca9f40a45ec176e305734, type: 3}
   type: 1
+  sticker: 0
+  hypothesis: {fileID: 0}
+  reward:
+    unlocks: 02000000i
+    dialogueNpc: {fileID: 11400000, guid: f31b22298e4380644907182ff629fa68, type: 2}
+    dialogue: {fileID: 7194093555672020370, guid: 5902337e1551f0b41a6e97fd49786b1a, type: 3}
+    moodNpc: {fileID: 11400000, guid: f31b22298e4380644907182ff629fa68, type: 2}
+    moodIncrease: 0
   fillWord: 
   fillIndex: 0

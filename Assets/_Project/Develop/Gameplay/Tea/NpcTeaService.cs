@@ -1,4 +1,4 @@
-using _Project.Develop.Gameplay.Npc;
+﻿using _Project.Develop.Gameplay.Npc;
 using System;
 using System.Collections.Generic;
 using _Project.Develop.Data.Npc;
@@ -30,7 +30,7 @@ namespace _Project.Develop.Gameplay.Tea
             var state = _states[npc];
             var delta = MoodDeltaFor(state.Mood, ingredients);
             state.Mood += delta;
-            state.TeaServed = true;
+            state.TeaServed = delta != 0;
             if (delta != 0)
                 UnityEngine.Debug.Log($"[Tea] Applied mood {delta:+#;-#;0} to {npc.displayName} (new mood: {state.Mood})");
             return true;
@@ -71,3 +71,4 @@ namespace _Project.Develop.Gameplay.Tea
         }
     }
 }
+

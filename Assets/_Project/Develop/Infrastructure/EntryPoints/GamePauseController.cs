@@ -39,7 +39,7 @@ namespace _Project.Develop.Infrastructure.EntryPoints
 
         private void TogglePause()
         {
-            if (_transitioning)
+            if (_transitioning || UnityEngine.Object.FindFirstObjectByType<MainMenu>() != null)
                 return;
 
             if (!_paused)
@@ -48,7 +48,7 @@ namespace _Project.Develop.Infrastructure.EntryPoints
                 Time.timeScale = 0f;
                 _input.SetPaused(true);
                 _paused = true;
-                _view.ShowPause();
+                _view.ShowPause(playOpenSound: true);
                 _view.SetVisible(true);
                 return;
             }
@@ -64,6 +64,7 @@ namespace _Project.Develop.Infrastructure.EntryPoints
             if (!_paused || _transitioning)
                 return;
 
+            _view.PlayPauseCloseSound();
             _input.SetPaused(false);
             Time.timeScale = _previousTimeScale;
             _paused = false;

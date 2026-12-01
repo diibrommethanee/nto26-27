@@ -76,6 +76,8 @@ namespace _Project.Develop.UI
             else effects &= ~effect;
         }
 
+        public void SetUnscaledTime(bool state) => unscaledTime = state;
+
         private bool Has(UIEffectType effect)
         {
             return (effects & effect) != 0;

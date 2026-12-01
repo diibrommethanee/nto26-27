@@ -27,6 +27,7 @@ namespace _Project.Develop.Gameplay.Train
         private bool _atInitialStation;
         private float _elapsed;
         private float _duration;
+        private float _pendingTravelSeconds;
 
         public ReadOnlyReactiveProperty<float> Speed01 => _speed;
         public float CurrentSpeed => _settings.travelSpeed * _speed.Value;
@@ -55,10 +56,23 @@ namespace _Project.Develop.Gameplay.Train
             EnterState(State.Accelerating, _settings.accelerationDuration);
         }
 
+        public void AdvanceTravel(int spentMinutes)
+        {
+            if (!_atInitialStation)
+                _pendingTravelSeconds += spentMinutes * _settings.travelSecondsPerGameMinute;
+        }
+
         public void Tick()
         {
             if (_atInitialStation) return;
+            if (Time.deltaTime <= 0f) return;
             _elapsed += Time.deltaTime;
+            if (_state == State.Travelling)
+            {
+                float advance = Mathf.Min(_pendingTravelSeconds, Mathf.Max(0f, _duration - _elapsed));
+                _elapsed += advance;
+                _pendingTravelSeconds -= advance;
+            }
 
             var progress = Mathf.Clamp01(_elapsed / _duration);
 

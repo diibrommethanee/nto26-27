@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9339158558694a82a6c7c3b712a05d52, type: 3}
   m_Name: DaySettings
   m_EditorClassIdentifier: Data::_Project.Develop.Data.Timeline.DaySettings
-  startingMinutes: 480
-  minutesPerPhase: 120
+  startingMinutes: 600
+  minutesPerPhase: 150
   dialogueCostMinutes: 30
   abilityCostMinutes: 15

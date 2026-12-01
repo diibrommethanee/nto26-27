@@ -5,6 +5,7 @@ using _Project.Develop.Data.Surfaces;
 using _Project.Develop.Gameplay.NPC;
 using _Project.Develop.Gameplay.Npc;
 using _Project.Develop.Gameplay.Input;
+using _Project.Develop.Gameplay.Audio;
 using PrimeTween;
 using _Project.Develop.Gameplay.Dialogue;
 using _Project.Develop.UI.Timeline;
@@ -17,6 +18,7 @@ using TMPEffects.CharacterData;
 using TMPEffects.Components;
 using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using VContainer;
 
@@ -27,6 +29,12 @@ namespace _Project.Develop.UI.Dialogue
         [SerializeField] private TMP_Text characterText;
         [SerializeField] private TMP_Text contentText;
         [SerializeField] private RectTransform choicesContainer;
+
+        [Header("Typing sound")]
+        [SerializeField] private AudioClip typingSound;
+        [SerializeField] private AudioClip buttonHoverSound;
+        [SerializeField] private AudioClip skipSound;
+        [SerializeField, Min(1)] private int charactersPerTypingSound = 3;
         
         [SerializeField] private EvidenceView notebook;
 
@@ -60,6 +68,9 @@ namespace _Project.Develop.UI.Dialogue
         private Vector3 _canvasWorldScale;
         private TMPWriter ActiveWriter => worldCanvas ? _worldWriter : _contentWriter;
         private Clue _lineClue;
+        private IAudioService _audioService;
+        private int _charactersSinceTypingSound;
+        private bool _skipTypingSound;
 
         private CanvasGroup _group;
         private Button _continueButton;
@@ -84,7 +95,7 @@ namespace _Project.Develop.UI.Dialogue
             ISubscriber<NpcInteractedEvent> interactionSubscriber,
             InputController input, ISubscriber<ZoomModeChanged> zoomMode,
             IBufferedSubscriber<SavingVisibilityChanged> saving,
-            IGameSettings settings)
+            IGameSettings settings, IAudioService audioService)
         {
             _runner = runner;
             _runner.ContinueRequested += OnContinueClicked;
@@ -92,6 +103,7 @@ namespace _Project.Develop.UI.Dialogue
             _zoomMode = zoomMode;
             _saving = saving;
             _settings = settings;
+            _audioService = audioService;
             _interactionSubscription = interactionSubscriber.Subscribe(message => _interaction = message);
             _dialogueSubscription = dialogueSubscriber.Subscribe(OnDialogueShown);
             _endedSubscription = endedSubscriber.Subscribe(OnDialogueEnded);
@@ -133,6 +145,7 @@ namespace _Project.Develop.UI.Dialogue
             {
                 _continueButton = GetComponent<Button>();
                 _contentWriter = contentText.GetComponent<TMPWriter>();
+                _contentWriter.OnCharacterShown.AddListener(OnContentCharacterShown);
                 ClearText();
                 _continueButton.onClick.AddListener(OnContinueClicked);
             }
@@ -143,6 +156,7 @@ namespace _Project.Develop.UI.Dialogue
 
         private void OnDialogueShown(DialogueShown message)
         {
+            _charactersSinceTypingSound = 0;
             ClearChoices();
             
             if (dialogueCamera && _runner.Interlocutor && _interaction.Npc == _runner.Interlocutor)
@@ -219,9 +233,38 @@ namespace _Project.Develop.UI.Dialogue
 
         private void OnWorldCharacterShown(TMPWriter writer, CharData character)
         {
+            PlayTypingSound(worldContent, character);
             var index = character.info.index;
             if (worldContent.textInfo.characterInfo[index].isVisible)
                 ResizeWorldBlob(index);
+        }
+
+        private void OnContentCharacterShown(TMPWriter writer, CharData character)
+        {
+            PlayTypingSound(contentText, character);
+        }
+
+        private float _nextTypingSoundAt;
+
+        private void PlayTypingSound(TMP_Text text, CharData character)
+        {
+            if (_skipTypingSound || typingSound == null || _audioService == null)
+                return;
+
+            int index = character.info.index;
+            if (index < 0 || index >= text.textInfo.characterCount || !text.textInfo.characterInfo[index].isVisible)
+                return;
+
+            _charactersSinceTypingSound++;
+            if (_charactersSinceTypingSound < Mathf.Max(1, charactersPerTypingSound))
+                return;
+
+            if (Time.unscaledTime < _nextTypingSoundAt)
+                return;
+
+            _charactersSinceTypingSound = 0;
+            _nextTypingSoundAt = Time.unscaledTime + 0.13f;
+            _audioService.PlaySFX(typingSound);
         }
 
         private void OnWorldWriterSkipped(TMPWriter writer, int endIndex)
@@ -320,7 +363,7 @@ namespace _Project.Develop.UI.Dialogue
                 AddChoiceButton(message.choices[index].text, () => _runner.Choose(index));
             }
 
-            if (CanOfferTea) AddChoiceButton("Предложить чай", OnOfferTeaClicked);
+            if (CanOfferTea) AddChoiceButton("ÃÅ¸Ã‘â‚¬ÃÂµÃÂ´ÃÂ»ÃÂ¾ÃÂ¶ÃÂ¸Ã‘â€šÃ‘Å’ Ã‘â€¡ÃÂ°ÃÂ¹", OnOfferTeaClicked);
 
             SetVisible(true);
         }
@@ -329,10 +372,34 @@ namespace _Project.Develop.UI.Dialogue
         {
             var button = Instantiate(_choiceTemplate, choicesContainer);
             button.GetComponentInChildren<TMP_Text>(true).text = label;
-            button.onClick.AddListener(onClick);
+            button.onClick.AddListener(() =>
+            {
+                _audioService.PlaySFX(skipSound);
+                onClick();
+            });
+            BindChoiceHoverSound(button);
             _choiceButtons.Add(button);
             button.gameObject.SetActive(true);
             ApplyTextSize();
+        }
+
+        private void BindChoiceHoverSound(Button button)
+        {
+            if (buttonHoverSound == null)
+                return;
+
+            var trigger = button.GetComponent<EventTrigger>();
+            if (trigger == null)
+                trigger = button.gameObject.AddComponent<EventTrigger>();
+
+            var entry = trigger.triggers.Find(item => item.eventID == EventTriggerType.PointerEnter);
+            if (entry == null)
+            {
+                entry = new EventTrigger.Entry { eventID = EventTriggerType.PointerEnter };
+                trigger.triggers.Add(entry);
+            }
+
+            entry.callback.AddListener(_ => _audioService?.PlaySFX(buttonHoverSound));
         }
 
         private void ClearChoices()
@@ -365,10 +432,23 @@ namespace _Project.Develop.UI.Dialogue
             var writer = ActiveWriter;
             if (writer.IsWriting)
             {
-                writer.SkipWriter();
+                if (skipSound != null)
+                    _audioService?.PlaySFX(skipSound);
+
+                _skipTypingSound = true;
+                try
+                {
+                    writer.SkipWriter();
+                }
+                finally
+                {
+                    _skipTypingSound = false;
+                }
                 return;
             }
             
+            _audioService.PlaySFX(skipSound);
+
             if (notebook && _lineClue)
             {
                 notebook.ContinueWithClueText(_lineClue, worldCanvas ? worldContent : contentText, _runner.Continue);
@@ -411,6 +491,8 @@ namespace _Project.Develop.UI.Dialogue
                 _worldWriter.OnCharacterShown.RemoveListener(OnWorldCharacterShown);
                 _worldWriter.OnSkipWriter.RemoveListener(OnWorldWriterSkipped);
             }
+            if (_contentWriter)
+                _contentWriter.OnCharacterShown.RemoveListener(OnContentCharacterShown);
             _blobEntrance.Stop();
         }
 

@@ -79,6 +79,8 @@
                 half neighbor = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv + towardWindow).a;
                 half edge = saturate(lit.a - neighbor);
                 lit.rgb += edge * (0.15h + lit.rgb * 0.35h) * half3(1.0h, 0.80h, 0.55h);
+                // Limit overlapping lights without clipping individual color channels.
+                lit.rgb /= max(1.0h, max(lit.r, max(lit.g, lit.b)));
                 return lit;
             }
             ENDHLSL

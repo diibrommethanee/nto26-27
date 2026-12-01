@@ -19,6 +19,7 @@ namespace _Project.Develop.Gameplay.Player
         private readonly EvidenceService _evidence;
         private readonly UnityCamera _camera;
         private readonly PlayerAbility _ability;
+        private readonly PlayerController _player;
         private readonly CancellationToken _destroyToken;
         private readonly List<Vector2> _points = new();
         private readonly List<float> _crossings = new();
@@ -31,13 +32,14 @@ namespace _Project.Develop.Gameplay.Player
         private bool _drawing;
 
         public PlayerLasso(InputController input, EvidenceService evidence, UnityCamera camera,
-            PlayerAbility ability, GameObject owner, PlayerStats settings)
+            PlayerAbility ability, PlayerController player, GameObject owner, PlayerStats settings)
         {
             _settings = settings;
             _input = input;
             _evidence = evidence;
             _camera = camera;
             _ability = ability;
+            _player = player;
             _destroyToken = owner.GetCancellationTokenOnDestroy();
 
             _renderer = new LassoStrokeRenderer(owner, settings, _destroyToken);
@@ -144,7 +146,8 @@ namespace _Project.Develop.Gameplay.Player
                 if (!Contains(position, allowEdgeTolerance))
                     continue;
 
-                clue.Collect(_evidence);
+                if (clue.Collect(_evidence) && clue.AutoDialogueNpc != null)
+                    _player.ApproachNpc(clue.AutoDialogueNpc);
                 return;
             }
         }

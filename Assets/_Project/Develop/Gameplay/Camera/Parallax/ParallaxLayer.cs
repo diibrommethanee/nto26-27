@@ -9,12 +9,14 @@ namespace _Project.Develop.Gameplay.Camera.Parallax
     {
         [SerializeField, Expandable] private ParallaxFactor parallaxFactor;
 
-        public void Move(float delta)
+        public void MoveWithCamera(float delta)
         {
-            var newPos = transform.localPosition;
-            newPos.x -= delta * parallaxFactor.value;
+            transform.position -= Vector3.right * (delta * parallaxFactor.value);
+        }
 
-            transform.localPosition = newPos;
+        public void MoveWithTrain(float distance)
+        {
+            transform.position -= Vector3.right * (distance * (1f - parallaxFactor.value));
         }
     }
 }
