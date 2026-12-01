@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: e02eb0de83ffd534db9125fe49bcdd61
+guid: 3bb2041acb7938c4b8eab6d532f485ef
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: -4013241096634045936
-    second: hearing concept 2_0
+      213: -4571828015118065507
+    second: back_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -102,13 +102,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: hearing concept 2_0
+      name: back_0
       rect:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 345
-        height: 207
+        width: 3840
+        height: 1349
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -117,8 +117,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 01ae0255c7a1e48c0800000000000000
-      internalID: -4013241096634045936
+      spriteID: d9065b094aa9d80c0800000000000000
+      internalID: -4571828015118065507
       vertices: []
       indices: 
       edges: []
@@ -137,7 +137,7 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      hearing concept 2_0: -4013241096634045936
+      back_0: -4571828015118065507
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 
