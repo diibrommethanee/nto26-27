@@ -30,6 +30,9 @@ namespace _Project.Develop.UI
         private Canvas canvas;
         private bool opening;
         private Tween backdropFade;
+        private Sequence openingSequence;
+        private CanvasGroup gameReveal;
+        private Texture2D vignetteTexture;
 
         private void Awake()
         {
@@ -86,12 +89,56 @@ namespace _Project.Develop.UI
             opening = true;
             menuCanvas.interactable = false;
             backdropFade.Stop();
-            backdropFade = Tween.Alpha(menuCanvas, 0f, .42f, Ease.InOutCubic, useUnscaledTime: true);
-            backdropFade.OnComplete(this, menu =>
+            CreateGameReveal();
+            openingSequence = Sequence.Create(useUnscaledTime: true)
+                .Chain(Tween.Alpha(menuCanvas, 0f, .7f, Ease.InOutSine))
+                .Group(Tween.Alpha(gameReveal, .45f, .3f, Ease.OutSine))
+                .ChainCallback(() => Time.timeScale = 1f)
+                .Chain(Tween.Alpha(gameReveal, 0f, .45f, Ease.OutSine))
+                .ChainCallback(() => Destroy(gameObject));
+        }
+
+        private void CreateGameReveal()
+        {
+            var overlay = new GameObject("Game Reveal", typeof(Canvas), typeof(CanvasGroup));
+            DontDestroyOnLoad(overlay);
+            var overlayCanvas = overlay.GetComponent<Canvas>();
+            overlayCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            overlayCanvas.sortingOrder = 30002;
+            gameReveal = overlay.GetComponent<CanvasGroup>();
+            gameReveal.alpha = 0f;
+
+            const int size = 64;
+            vignetteTexture = new Texture2D(size, size, TextureFormat.RGBA32, false)
             {
-                Time.timeScale = 1f;
-                Destroy(menu.gameObject);
-            });
+                filterMode = FilterMode.Bilinear,
+                wrapMode = TextureWrapMode.Clamp
+            };
+            var pixels = new Color32[size * size];
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    var offset = new Vector2(x, y) / (size - 1) * 2f - Vector2.one;
+                    float edge = Mathf.InverseLerp(.4f, 1.15f, offset.magnitude);
+                    byte alpha = (byte)Mathf.RoundToInt(Mathf.SmoothStep(0f, 1f, edge) * 255f);
+                    pixels[y * size + x] = new Color32(0, 0, 0, alpha);
+                }
+            }
+
+            vignetteTexture.SetPixels32(pixels);
+            vignetteTexture.Apply(false, true);
+
+            var image = new GameObject("Vignette", typeof(RectTransform), typeof(RawImage))
+                .GetComponent<RawImage>();
+            var rect = image.rectTransform;
+            rect.SetParent(overlay.transform, false);
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = Vector2.zero;
+            rect.offsetMax = Vector2.zero;
+            image.texture = vignetteTexture;
+            image.raycastTarget = false;
         }
 
         private void OpenSettings()
@@ -110,6 +157,10 @@ namespace _Project.Develop.UI
             if (settings != null)
                 settings.onClick.RemoveListener(OpenSettings);
             backdropFade.Stop();
+            openingSequence.Stop();
+            if (gameReveal != null)
+                Destroy(gameReveal.gameObject);
+            Destroy(vignetteTexture);
             Destroy(backdrop);
             Destroy(sceneryMaterial);
             if (pauseMenuView != null)

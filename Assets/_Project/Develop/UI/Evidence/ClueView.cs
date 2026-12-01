@@ -37,6 +37,7 @@ namespace _Project.Develop.UI.Evidence
         private Tween _spawnMove;
 
         public Clue Data { get; private set; }
+        internal Sprite Artwork => icon.sprite;
         public RectTransform Rect => (RectTransform)transform;
 
         public virtual void Initialize(Clue data, RectTransform board, Vector2 position, Action<ClueView> onSelected,

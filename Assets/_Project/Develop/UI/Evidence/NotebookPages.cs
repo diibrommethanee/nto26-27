@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using _Project.Develop.Data.Evidence;
 using _Project.Develop.Gameplay.Evidence;
 using PrimeTween;
+using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -27,6 +28,10 @@ namespace _Project.Develop.UI.Evidence
         private readonly NotebookPageCurl _faceCurl;
         private readonly NotebookPrintedText _printedText;
         private readonly HypothesisView _template;
+        private readonly TMP_Text _leftNumber;
+        private readonly TMP_Text _rightNumber;
+        private readonly Image _previousClueTab;
+        private readonly Image _nextClueTab;
         private readonly EvidenceService _evidence;
         private readonly Action _clearSelection;
         private readonly Action _playPageTurn;
@@ -59,6 +64,10 @@ namespace _Project.Develop.UI.Evidence
             _playPageTurn = playPageTurn;
             _template = board.GetComponentInChildren<HypothesisView>(true);
             _template.gameObject.SetActive(false);
+            _leftNumber = CreatePageNumber(_surfaceLeft, false);
+            _rightNumber = CreatePageNumber(_surfaceRight, true);
+            _previousClueTab = CreateClueTab(_surfaceLeft, false);
+            _nextClueTab = CreateClueTab(_surfaceRight, true);
 
             _shadow = new GameObject("Page Turn Shadow", typeof(RectTransform), typeof(CanvasRenderer), typeof(NotebookTurnShadow))
                 .GetComponent<NotebookTurnShadow>();
@@ -103,7 +112,9 @@ namespace _Project.Develop.UI.Evidence
         {
             Stop();
             var index = IndexOf(hypothesis);
-            _position = (index < 0 ? _pages.Count : index) / 2;
+            if (index < 0) return;
+
+            _position = index / 2;
             Render();
         }
 
@@ -183,10 +194,86 @@ namespace _Project.Develop.UI.Evidence
             }
             PlaceClueAreas(_position * 2, _position * 2 + 1, -1);
             SetContentInteractive(true);
+            RefreshPageEdges();
 
             _turningFace.gameObject.SetActive(false);
             _faceCurl.SetBend(0f, .5f);
             _shadow.gameObject.SetActive(false);
+        }
+
+        private TMP_Text CreatePageNumber(Image surface, bool right)
+        {
+            var label = new GameObject("Page number", typeof(RectTransform), typeof(TextMeshProUGUI))
+                .GetComponent<TextMeshProUGUI>();
+            var rect = label.rectTransform;
+            rect.SetParent(surface.transform, false);
+            rect.anchorMin = rect.anchorMax = new Vector2(right ? 1f : 0f, 0f);
+            rect.sizeDelta = new Vector2(32f, 24f);
+            rect.anchoredPosition = new Vector2(right ? -24f : 24f, 17f);
+            label.font = _template.GetComponentInChildren<TMP_Text>(true).font;
+            label.fontSize = 17f;
+            label.color = new Color32(101, 75, 58, 255);
+            label.alignment = TextAlignmentOptions.Center;
+            label.raycastTarget = false;
+            return label;
+        }
+
+        private Image CreateClueTab(Image surface, bool right)
+        {
+            var paper = CreateImage("Clue peeking from page");
+            var rect = paper.rectTransform;
+            rect.SetParent(surface.transform, false);
+            rect.anchorMin = rect.anchorMax = new Vector2(right ? 1f : 0f, .34f);
+            rect.sizeDelta = new Vector2(34f, 44f);
+            rect.anchoredPosition = new Vector2(right ? 9f : -9f, 0f);
+            rect.localRotation = Quaternion.Euler(0f, 0f, right ? -9f : 9f);
+            paper.color = new Color32(211, 190, 160, 255);
+            paper.raycastTarget = false;
+
+            var preview = CreateImage("Clue preview");
+            preview.rectTransform.SetParent(rect, false);
+            preview.rectTransform.anchorMin = Vector2.zero;
+            preview.rectTransform.anchorMax = Vector2.one;
+            preview.rectTransform.offsetMin = new Vector2(right ? 10f : 3f, 7f);
+            preview.rectTransform.offsetMax = new Vector2(right ? -3f : -10f, -7f);
+            preview.preserveAspect = true;
+            preview.raycastTarget = false;
+            return preview;
+        }
+
+        private void RefreshPageEdges()
+        {
+            int left = _position * 2;
+            SetPageNumber(_leftNumber, left);
+            SetPageNumber(_rightNumber, left + 1);
+            ShowClueTab(_previousClueTab, left - 1, -1);
+            ShowClueTab(_nextClueTab, left + 2, 1);
+        }
+
+        private void SetPageNumber(TMP_Text label, int index)
+        {
+            label.gameObject.SetActive(index < Mathf.Max(1, PageCount));
+            label.text = (index + 1).ToString();
+            label.transform.SetAsLastSibling();
+        }
+
+        private void ShowClueTab(Image preview, int first, int direction)
+        {
+            ClueView clue = null;
+            for (int index = first; index >= 0 && index < PageCount; index += direction)
+            {
+                var area = index == _pages.Count ? _pendingClues : _pages[index].Clues;
+                clue = area.GetComponentInChildren<ClueView>(true);
+                if (clue != null) break;
+            }
+
+            var paper = preview.transform.parent;
+            paper.gameObject.SetActive(clue != null);
+            if (clue == null) return;
+
+            preview.sprite = clue.Artwork;
+            preview.enabled = preview.sprite != null;
+            paper.SetAsLastSibling();
         }
 
         public void BeginDrag(PointerEventData eventData)
@@ -268,6 +355,10 @@ namespace _Project.Develop.UI.Evidence
             var incoming = PageFace(direction > 0);
             SetTurnFace(outgoing, 1f);
             SetContentInteractive(false);
+            _leftNumber.gameObject.SetActive(false);
+            _rightNumber.gameObject.SetActive(false);
+            _previousClueTab.transform.parent.gameObject.SetActive(false);
+            _nextClueTab.transform.parent.gameObject.SetActive(false);
             _turningFace.gameObject.SetActive(true);
             PlaceTurnLayers(origin, destination, direction, true);
 

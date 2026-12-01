@@ -264,10 +264,10 @@ namespace _Project.Develop.UI.Evidence
                     worldPosition, isOutlineSticker);
             }
 
-            AddClueCard(clue, boardPosition);
+            AddClueCard(clue, boardPosition, focusPage: true);
         }
 
-        private void AddClueCard(Clue clue, Vector2? position)
+        private void AddClueCard(Clue clue, Vector2? position, bool focusPage = false)
         {
             if (_cards.ContainsKey(clue))
                 return;
@@ -283,7 +283,8 @@ namespace _Project.Develop.UI.Evidence
             var spawnPosition = position ?? GetAutomaticSpawnPosition(area);
             var card = Instantiate(prefab, area);
             _cards.Add(clue, card);
-            _pages.ShowCluePage(clue.hypothesis);
+            if (focusPage)
+                _pages.ShowCluePage(clue.hypothesis);
             card.Initialize(clue, area, spawnPosition, SelectClue, hasIcon ? icon : GetSticker(clue.sticker), hasIcon,
                 _audioService, cluePickSound, clueReleaseSound);
         }
@@ -354,6 +355,7 @@ namespace _Project.Develop.UI.Evidence
             if (open)
             {
                 _transition.OnComplete(this, view => view._canvasGroup.SetInteractive(true));
+                _pages.Stop();
                 _questActions.Publish(QuestEventType.NotebookOpened);
             }
         }

@@ -1,10 +1,12 @@
 using System;
 using _Project.Develop.Data.Settings;
 using _Project.Develop.Gameplay.Audio;
+using _Project.Develop.Gameplay.Input;
 using TMPro;
 using PrimeTween;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 using VContainer;
 
@@ -67,6 +69,7 @@ namespace _Project.Develop.UI
         private Vector2 _settingsPosition;
         private IAudioService _audioService;
         private float _nextSliderSoundTime;
+        private TMP_Text _gamepadStatus;
 
         private const float SettingsOpenDuration = 0.28f;
         private const float SettingsOpenOffset = 24f;
@@ -106,6 +109,13 @@ namespace _Project.Develop.UI
             _settingsScale = _settingsRect.localScale;
             _settingsPosition = _settingsRect.anchoredPosition;
 
+            var settingsContent = settingsPanel.GetComponentInChildren<ScrollRect>(true).content;
+            _gamepadStatus = Instantiate(resolutionValueText, settingsContent);
+            _gamepadStatus.name = "Gamepad Status";
+            _gamepadStatus.alignment = TextAlignmentOptions.MidlineLeft;
+            _gamepadStatus.raycastTarget = false;
+            _gamepadStatus.richText = false;
+
             resumeButton.onClick.AddListener(OnResumeClicked);
             settingsButton.onClick.AddListener(ShowSettings);
             returnButton.onClick.AddListener(OnReturnClicked);
@@ -131,6 +141,27 @@ namespace _Project.Develop.UI
             canvasGroup.alpha = 0f;
             canvasGroup.interactable = false;
             canvasGroup.blocksRaycasts = false;
+        }
+
+        private void OnEnable()
+        {
+            InputSystem.onDeviceChange += OnDeviceChanged;
+            UpdateGamepadStatus();
+        }
+
+        private void OnDisable() => InputSystem.onDeviceChange -= OnDeviceChanged;
+
+        private void OnDeviceChanged(InputDevice device, InputDeviceChange change)
+        {
+            if (device is Gamepad)
+                UpdateGamepadStatus();
+        }
+
+        private void UpdateGamepadStatus()
+        {
+            _gamepadStatus.text = GamepadPointer.ConnectedGamepad is { } gamepad
+                ? $"Gamepad ({gamepad.displayName})"
+                : "Gamepad (not found)";
         }
 
         public void ShowPause(bool playOpenSound = false)

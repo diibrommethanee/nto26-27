@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using _Project.Develop.Data.Settings;
 using _Project.Develop.Gameplay.Audio;
+using _Project.Develop.Gameplay.Input;
 using _Project.Develop.Infrastructure.EntryPoints;
 using _Project.Develop.Infrastructure.Settings;
 using _Project.Develop.UI;
@@ -48,6 +49,7 @@ namespace _Project.Develop.Infrastructure.DI
             builder.Register<GameSettingsService>(Lifetime.Singleton).As<IGameSettings>();
             builder.RegisterBuildCallback(container => _resolver = container);
             builder.RegisterEntryPoint<BootstrapEntryPoint>();
+            builder.RegisterEntryPoint<GamepadPointer>();
             
             builder.RegisterComponentInHierarchy<AudioManager>();
 
