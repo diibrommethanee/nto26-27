@@ -1,5 +1,6 @@
 ﻿using _Project.Develop.Data.Timeline;
 using System;
+using _Project.Develop.Gameplay.Train;
 using _Project.Develop.Gameplay.Tea;
 using MessagePipe;
 using VContainer.Unity;
@@ -16,6 +17,7 @@ namespace _Project.Develop.Gameplay.Timeline
 
     public class DayService : _Project.Develop.Data.ISavable, _Project.Develop.Data.IAfterRestore, IInitializable, IDisposable
     {
+        private readonly TrainMovement _train;
         private readonly DaySettings _settings;
 
         private readonly ISubscriber<ForceDayPhase> _forcePhase;
@@ -26,13 +28,14 @@ namespace _Project.Develop.Gameplay.Timeline
 
         public DayService(ISubscriber<ForceDayPhase> forcePhase, IBufferedPublisher<DayPhaseChanged> phaseChanged,
             IBufferedPublisher<RemainingMinutesChanged> minutesChanged,
-            NextDayBuffService buffService, DaySettings settings)
+            NextDayBuffService buffService, DaySettings settings, TrainMovement train)
         {
             _forcePhase = forcePhase;
             _phaseChanged = phaseChanged;
             _minutesChanged = minutesChanged;
             _buffService = buffService;
             _settings = settings;
+            _train = train;
             RemainingMinutes = settings.startingMinutes;
             _minutesChanged.Publish(new RemainingMinutesChanged(RemainingMinutes));
         }
@@ -78,6 +81,7 @@ namespace _Project.Develop.Gameplay.Timeline
                 return false;
 
             RemainingMinutes -= minutes;
+            _train.AdvanceTravel(minutes);
             _minutesChanged.Publish(new RemainingMinutesChanged(RemainingMinutes));
             UpdatePhaseFromTimeSpent();
             return true;

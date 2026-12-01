@@ -118,11 +118,26 @@ namespace _Project.Develop.Gameplay.Timeline.Lighting
                 Ease.InOutSine, useUnscaledTime: true);
         }
 
+        private Color _weatherTint = Color.white;
+        private float _weatherBrightness = 1f;
+
+        public void SetWeather(Color tint, float brightness)
+        {
+            _weatherTint = tint;
+            _weatherBrightness = brightness;
+            if (_initialized) ApplyAmbient();
+        }
+
+        private void ApplyAmbient()
+        {
+            globalLight.color = _weatherTint * (settings.morning.color * _blend.x + settings.daytime.color * _blend.y + settings.evening.color * _blend.z);
+            globalLight.intensity = _weatherBrightness * (settings.morning.intensity * _blend.x + settings.daytime.intensity * _blend.y + settings.evening.intensity * _blend.z);
+        }
+
         private void ApplyBlend(Vector3 blend)
         {
             _blend = blend;
-            globalLight.color = settings.morning.color * blend.x + settings.daytime.color * blend.y + settings.evening.color * blend.z;
-            globalLight.intensity = settings.morning.intensity * blend.x + settings.daytime.intensity * blend.y + settings.evening.intensity * blend.z;
+            ApplyAmbient();
 
             // URP applies volumes in priority order. Normalize the first two before the evening overlay.
             var morningAndDay = blend.x + blend.y;

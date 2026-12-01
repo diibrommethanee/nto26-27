@@ -59,6 +59,7 @@ MonoBehaviour:
         - rid: 3967460866911633514
         - rid: 3967460866911633523
         - rid: 3967460866911633534
+        - rid: 5539972500339818663
         m_GraphStickyNoteModels: []
         m_GraphPlacematModels: []
         m_GraphVariableModels: []
@@ -68,10 +69,10 @@ MonoBehaviour:
         m_LocalSubgraphs: []
         m_LastKnownBounds:
           serializedVersion: 2
-          x: -854.6666
-          y: 213.33333
-          width: 6005.9995
-          height: 382.6667
+          x: -854
+          y: 213
+          width: 6004
+          height: 405
         m_GraphElementMetaData:
         - m_Guid:
             m_Value0: 6388739969351935234
@@ -297,6 +298,14 @@ MonoBehaviour:
             Hash: e0a0d88c31d39d659055840d1762204d
           m_Category: 0
           m_Index: 14
+        - m_Guid:
+            m_Value0: 12141206778370627931
+            m_Value1: 9264161232355248854
+          m_HashGuid:
+            serializedVersion: 2
+            Hash: 5b9958f13c3b7ea8d6ca7aa48ee99080
+          m_Category: 2
+          m_Index: 13
         m_EntryPoint:
           rid: 3967460749053264034
         m_Graph:
@@ -383,6 +392,7 @@ MonoBehaviour:
           - Hypothesis
           - PublishTalked
           - MoodChange
+          - SceneEvent
           m_ValueList:
           - rid: 3967460749053264038
           - rid: 3967460749053264039
@@ -392,6 +402,7 @@ MonoBehaviour:
           - rid: 3967460749053264043
           - rid: 3967460749053264044
           - rid: 3967460749053264045
+          - rid: 5539972500339818650
         m_InputPortInfos:
           expandedPortsById:
             m_KeyList: []
@@ -508,6 +519,7 @@ MonoBehaviour:
           - Hypothesis
           - PublishTalked
           - MoodChange
+          - SceneEvent
           m_ValueList:
           - rid: 3967460866911633418
           - rid: 3967460866911633419
@@ -517,6 +529,7 @@ MonoBehaviour:
           - rid: 3967460866911633423
           - rid: 3967460866911633424
           - rid: 3967460866911633425
+          - rid: 5539972500339818651
         m_InputPortInfos:
           expandedPortsById:
             m_KeyList: []
@@ -625,6 +638,7 @@ MonoBehaviour:
           - Hypothesis
           - PublishTalked
           - MoodChange
+          - SceneEvent
           m_ValueList:
           - rid: 3967460866911633429
           - rid: 3967460866911633430
@@ -634,6 +648,7 @@ MonoBehaviour:
           - rid: 3967460866911633434
           - rid: 3967460866911633435
           - rid: 3967460866911633436
+          - rid: 5539972500339818652
         m_InputPortInfos:
           expandedPortsById:
             m_KeyList: []
@@ -740,6 +755,7 @@ MonoBehaviour:
           - Hypothesis
           - PublishTalked
           - MoodChange
+          - SceneEvent
           m_ValueList:
           - rid: 3967460866911633440
           - rid: 3967460866911633441
@@ -747,6 +763,7 @@ MonoBehaviour:
           - rid: 3967460866911633443
           - rid: 3967460866911633444
           - rid: 3967460866911633445
+          - rid: 5539972500339818653
         m_InputPortInfos:
           expandedPortsById:
             m_KeyList: []
@@ -847,6 +864,7 @@ MonoBehaviour:
           - Hypothesis
           - PublishTalked
           - MoodChange
+          - SceneEvent
           m_ValueList:
           - rid: 3967460866911633449
           - rid: 3967460866911633450
@@ -856,6 +874,7 @@ MonoBehaviour:
           - rid: 3967460866911633454
           - rid: 3967460866911633455
           - rid: 3967460866911633456
+          - rid: 5539972500339818654
         m_InputPortInfos:
           expandedPortsById:
             m_KeyList: []
@@ -964,6 +983,7 @@ MonoBehaviour:
           - Hypothesis
           - PublishTalked
           - MoodChange
+          - SceneEvent
           m_ValueList:
           - rid: 3967460866911633460
           - rid: 3967460866911633461
@@ -973,6 +993,7 @@ MonoBehaviour:
           - rid: 3967460866911633465
           - rid: 3967460866911633466
           - rid: 3967460866911633467
+          - rid: 5539972500339818655
         m_InputPortInfos:
           expandedPortsById:
             m_KeyList: []
@@ -1081,6 +1102,7 @@ MonoBehaviour:
           - Hypothesis
           - PublishTalked
           - MoodChange
+          - SceneEvent
           m_ValueList:
           - rid: 3967460866911633471
           - rid: 3967460866911633472
@@ -1090,6 +1112,7 @@ MonoBehaviour:
           - rid: 3967460866911633476
           - rid: 3967460866911633477
           - rid: 3967460866911633478
+          - rid: 5539972500339818656
         m_InputPortInfos:
           expandedPortsById:
             m_KeyList: []
@@ -1198,6 +1221,7 @@ MonoBehaviour:
           - Hypothesis
           - PublishTalked
           - MoodChange
+          - SceneEvent
           m_ValueList:
           - rid: 3967460866911633482
           - rid: 3967460866911633483
@@ -1207,6 +1231,7 @@ MonoBehaviour:
           - rid: 3967460866911633487
           - rid: 3967460866911633488
           - rid: 3967460866911633489
+          - rid: 5539972500339818657
         m_InputPortInfos:
           expandedPortsById:
             m_KeyList: []
@@ -1315,6 +1340,7 @@ MonoBehaviour:
           - Hypothesis
           - PublishTalked
           - MoodChange
+          - SceneEvent
           m_ValueList:
           - rid: 3967460866911633493
           - rid: 3967460866911633494
@@ -1324,6 +1350,7 @@ MonoBehaviour:
           - rid: 3967460866911633498
           - rid: 3967460866911633499
           - rid: 3967460866911633500
+          - rid: 5539972500339818658
         m_InputPortInfos:
           expandedPortsById:
             m_KeyList: []
@@ -1432,6 +1459,7 @@ MonoBehaviour:
           - Hypothesis
           - PublishTalked
           - MoodChange
+          - SceneEvent
           m_ValueList:
           - rid: 3967460866911633504
           - rid: 3967460866911633505
@@ -1441,6 +1469,7 @@ MonoBehaviour:
           - rid: 3967460866911633509
           - rid: 3967460866911633510
           - rid: 3967460866911633511
+          - rid: 5539972500339818659
         m_InputPortInfos:
           expandedPortsById:
             m_KeyList: []
@@ -1547,6 +1576,7 @@ MonoBehaviour:
           - Hypothesis
           - PublishTalked
           - MoodChange
+          - SceneEvent
           m_ValueList:
           - rid: 3967460866911633515
           - rid: 3967460866911633516
@@ -1554,6 +1584,7 @@ MonoBehaviour:
           - rid: 3967460866911633518
           - rid: 3967460866911633519
           - rid: 3967460866911633520
+          - rid: 5539972500339818660
         m_InputPortInfos:
           expandedPortsById:
             m_KeyList: []
@@ -1654,6 +1685,7 @@ MonoBehaviour:
           - Hypothesis
           - PublishTalked
           - MoodChange
+          - SceneEvent
           m_ValueList:
           - rid: 3967460866911633524
           - rid: 3967460866911633525
@@ -1663,6 +1695,7 @@ MonoBehaviour:
           - rid: 3967460866911633529
           - rid: 3967460866911633530
           - rid: 3967460866911633531
+          - rid: 5539972500339818661
         m_InputPortInfos:
           expandedPortsById:
             m_KeyList: []
@@ -1771,6 +1804,7 @@ MonoBehaviour:
           - Hypothesis
           - PublishTalked
           - MoodChange
+          - SceneEvent
           m_ValueList:
           - rid: 3967460866911633535
           - rid: 3967460866911633536
@@ -1780,6 +1814,7 @@ MonoBehaviour:
           - rid: 3967460866911633540
           - rid: 3967460866911633541
           - rid: 3967460866911633542
+          - rid: 5539972500339818662
         m_InputPortInfos:
           expandedPortsById:
             m_KeyList: []
@@ -1905,3 +1940,87 @@ MonoBehaviour:
     - rid: 3967460866911633590
       type: {class: EndNode, ns: _Project.Develop.Editor.Dialogue, asm: Assembly-CSharp-Editor}
       data: 
+    - rid: 5539972500339818650
+      type: {class: 'Constant`1[[System.String, mscorlib]]', ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
+      data:
+        m_Value: 
+    - rid: 5539972500339818651
+      type: {class: 'Constant`1[[System.String, mscorlib]]', ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
+      data:
+        m_Value: 
+    - rid: 5539972500339818652
+      type: {class: 'Constant`1[[System.String, mscorlib]]', ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
+      data:
+        m_Value: 
+    - rid: 5539972500339818653
+      type: {class: 'Constant`1[[System.String, mscorlib]]', ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
+      data:
+        m_Value: 
+    - rid: 5539972500339818654
+      type: {class: 'Constant`1[[System.String, mscorlib]]', ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
+      data:
+        m_Value: 
+    - rid: 5539972500339818655
+      type: {class: 'Constant`1[[System.String, mscorlib]]', ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
+      data:
+        m_Value: 
+    - rid: 5539972500339818656
+      type: {class: 'Constant`1[[System.String, mscorlib]]', ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
+      data:
+        m_Value: 
+    - rid: 5539972500339818657
+      type: {class: 'Constant`1[[System.String, mscorlib]]', ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
+      data:
+        m_Value: 
+    - rid: 5539972500339818658
+      type: {class: 'Constant`1[[System.String, mscorlib]]', ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
+      data:
+        m_Value: 
+    - rid: 5539972500339818659
+      type: {class: 'Constant`1[[System.String, mscorlib]]', ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
+      data:
+        m_Value: 
+    - rid: 5539972500339818660
+      type: {class: 'Constant`1[[System.String, mscorlib]]', ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
+      data:
+        m_Value: 
+    - rid: 5539972500339818661
+      type: {class: 'Constant`1[[System.String, mscorlib]]', ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
+      data:
+        m_Value: 
+    - rid: 5539972500339818662
+      type: {class: 'Constant`1[[System.String, mscorlib]]', ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
+      data:
+        m_Value: 
+    - rid: 5539972500339818663
+      type: {class: WireModel, ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
+      data:
+        m_Guid:
+          m_Value0: 12141206778370627931
+          m_Value1: 9264161232355248854
+        m_HashGuid:
+          serializedVersion: 2
+          Hash: 5b9958f13c3b7ea8d6ca7aa48ee99080
+        m_Version: 2
+        m_FromPortReference:
+          m_NodeModelGuid:
+            m_Value0: 10171446693077170163
+            m_Value1: 4752388170512327565
+          m_NodeModelHashGuid:
+            serializedVersion: 2
+            Hash: f3b7af70e03c288d8de327a2dcdff341
+          m_UniqueId: Out
+          m_PortDirection: 2
+          m_PortOrientation: 0
+          m_Title: 
+        m_ToPortReference:
+          m_NodeModelGuid:
+            m_Value0: 7322240778944159968
+            m_Value1: 5557549791325738384
+          m_NodeModelHashGuid:
+            serializedVersion: 2
+            Hash: e0a0d88c31d39d659055840d1762204d
+          m_UniqueId: In
+          m_PortDirection: 1
+          m_PortOrientation: 0
+          m_Title: 

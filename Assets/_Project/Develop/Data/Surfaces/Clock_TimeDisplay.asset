@@ -15,7 +15,7 @@ MonoBehaviour:
   fill: {r: 0.28235295, g: 0.18431373, b: 0.2627451, a: 1}
   edge: {r: 0.3647059, g: 0.2627451, b: 0.3019608, a: 1}
   accent: {r: 0.9411765, g: 0.8117647, b: 0.8, a: 1}
-  rounding: 20
+  rounding: 5
   fusion: 0
   border: 3
   ripple: 0
