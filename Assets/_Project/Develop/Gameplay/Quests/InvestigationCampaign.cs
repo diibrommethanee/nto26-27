@@ -65,6 +65,14 @@ namespace _Project.Develop.Gameplay.Quests
             }
             int step(Quest q) => quests.ActiveQuests.FirstOrDefault(p=>p.Data==q)?.CurrentStepIndex ?? -1;
             var a=step(cases[0]); var b=step(cases[1]); var c=step(cases[2]);
+            // Recover pending conversations in saves made before these rewards were linked.
+            if (!dialogue.IsRunning)
+            {
+                if (b == 3)
+                    states[baker].Dialogue = pages[1].reward.dialogue;
+                else if (c == 0)
+                    states[baker].Dialogue = cases[1].reward.dialogue;
+            }
             kitchen.SetActive(a==0);
             search.SetActive(b==2);
             grille.SetActive(c==1 && evidence.HasClue(key) && !evidence.HasClue(openedGrille));

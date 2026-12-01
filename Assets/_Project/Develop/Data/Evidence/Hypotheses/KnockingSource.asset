@@ -23,7 +23,7 @@ MonoBehaviour:
   reward:
     unlocks: 
     fihReaction: 0
-    dialogueNpc: {fileID: 11400000, guid: be8bb25c9fb69cc4eba7a7eff521e1e6, type: 2}
+    dialogueNpc: {fileID: 11400000, guid: 2a7fdbfeba54b584da5b48e813688e3b, type: 2}
     dialogue: {fileID: 7194093555672020370, guid: 66f9878a8e99f0a489502938cce1c945, type: 3}
     moodNpc: {fileID: 0}
     moodIncrease: 0
