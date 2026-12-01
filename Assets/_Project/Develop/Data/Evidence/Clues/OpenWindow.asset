@@ -13,13 +13,16 @@ MonoBehaviour:
   m_Name: OpenWindow
   m_EditorClassIdentifier: Data::_Project.Develop.Data.Evidence.Clue
   title: "\u041E\u043A\u043D\u043E \u0431\u044B\u043B\u043E \u043E\u0442\u043A\u0440\u044B\u0442\u043E"
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: b1ed12c05601a4943b275f09d2da1279, type: 3}
   type: 0
   sticker: 0
   hypothesis: {fileID: 0}
   reward:
+    unlocks: 
+    fihReaction: 0
     dialogueNpc: {fileID: 11400000, guid: 2a7fdbfeba54b584da5b48e813688e3b, type: 2}
     dialogue: {fileID: 0}
     moodNpc: {fileID: 0}
     moodIncrease: 0
   fillWord: "\u043E\u0442\u043A\u0440\u044B\u0442\u043E\u0435 \u043E\u043A\u043D\u043E"
+  fillIndex: 0

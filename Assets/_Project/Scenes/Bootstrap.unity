@@ -1264,11 +1264,11 @@ MonoBehaviour:
   masterVolumeSlider: {fileID: 1671441977}
   musicVolumeSlider: {fileID: 667721424}
   soundVolumeSlider: {fileID: 1460518851}
-  sliderSound: {fileID: 8300000, guid: bafac0915f48a7540bd7a5ada698b67a, type: 3}
-  pauseOpenSound: {fileID: 0}
-  pauseCloseSound: {fileID: 0}
-  menuButtonSound: {fileID: 0}
-  hoverSound: {fileID: 0}
+  sliderSound: {fileID: 8300000, guid: 3ff83d802cf3f4749ad5964f56219d87, type: 3}
+  pauseOpenSound: {fileID: 8300000, guid: c522caac3d2fa1345b81cafef5be6307, type: 3}
+  pauseCloseSound: {fileID: 8300000, guid: 60439dedf30b9224a8f2a83867687888, type: 3}
+  menuButtonSound: {fileID: 8300000, guid: 179be3e08b62afa499f0e1b70805e76a, type: 3}
+  hoverSound: {fileID: 8300000, guid: cc6eaa97060882a458df82b9011698ed, type: 3}
   resolutionButton: {fileID: 235594179}
   resolutionValueText: {fileID: 1905055919}
 --- !u!225 &229357728
@@ -1665,8 +1665,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 40561d648b18ca34d8c01de3d89d1166, type: 3}
   m_Name: 
   m_EditorClassIdentifier: UI::_Project.Develop.UI.UIButtonSound
-  clickSound: {fileID: 8300000, guid: b2727b7e6e239324f9e5199fe6f41850, type: 3}
-  hoverSound: {fileID: 8300000, guid: bafac0915f48a7540bd7a5ada698b67a, type: 3}
+  clickSound: {fileID: 8300000, guid: 179be3e08b62afa499f0e1b70805e76a, type: 3}
+  hoverSound: {fileID: 8300000, guid: cc6eaa97060882a458df82b9011698ed, type: 3}
 --- !u!1 &237929110
 GameObject:
   m_ObjectHideFlags: 0
@@ -1938,8 +1938,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 40561d648b18ca34d8c01de3d89d1166, type: 3}
   m_Name: 
   m_EditorClassIdentifier: UI::_Project.Develop.UI.UIButtonSound
-  clickSound: {fileID: 8300000, guid: f6b821c4aaea64f4394f2dd47f2f2948, type: 3}
-  hoverSound: {fileID: 8300000, guid: bafac0915f48a7540bd7a5ada698b67a, type: 3}
+  clickSound: {fileID: 8300000, guid: 179be3e08b62afa499f0e1b70805e76a, type: 3}
+  hoverSound: {fileID: 8300000, guid: cc6eaa97060882a458df82b9011698ed, type: 3}
 --- !u!1 &277313677
 GameObject:
   m_ObjectHideFlags: 0
@@ -4242,8 +4242,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 40561d648b18ca34d8c01de3d89d1166, type: 3}
   m_Name: 
   m_EditorClassIdentifier: UI::_Project.Develop.UI.UIButtonSound
-  clickSound: {fileID: 8300000, guid: f6b821c4aaea64f4394f2dd47f2f2948, type: 3}
-  hoverSound: {fileID: 8300000, guid: bafac0915f48a7540bd7a5ada698b67a, type: 3}
+  clickSound: {fileID: 8300000, guid: 179be3e08b62afa499f0e1b70805e76a, type: 3}
+  hoverSound: {fileID: 8300000, guid: cc6eaa97060882a458df82b9011698ed, type: 3}
 --- !u!1 &705466236
 GameObject:
   m_ObjectHideFlags: 0
@@ -4824,8 +4824,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 40561d648b18ca34d8c01de3d89d1166, type: 3}
   m_Name: 
   m_EditorClassIdentifier: UI::_Project.Develop.UI.UIButtonSound
-  clickSound: {fileID: 8300000, guid: f6b821c4aaea64f4394f2dd47f2f2948, type: 3}
-  hoverSound: {fileID: 8300000, guid: bafac0915f48a7540bd7a5ada698b67a, type: 3}
+  clickSound: {fileID: 8300000, guid: 179be3e08b62afa499f0e1b70805e76a, type: 3}
+  hoverSound: {fileID: 8300000, guid: cc6eaa97060882a458df82b9011698ed, type: 3}
 --- !u!1 &780265874
 GameObject:
   m_ObjectHideFlags: 0
@@ -5185,8 +5185,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 40561d648b18ca34d8c01de3d89d1166, type: 3}
   m_Name: 
   m_EditorClassIdentifier: UI::_Project.Develop.UI.UIButtonSound
-  clickSound: {fileID: 8300000, guid: f6b821c4aaea64f4394f2dd47f2f2948, type: 3}
-  hoverSound: {fileID: 8300000, guid: bafac0915f48a7540bd7a5ada698b67a, type: 3}
+  clickSound: {fileID: 8300000, guid: 179be3e08b62afa499f0e1b70805e76a, type: 3}
+  hoverSound: {fileID: 8300000, guid: cc6eaa97060882a458df82b9011698ed, type: 3}
 --- !u!1 &832954125
 GameObject:
   m_ObjectHideFlags: 0
@@ -8671,8 +8671,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 40561d648b18ca34d8c01de3d89d1166, type: 3}
   m_Name: 
   m_EditorClassIdentifier: UI::_Project.Develop.UI.UIButtonSound
-  clickSound: {fileID: 8300000, guid: f6b821c4aaea64f4394f2dd47f2f2948, type: 3}
-  hoverSound: {fileID: 8300000, guid: bafac0915f48a7540bd7a5ada698b67a, type: 3}
+  clickSound: {fileID: 8300000, guid: 179be3e08b62afa499f0e1b70805e76a, type: 3}
+  hoverSound: {fileID: 8300000, guid: cc6eaa97060882a458df82b9011698ed, type: 3}
 --- !u!1 &1483677068
 GameObject:
   m_ObjectHideFlags: 0
@@ -9726,8 +9726,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 40561d648b18ca34d8c01de3d89d1166, type: 3}
   m_Name: 
   m_EditorClassIdentifier: UI::_Project.Develop.UI.UIButtonSound
-  clickSound: {fileID: 8300000, guid: f6b821c4aaea64f4394f2dd47f2f2948, type: 3}
-  hoverSound: {fileID: 8300000, guid: 9b2a17ad7a86bc942bc8050511e95516, type: 3}
+  clickSound: {fileID: 8300000, guid: 179be3e08b62afa499f0e1b70805e76a, type: 3}
+  hoverSound: {fileID: 8300000, guid: cc6eaa97060882a458df82b9011698ed, type: 3}
 --- !u!1 &1790499239
 GameObject:
   m_ObjectHideFlags: 0

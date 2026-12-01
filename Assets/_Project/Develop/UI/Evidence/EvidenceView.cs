@@ -62,6 +62,7 @@ namespace _Project.Develop.UI.Evidence
         [SerializeField] private AudioClip cluePickSound;
         [SerializeField] private AudioClip clueReleaseSound;
         [SerializeField] private AudioClip clueConnectSound;
+        [SerializeField] private AudioClip pageTurnSound;
 
         private readonly Dictionary<Clue, ClueView> _cards = new();
         private EvidenceService _evidence;
@@ -130,7 +131,8 @@ namespace _Project.Develop.UI.Evidence
 
             _connections = new ClueConnections(board, threadPrefab, _evidence, _audioService, clueConnectSound);
             _pages = new NotebookPages(board, matLeft, matRight,
-                surfaceLeft, surfaceRight, _evidence, _connections.ClearSelection);
+                surfaceLeft, surfaceRight, _evidence, _connections.ClearSelection,
+                () => _audioService.PlaySFX(pageTurnSound));
             if (hypotheses.Count == 0 && currentHypothesis != null)
                 _pages.Add(currentHypothesis);
             foreach (var hypothesis in hypotheses)

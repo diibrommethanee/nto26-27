@@ -244,6 +244,8 @@ namespace _Project.Develop.UI.Dialogue
             PlayTypingSound(contentText, character);
         }
 
+        private float _nextTypingSoundAt;
+
         private void PlayTypingSound(TMP_Text text, CharData character)
         {
             if (_skipTypingSound || typingSound == null || _audioService == null)
@@ -257,7 +259,11 @@ namespace _Project.Develop.UI.Dialogue
             if (_charactersSinceTypingSound < Mathf.Max(1, charactersPerTypingSound))
                 return;
 
+            if (Time.unscaledTime < _nextTypingSoundAt)
+                return;
+
             _charactersSinceTypingSound = 0;
+            _nextTypingSoundAt = Time.unscaledTime + 0.13f;
             _audioService.PlaySFX(typingSound);
         }
 
@@ -357,7 +363,7 @@ namespace _Project.Develop.UI.Dialogue
                 AddChoiceButton(message.choices[index].text, () => _runner.Choose(index));
             }
 
-            if (CanOfferTea) AddChoiceButton("Предложить чай", OnOfferTeaClicked);
+            if (CanOfferTea) AddChoiceButton("ÃÅ¸Ã‘â‚¬ÃÂµÃÂ´ÃÂ»ÃÂ¾ÃÂ¶ÃÂ¸Ã‘â€šÃ‘Å’ Ã‘â€¡ÃÂ°ÃÂ¹", OnOfferTeaClicked);
 
             SetVisible(true);
         }
@@ -366,7 +372,11 @@ namespace _Project.Develop.UI.Dialogue
         {
             var button = Instantiate(_choiceTemplate, choicesContainer);
             button.GetComponentInChildren<TMP_Text>(true).text = label;
-            button.onClick.AddListener(onClick);
+            button.onClick.AddListener(() =>
+            {
+                _audioService.PlaySFX(skipSound);
+                onClick();
+            });
             BindChoiceHoverSound(button);
             _choiceButtons.Add(button);
             button.gameObject.SetActive(true);
@@ -437,6 +447,8 @@ namespace _Project.Develop.UI.Dialogue
                 return;
             }
             
+            _audioService.PlaySFX(skipSound);
+
             if (notebook && _lineClue)
             {
                 notebook.ContinueWithClueText(_lineClue, worldCanvas ? worldContent : contentText, _runner.Continue);

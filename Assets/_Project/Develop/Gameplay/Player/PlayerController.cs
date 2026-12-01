@@ -34,6 +34,8 @@ namespace _Project.Develop.Gameplay.Player
         private NavMeshPath _path;
         private Collider2D _bodyCollider;
         private NpcInteract _pendingNpc;
+        private BedDayEndInteract _pendingBed;
+        private Vector3 _bedDestination;
         private bool _takingDialogueStep;
         
         private PlayerStats _stats;
@@ -56,6 +58,7 @@ namespace _Project.Develop.Gameplay.Player
             set
             {
                 _groundWalkOrigin = null;
+                _pendingBed = null;
                 if (!_agent.Warp(new Vector3(value[0], value[1], value[2])))
                     throw new System.InvalidOperationException("Cannot restore player position.");
             }
@@ -152,6 +155,7 @@ namespace _Project.Develop.Gameplay.Player
             _audioService?.PlaySFX(emptyClickSound);
 
             _pendingNpc = null;
+            _pendingBed = null;
             var target = ray.GetPoint(distance);
             if (TrySetMoveTarget(target) && !IsFlying)
                 _groundWalkOrigin = transform.position;
@@ -206,6 +210,7 @@ namespace _Project.Develop.Gameplay.Player
         public void PlaceAtEntrance(Vector3 entrance)
         {
             _groundWalkOrigin = null;
+            _pendingBed = null;
             if (!_agent.Warp(entrance)) throw new System.InvalidOperationException("Entrance must be on the NavMesh.");
         }
 
@@ -222,6 +227,7 @@ namespace _Project.Develop.Gameplay.Player
             }
 
             _groundWalkOrigin = null;
+            _pendingBed = null;
             _onCutsceneArrival = onCutsceneArrival;
             var zone = npc.DialogueZone;
             _pendingNpc = npc;
@@ -241,6 +247,50 @@ namespace _Project.Develop.Gameplay.Player
                 if (onCutsceneArrival != null)
                     throw new System.InvalidOperationException($"No walkable path to {npc.name}.");
             }
+        }
+
+        internal void ApproachBed(BedDayEndInteract bed)
+        {
+            if (DraftControlsMovement || _dialogue.IsRunning || !bed.IsAvailable)
+                return;
+
+            if (!bed.Contains(_bodyCollider))
+            {
+                var target = bed.GetApproachPoint(transform.position, _agent.stoppingDistance);
+                if (!TrySetMoveTarget(target))
+                    return;
+
+                _bedDestination = _path.corners[^1];
+                _pendingBed = bed;
+            }
+            else
+            {
+                _pendingBed = null;
+                _agent.ResetPath();
+            }
+
+            _pendingNpc = null;
+            _groundWalkOrigin = null;
+            if (!_pendingBed)
+                bed.Interact();
+        }
+
+        private void FinishBedApproach()
+        {
+            if (!_pendingBed || _agent.pathPending)
+                return;
+
+            if (_agent.hasPath && _agent.remainingDistance > _agent.stoppingDistance)
+                return;
+
+            var bed = _pendingBed;
+            _pendingBed = null;
+            if (!bed.IsAvailable || _dialogue.IsRunning ||
+                Vector3.Distance(_agent.nextPosition, _bedDestination) > _agent.stoppingDistance + .05f)
+                return;
+
+            _agent.ResetPath();
+            bed.Interact();
         }
 
         private bool TryStepTowardsNpc(NpcInteract npc)
@@ -284,6 +334,7 @@ namespace _Project.Develop.Gameplay.Player
             {
                 _groundWalkOrigin = null;
                 _pendingNpc = null;
+                _pendingBed = null;
                 if (_agent.hasPath)
                     _agent.ResetPath();
                 return;
@@ -298,6 +349,7 @@ namespace _Project.Develop.Gameplay.Player
 
             ReportGroundWalk();
             FinishApproachWhenStopped();
+            FinishBedApproach();
         }
 
         public void PlayFootstep()
@@ -417,6 +469,7 @@ namespace _Project.Develop.Gameplay.Player
                 _walkingAutoBraking = _agent.autoBraking;
                 _agent.autoBraking = false;
                 _pendingNpc = null;
+                _pendingBed = null;
                 _draftElapsed = 0f;
                 _agent.speed = _stats.flightSpeed * .15f;
                 IsFlying = true;
@@ -474,6 +527,7 @@ namespace _Project.Develop.Gameplay.Player
             _insideDraft = false;
             IsFlying = false;
             _pendingNpc = null;
+            _pendingBed = null;
             if (_agent.isOnNavMesh)
                 _agent.ResetPath();
         }

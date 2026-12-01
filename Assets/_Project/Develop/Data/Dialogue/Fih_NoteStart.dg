@@ -49,10 +49,10 @@ MonoBehaviour:
         m_LocalSubgraphs: []
         m_LastKnownBounds:
           serializedVersion: 2
-          x: -707.3333
-          y: 175.33333
-          width: 2100.6665
-          height: 399.3333
+          x: -707
+          y: 176
+          width: 2099
+          height: 421
         m_GraphElementMetaData:
         - m_Guid:
             m_Value0: 123237456140603396
@@ -212,6 +212,7 @@ MonoBehaviour:
           - PublishTalked
           - MoodChange
           - Hypothesis
+          - SceneEvent
           m_ValueList:
           - rid: 3967460729282625633
           - rid: 3967460729282625634
@@ -221,6 +222,7 @@ MonoBehaviour:
           - rid: 3967460729282625638
           - rid: 3967460729282625639
           - rid: 3967460729282625803
+          - rid: 5539972500339818742
         m_InputPortInfos:
           expandedPortsById:
             m_KeyList: []
@@ -247,7 +249,7 @@ MonoBehaviour:
     - rid: 3967460729282625635
       type: {class: 'Constant`1[[System.String, mscorlib]]', ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
       data:
-        m_Value: "\u0412\u0438\u0434\u0438\u0448\u044C? \u0411\u043B\u043E\u043A\u043D\u043E\u0442 \u0441\u0430\u043C \u0437\u0430\u043F\u0438\u0441\u044B\u0432\u0430\u0435\u0442 \u0432\u0441\u0451, \u0447\u0442\u043E \u0442\u044B \u043D\u0430\u0445\u043E\u0434\u0438\u0448\u044C.<!wait=0.3> \u0414\u0430\u0436\u0435 \u0435\u0441\u043B\u0438 \u044D\u0442\u043E<i><wave>\u0430\u0431\u0441\u043E\u043B\u044E\u0442\u043D\u043E \u043F\u0443\u0441\u0442\u0430\u044F \u0447\u0430\u0448\u043A\u0430.</wave></i>"
+        m_Value: "\u0412\u0438\u0434\u0438\u0448\u044C? \u0411\u043B\u043E\u043A\u043D\u043E\u0442 \u0441\u0430\u043C \u0437\u0430\u043F\u0438\u0441\u044B\u0432\u0430\u0435\u0442 \u0432\u0441\u0451, \u0447\u0442\u043E \u0442\u044B \u043D\u0430\u0445\u043E\u0434\u0438\u0448\u044C.<!wait=0.3> \u0414\u0430\u0436\u0435 \u0435\u0441\u043B\u0438 \u044D\u0442\u043E<i><wave> \u0430\u0431\u0441\u043E\u043B\u044E\u0442\u043D\u043E \u043F\u0443\u0441\u0442\u0430\u044F \u0447\u0430\u0448\u043A\u0430.</wave></i>"
     - rid: 3967460729282625636
       type: {class: 'Constant`1[[_Project.Develop.Data.Questing.Quests.Quest, Data]]', ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
       data:
@@ -334,6 +336,7 @@ MonoBehaviour:
           - PublishTalked
           - MoodChange
           - Hypothesis
+          - SceneEvent
           m_ValueList:
           - rid: 3967460729282625669
           - rid: 3967460729282625670
@@ -341,6 +344,7 @@ MonoBehaviour:
           - rid: 3967460729282625672
           - rid: 3967460729282625673
           - rid: 3967460729282625805
+          - rid: 5539972500339818743
         m_InputPortInfos:
           expandedPortsById:
             m_KeyList: []
@@ -359,7 +363,7 @@ MonoBehaviour:
     - rid: 3967460729282625669
       type: {class: 'Constant`1[[System.String, mscorlib]]', ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
       data:
-        m_Value: "\u042D\u0442\u043E \u043E\u0447\u0435\u043D\u044C \u0443\u0434\u043E\u0431\u043D\u043E, \u043A\u043E\u0433\u0434\u0430 \u0433\u043E\u043B\u043E\u0432\u0430 \u0437\u0430\u043D\u044F\u0442\u0430 \u0431\u043E\u043B\u0435\u0435 \u0432\u0430\u0436\u043D\u044B\u043C\u0438 \u0432\u0435\u0449\u0430\u043C\u0438. \u041D\u0430\u043F\u0440\u0438\u043C\u0435\u0440, \u043E\u0431\u0435\u0434\u043E\u043C.\n<wave>\u041E\u0442\u043A\u0440\u043E\u0439 \u0431\u043B\u043E\u043A\u043D\u043E\u0442, </wave> \u0447\u0442\u043E\u0431\u044B \u043F\u043E\u0441\u043C\u043E\u0442\u0440\u0435\u0442\u044C"
+        m_Value: "\u042D\u0442\u043E \u043E\u0447\u0435\u043D\u044C \u0443\u0434\u043E\u0431\u043D\u043E, \u043A\u043E\u0433\u0434\u0430 \u0433\u043E\u043B\u043E\u0432\u0430 \u0437\u0430\u043D\u044F\u0442\u0430 \u0431\u043E\u043B\u0435\u0435 \u0432\u0430\u0436\u043D\u044B\u043C\u0438 \u0432\u0435\u0449\u0430\u043C\u0438. \u041D\u0430\u043F\u0440\u0438\u043C\u0435\u0440, \u043E\u0431\u0435\u0434\u043E\u043C.\n <wave>\u041E\u0442\u043A\u0440\u043E\u0439 \u0431\u043B\u043E\u043A\u043D\u043E\u0442, </wave> \u0447\u0442\u043E\u0431\u044B \u043F\u043E\u0441\u043C\u043E\u0442\u0440\u0435\u0442\u044C"
     - rid: 3967460729282625670
       type: {class: 'Constant`1[[_Project.Develop.Data.Questing.Quests.Quest, Data]]', ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
       data:
@@ -485,6 +489,7 @@ MonoBehaviour:
           - Hypothesis
           - PublishTalked
           - MoodChange
+          - SceneEvent
           m_ValueList:
           - rid: 3967460866911633546
           - rid: 3967460866911633547
@@ -494,6 +499,7 @@ MonoBehaviour:
           - rid: 3967460866911633551
           - rid: 3967460866911633552
           - rid: 3967460866911633553
+          - rid: 5539972500339818744
         m_InputPortInfos:
           expandedPortsById:
             m_KeyList: []
@@ -608,3 +614,15 @@ MonoBehaviour:
           m_PortDirection: 1
           m_PortOrientation: 0
           m_Title: 
+    - rid: 5539972500339818742
+      type: {class: 'Constant`1[[System.String, mscorlib]]', ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
+      data:
+        m_Value: 
+    - rid: 5539972500339818743
+      type: {class: 'Constant`1[[System.String, mscorlib]]', ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
+      data:
+        m_Value: 
+    - rid: 5539972500339818744
+      type: {class: 'Constant`1[[System.String, mscorlib]]', ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
+      data:
+        m_Value: 

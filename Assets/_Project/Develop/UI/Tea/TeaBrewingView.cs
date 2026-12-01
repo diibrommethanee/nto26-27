@@ -1,4 +1,5 @@
 using _Project.Develop.Data.Tea;
+using _Project.Develop.Gameplay.Audio;
 using System;
 using System.Collections.Generic;
 using PrimeTween;
@@ -38,6 +39,11 @@ namespace _Project.Develop.UI.Tea
         [SerializeField] private CanvasGroup ingredientsGroup;
         [SerializeField] private List<TeaIngredientOption> ingredients = new();
 
+        [Header("Audio")]
+        [SerializeField] private AudioClip pourSound;
+        [SerializeField] private AudioClip ingredientSound;
+        [SerializeField] private AudioClip readySound;
+
         [Header("Timings")]
         [SerializeField] private float pourDuration = 1.35f;
 
@@ -62,6 +68,9 @@ namespace _Project.Develop.UI.Tea
         private Sequence _activeSequence;
         private Tween _autoCompleteTween;
         private bool _initialized;
+        private IAudioService _audio;
+
+        public void SetAudioService(IAudioService audio) => _audio = audio;
 
         public event Action<IReadOnlyList<TeaIngredientType>> Completed;
 
@@ -295,6 +304,7 @@ namespace _Project.Develop.UI.Tea
         private void StartPour()
         {
             State = TeaBrewingState.Pouring;
+            _audio.PlaySFX(pourSound);
             StopIdleAnimations();
 
             if (pourButton != null)
@@ -364,6 +374,7 @@ namespace _Project.Develop.UI.Tea
 
             _selectedSet.Add(option.type);
             _selectedIngredients.Add(option.type);
+            _audio.PlaySFX(ingredientSound);
             SetIngredientSelectedVisual(option, true);
             PlayIngredientPickAnimation(option);
 
@@ -455,6 +466,7 @@ namespace _Project.Develop.UI.Tea
 
             EnterCompletionState();
 
+            _audio.PlaySFX(readySound);
             var result = new List<TeaIngredientType>(_selectedIngredients);
             OnBrewingFinished();
             OnBrewingCompleted(result);

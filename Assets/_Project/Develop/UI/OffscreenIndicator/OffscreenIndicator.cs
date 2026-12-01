@@ -9,6 +9,7 @@ using _Project.Develop.Data.Surfaces;
 using _Project.Develop.Gameplay.Abilities.Hearing;
 using _Project.Develop.Gameplay.Abilities.Scent;
 using _Project.Develop.Gameplay.Evidence;
+using _Project.Develop.Gameplay.Player;
 using _Project.Develop.Gameplay.Player.Abilities;
 using MessagePipe;
 using UnityEngine;
@@ -30,6 +31,7 @@ namespace _Project.Develop.UI
             public Transform TrailEnd;
             public Behaviour Source;
             public HearingSource Hearing;
+            public BedDayEndInteract Bed;
             public RectTransform Badge;
             public CanvasGroup Group;
             public float Scale;
@@ -89,6 +91,19 @@ namespace _Project.Develop.UI
             _canvasRect = (RectTransform)transform;
             _camera = GetComponent<Canvas>().worldCamera;
             _markers.Add(CreateMarker(subject, profile.surfaceStyle, BadgeScale, 20f));
+        }
+
+        private void Start()
+        {
+            foreach (var bed in FindObjectsByType<BedDayEndInteract>(FindObjectsInactive.Include))
+            {
+                if (bed.gameObject.scene != gameObject.scene)
+                    continue;
+
+                var marker = CreateMarker(bed.transform, profile.surfaceStyle, 1.2f, 22f);
+                marker.Bed = bed;
+                _markers.Add(marker);
+            }
         }
 
         private Marker CreateMarker(Transform target, SurfaceStyle style, float scale, float edgeInset)
@@ -175,6 +190,7 @@ namespace _Project.Develop.UI
         private float GetViewportX(Marker marker)
         {
             if (!marker.Subject || (marker.Source != null && !marker.Source.isActiveAndEnabled) ||
+                (marker.Bed != null && !marker.Bed.IsAvailable) ||
                 (marker.Hearing != null && _evidence.HasClue(marker.Hearing.clue)))
                 return 0.5f;
 

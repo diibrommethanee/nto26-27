@@ -48,9 +48,9 @@ MonoBehaviour:
         m_LastKnownBounds:
           serializedVersion: 2
           x: -394
-          y: 66.66667
-          width: 1684
-          height: 364.6667
+          y: 67
+          width: 1682
+          height: 402
         m_GraphElementMetaData:
         - m_Guid:
             m_Value0: 9615528557825577674
@@ -263,7 +263,7 @@ MonoBehaviour:
     - rid: 3967460729282625700
       type: {class: 'Constant`1[[System.String, mscorlib]]', ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
       data:
-        m_Value: "\u0411\u043B\u0435\u0441\u0442\u044F\u0449\u0435. \u0412\u043E\u0442 \u0442\u0430\u043A \u043E\u0431\u044B\u0447\u043D\u0430\u044F \u043F\u0443\u0441\u0442\u0430\u044F \u0447\u0430\u0448\u043A\u0430 \u043E\u0444\u0438\u0446\u0438\u0430\u043B\u044C\u043D\u043E \u0441\u0442\u0430\u043D\u043E\u0432\u0438\u0442\u0441\u044F \u0443\u043B\u0438\u043A\u043E\u0439.<!wait=0.4>\u041F\u043E\u0440\u0430\u0437\u0438\u0442\u0435\u043B\u044C\u043D\u044B\u0439 \u043F\u0440\u043E\u0433\u0440\u0435\u0441\u0441."
+        m_Value: "\u0411\u043B\u0435\u0441\u0442\u044F\u0449\u0435. \u0412\u043E\u0442 \u0442\u0430\u043A \u043E\u0431\u044B\u0447\u043D\u0430\u044F \u043F\u0443\u0441\u0442\u0430\u044F \u0447\u0430\u0448\u043A\u0430 \u043E\u0444\u0438\u0446\u0438\u0430\u043B\u044C\u043D\u043E \u0441\u0442\u0430\u043D\u043E\u0432\u0438\u0442\u0441\u044F \u0443\u043B\u0438\u043A\u043E\u0439. <!wait=0.4>\u041F\u043E\u0440\u0430\u0437\u0438\u0442\u0435\u043B\u044C\u043D\u044B\u0439 \u043F\u0440\u043E\u0433\u0440\u0435\u0441\u0441."
     - rid: 3967460729282625701
       type: {class: 'Constant`1[[_Project.Develop.Data.Questing.Quests.Quest, Data]]', ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
       data:
@@ -445,14 +445,6 @@ MonoBehaviour:
       type: {class: 'Constant`1[[_Project.Develop.Data.Dialogue.DialogueDefinition, Data]]', ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
       data:
         m_Value: {fileID: 0}
-    - rid: 4863429785315180747
-      type: {class: 'Constant`1[[System.String, mscorlib]]', ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
-      data:
-        m_Value: 
-    - rid: 4863429785315180748
-      type: {class: 'Constant`1[[System.String, mscorlib]]', ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
-      data:
-        m_Value: 
     - rid: 3967460866911633601
       type: {class: WireModel, ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
       data:
@@ -485,3 +477,11 @@ MonoBehaviour:
           m_PortDirection: 1
           m_PortOrientation: 0
           m_Title: 
+    - rid: 4863429785315180747
+      type: {class: 'Constant`1[[System.String, mscorlib]]', ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
+      data:
+        m_Value: 
+    - rid: 4863429785315180748
+      type: {class: 'Constant`1[[System.String, mscorlib]]', ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
+      data:
+        m_Value: 

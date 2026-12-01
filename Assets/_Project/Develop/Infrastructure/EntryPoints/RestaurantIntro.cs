@@ -1,13 +1,10 @@
 using System.Threading;
-using _Project.Develop.Data.Questing.Quests;
 using Cysharp.Threading.Tasks;
 using _Project.Develop.Gameplay.Camera;
 using _Project.Develop.Gameplay.Input;
 using _Project.Develop.Gameplay.NPC;
 using _Project.Develop.Gameplay.Player;
-using _Project.Develop.Gameplay.Quests;
 using _Project.Develop.Gameplay.Train;
-using MessagePipe;
 using UnityEngine;
 using VContainer;
 
@@ -19,21 +16,18 @@ namespace _Project.Develop.Infrastructure.EntryPoints
         [SerializeField] private PlayerController player;
         [SerializeField] private CameraController trainCamera;
         [SerializeField] private NpcInteract fih;
-        [SerializeField] private Quest startingQuest;
         private InputController _input;
         private TrainMovement _train;
-        private IPublisher<StartQuestEvent> _publisher;
 
         [_Project.Develop.Data.Save]
         private bool HasPlayedIntro { get; set; }
         private bool _isPlaying;
         
         [Inject]
-        public void Construct(InputController input, TrainMovement train, IPublisher<StartQuestEvent> publisher)
+        public void Construct(InputController input, TrainMovement train)
         {
             _input = input;
             _train = train;
-            _publisher = publisher;
         }
 
         private void Start()
@@ -68,7 +62,6 @@ namespace _Project.Develop.Infrastructure.EntryPoints
 
             try
             {
-                _publisher.Publish(new StartQuestEvent(startingQuest));
                 player.PlaceAtEntrance(entrance.position);
                 trainCamera.BeginEntranceShot(entrance.position.x, fih.DialogueAnchor);
 

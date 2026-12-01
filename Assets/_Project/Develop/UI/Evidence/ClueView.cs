@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using _Project.Develop.Data.Evidence;
 using _Project.Develop.Gameplay.Audio;
 using PrimeTween;
@@ -63,8 +63,23 @@ namespace _Project.Develop.UI.Evidence
                 selection.sprite = icon.sprite;
                 selection.preserveAspect = true;
             }
-            title.gameObject.SetActive(!hasIcon);
+            title.gameObject.SetActive(true);
             title.text = word != null ? word.text : data.title;
+            title.textWrappingMode = TextWrappingModes.Normal;
+            title.overflowMode = TextOverflowModes.Ellipsis;
+            if (hasIcon)
+            {
+                icon.rectTransform.anchorMin = new Vector2(0f, 0.32f);
+                icon.rectTransform.anchorMax = Vector2.one;
+                icon.rectTransform.offsetMin = icon.rectTransform.offsetMax = Vector2.zero;
+                title.rectTransform.anchorMin = new Vector2(0f, 0f);
+                title.rectTransform.anchorMax = new Vector2(1f, 0.32f);
+                title.rectTransform.offsetMin = new Vector2(5f, 3f);
+                title.rectTransform.offsetMax = new Vector2(-5f, -2f);
+                title.enableAutoSizing = true;
+                title.fontSizeMin = 10f;
+                title.fontSizeMax = 18f;
+            }
             if (!hasIcon)
             {
                 Rect.sizeDelta = word != null ? new Vector2(172f, 174f) : new Vector2(132f, 150f);
@@ -223,3 +238,5 @@ namespace _Project.Develop.UI.Evidence
         }
     }
 }
+
+
