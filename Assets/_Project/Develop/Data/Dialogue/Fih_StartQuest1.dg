@@ -194,6 +194,7 @@ MonoBehaviour:
           - PublishTalked
           - MoodChange
           - Hypothesis
+          - SceneEvent
           m_ValueList:
           - rid: 3967460729282625698
           - rid: 3967460729282625699
@@ -203,6 +204,7 @@ MonoBehaviour:
           - rid: 3967460729282625703
           - rid: 3967460729282625704
           - rid: 3967460729282625806
+          - rid: 4863429785315180747
         m_InputPortInfos:
           expandedPortsById:
             m_KeyList: []
@@ -352,6 +354,7 @@ MonoBehaviour:
           - Hypothesis
           - PublishTalked
           - MoodChange
+          - SceneEvent
           m_ValueList:
           - rid: 3967460749053264003
           - rid: 3967460749053264004
@@ -359,6 +362,7 @@ MonoBehaviour:
           - rid: 3967460749053264006
           - rid: 3967460749053264007
           - rid: 3967460749053264008
+          - rid: 4863429785315180748
         m_InputPortInfos:
           expandedPortsById:
             m_KeyList: []
@@ -441,6 +445,14 @@ MonoBehaviour:
       type: {class: 'Constant`1[[_Project.Develop.Data.Dialogue.DialogueDefinition, Data]]', ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
       data:
         m_Value: {fileID: 0}
+    - rid: 4863429785315180747
+      type: {class: 'Constant`1[[System.String, mscorlib]]', ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
+      data:
+        m_Value: 
+    - rid: 4863429785315180748
+      type: {class: 'Constant`1[[System.String, mscorlib]]', ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
+      data:
+        m_Value: 
     - rid: 3967460866911633601
       type: {class: WireModel, ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
       data:

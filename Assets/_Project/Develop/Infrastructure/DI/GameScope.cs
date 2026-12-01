@@ -1,6 +1,7 @@
 using System.Linq;
 using _Project.Develop.Data;
 using _Project.Develop.UI;
+using _Project.Develop.UI.Timeline;
 using _Project.Develop.Data.Evidence;
 using _Project.Develop.Data.Player;
 using _Project.Develop.Data.Questing;
@@ -54,6 +55,7 @@ namespace _Project.Develop.Infrastructure.DI
             RegisterTrain(builder, options);
             RegisterCheckpoints(builder, sceneRoots);
             RegisterPauseMenu(builder, sceneRoots);
+            RegisterClockView(builder, sceneRoots);
         }
 
         private void RegisterDayAndTea(IContainerBuilder builder, MessagePipeOptions options)
@@ -66,6 +68,7 @@ namespace _Project.Develop.Infrastructure.DI
             builder.RegisterMessageBroker<ForceDayPhase>(options);
             builder.RegisterMessageBroker<DayEndingCutsceneFinished>(options);
             builder.RegisterMessageBroker<DayPhaseChanged>(options);
+            builder.RegisterMessageBroker<RemainingMinutesChanged>(options);
             builder.RegisterEntryPoint<DayService>().AsSelf();
             builder.Register<NextDayTransition>(Lifetime.Scoped);
         }
@@ -87,6 +90,7 @@ namespace _Project.Develop.Infrastructure.DI
         {
             builder.RegisterMessageBroker<DialogueShown>(options);
             builder.RegisterMessageBroker<DialogueEnded>(options);
+            builder.RegisterMessageBroker<DialogueSceneEvent>(options);
             builder.RegisterMessageBroker<DialogueChoicesShown>(options);
             builder.Register<DialogueNodeHandler>(Lifetime.Scoped).As<IDialogueNodeHandler>();
             builder.Register<EndNodeHandler>(Lifetime.Scoped).As<IDialogueNodeHandler>();
@@ -132,7 +136,9 @@ namespace _Project.Develop.Infrastructure.DI
             builder.Register<CheckpointService>(Lifetime.Scoped).AsSelf().As<ICheckpointService>();
             var indicator = sceneRoots.SelectMany(root => root.GetComponentsInChildren<CheckpointIndicator>(true)).Single();
             builder.RegisterInstance(indicator);
-            builder.RegisterInstance(sceneRoots.SelectMany(root => root.GetComponentsInChildren<RestaurantIntro>(true)).Single());
+                    var restaurantIntro = sceneRoots.SelectMany(root => root.GetComponentsInChildren<RestaurantIntro>(true)).FirstOrDefault();
+                    if (restaurantIntro != null)
+                        builder.RegisterInstance(restaurantIntro);
             builder.RegisterEntryPoint<GameEntryPoint>();
         }
 
@@ -142,5 +148,17 @@ namespace _Project.Develop.Infrastructure.DI
             builder.RegisterInstance(view);
             builder.RegisterEntryPoint<GamePauseController>();
         }
+
+        private static void RegisterClockView(IContainerBuilder builder, GameObject[] sceneRoots)
+        {
+            var view = sceneRoots.SelectMany(root => root.GetComponents<ClockView>()).FirstOrDefault();
+            if (view != null)
+                builder.RegisterComponent(view);
+        }
     }
 }
+
+
+
+
+

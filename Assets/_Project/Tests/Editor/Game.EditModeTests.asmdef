@@ -1,6 +1,6 @@
 {
     "name": "Game.EditModeTests",
-    "references": ["Data", "Gameplay", "MessagePipe", "Unity.InputSystem"],
+    "references": ["Data", "Gameplay", "Infrastructure", "MessagePipe", "Unity.InputSystem"],
     "includePlatforms": ["Editor"],
     "optionalUnityReferences": ["TestAssemblies"]
 }

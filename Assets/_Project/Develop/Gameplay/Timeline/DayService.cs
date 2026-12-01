@@ -1,4 +1,4 @@
-using _Project.Develop.Data.Timeline;
+﻿using _Project.Develop.Data.Timeline;
 using System;
 using _Project.Develop.Gameplay.Tea;
 using MessagePipe;
@@ -20,17 +20,21 @@ namespace _Project.Develop.Gameplay.Timeline
 
         private readonly ISubscriber<ForceDayPhase> _forcePhase;
         private readonly IBufferedPublisher<DayPhaseChanged> _phaseChanged;
+        private readonly IBufferedPublisher<RemainingMinutesChanged> _minutesChanged;
         private readonly NextDayBuffService _buffService;
         private IDisposable _forcePhaseSubscription;
 
         public DayService(ISubscriber<ForceDayPhase> forcePhase, IBufferedPublisher<DayPhaseChanged> phaseChanged,
+            IBufferedPublisher<RemainingMinutesChanged> minutesChanged,
             NextDayBuffService buffService, DaySettings settings)
         {
             _forcePhase = forcePhase;
             _phaseChanged = phaseChanged;
+            _minutesChanged = minutesChanged;
             _buffService = buffService;
             _settings = settings;
             RemainingMinutes = settings.startingMinutes;
+            _minutesChanged.Publish(new RemainingMinutesChanged(RemainingMinutes));
         }
 
         public void Initialize()
@@ -57,6 +61,9 @@ namespace _Project.Develop.Gameplay.Timeline
         [_Project.Develop.Data.Save] public int DayNumber { get; private set; } = 1;
         [_Project.Develop.Data.Save] public DayPhase Phase { get; private set; } = DayPhase.Morning;
         [_Project.Develop.Data.Save] public int RemainingMinutes { get; private set; }
+        public int StartingMinutes => _settings.startingMinutes;
+        public int DayMinutes => _settings.startingMinutes;
+        public int StartMinutes => _settings.startingMinutes;
 
         public void AfterRestore() => _phaseChanged.Publish(new DayPhaseChanged(Phase));
 
@@ -71,6 +78,7 @@ namespace _Project.Develop.Gameplay.Timeline
                 return false;
 
             RemainingMinutes -= minutes;
+            _minutesChanged.Publish(new RemainingMinutesChanged(RemainingMinutes));
             UpdatePhaseFromTimeSpent();
             return true;
         }
@@ -121,9 +129,16 @@ namespace _Project.Develop.Gameplay.Timeline
 
             DayNumber++;
             RemainingMinutes = _settings.startingMinutes;
+            _minutesChanged.Publish(new RemainingMinutesChanged(RemainingMinutes));
             _buffService.ApplyPendingForNewDay();
             SetPhase(DayPhase.Morning);
             return true;
         }
     }
 }
+
+
+
+
+
+

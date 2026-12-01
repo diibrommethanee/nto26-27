@@ -21,6 +21,15 @@ namespace _Project.Develop.Gameplay.Player
     {
         [SerializeField] private ParticleSystem moveTargetParticles;
         
+        [Header("Footsteps")]
+        [SerializeField] private AudioSource footstepsSource;
+        [SerializeField] private AudioClip[] footstepClips;
+        [SerializeField, Min(0.1f)] private float stepDistance = 0.65f;
+        [SerializeField, Min(0f)] private float minFootstepSpeed = 0.1f;
+
+        private float _distanceSinceLastStep;
+        private int _lastFootstepIndex = -1;
+        
         private NavMeshAgent _agent;
         private NavMeshPath _path;
         private Collider2D _bodyCollider;
@@ -264,6 +273,7 @@ namespace _Project.Develop.Gameplay.Player
             if (UpdateDraft())
             {
                 _groundWalkOrigin = null;
+                _distanceSinceLastStep = 0f;
                 return;
             }
 
@@ -273,6 +283,7 @@ namespace _Project.Develop.Gameplay.Player
                 _pendingNpc = null;
                 if (_agent.hasPath)
                     _agent.ResetPath();
+                _distanceSinceLastStep = 0f;
                 return;
             }
 
@@ -284,9 +295,54 @@ namespace _Project.Develop.Gameplay.Player
                 FaceDirection(Velocity.x);
 
             ReportGroundWalk();
+            UpdateFootsteps();
             FinishApproachWhenStopped();
         }
 
+        private void UpdateFootsteps()
+        {
+            if (footstepsSource == null || footstepClips == null || footstepClips.Length == 0)
+                return;
+
+            if (IsFlying || DraftControlsMovement)
+            {
+                _distanceSinceLastStep = 0f;
+                return;
+            }
+
+            var speed = Velocity.magnitude;
+
+            if (speed < minFootstepSpeed)
+            {
+                _distanceSinceLastStep = 0f;
+                return;
+            }
+
+            _distanceSinceLastStep += speed * Time.deltaTime;
+
+            if (_distanceSinceLastStep < stepDistance)
+                return;
+
+            _distanceSinceLastStep %= Mathf.Max(0.1f, stepDistance);
+
+            PlayFootstep();
+        }
+
+        private void PlayFootstep()
+        {
+            int index = Random.Range(0, footstepClips.Length);
+
+            if (footstepClips.Length > 1 && index == _lastFootstepIndex)
+                index = (index + Random.Range(1, footstepClips.Length)) % footstepClips.Length;
+
+            _lastFootstepIndex = index;
+
+            var clip = footstepClips[index];
+
+            if (clip != null)
+                footstepsSource.PlayOneShot(clip);
+        }
+        
         private void ReportGroundWalk()
         {
             if (_groundWalkOrigin is not Vector2 origin) return;
@@ -429,6 +485,7 @@ namespace _Project.Develop.Gameplay.Player
             _pendingNpc = null;
             if (_agent.isOnNavMesh)
                 _agent.ResetPath();
+            _distanceSinceLastStep = 0f;
         }
 
         private void OnDestroy()

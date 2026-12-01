@@ -18,11 +18,14 @@ MonoBehaviour:
   - id: OpenNote
     title: "\u041E\u0442\u043A\u0440\u043E\u0439 \u0431\u043B\u043E\u043A\u043D\u043E\u0442"
     target: {fileID: 0}
-    eventType: 4
+    eventType: 8
+    unlockTarget: 0
     requiredAmount: 1
   reward:
-    dialogueNpc: {fileID: 0}
-    dialogue: {fileID: 0}
-    moodNpc: {fileID: 0}
+    fihReaction: 1
+    unlocks: 06000000i
+    dialogueNpc: {fileID: 11400000, guid: f31b22298e4380644907182ff629fa68, type: 2}
+    dialogue: {fileID: 7194093555672020370, guid: a1be37a90b9033842b8ab16268acaf5c, type: 3}
+    moodNpc: {fileID: 11400000, guid: f31b22298e4380644907182ff629fa68, type: 2}
     moodIncrease: 0
   surfaceStyle: {fileID: 0}
