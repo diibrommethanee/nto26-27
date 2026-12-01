@@ -16,7 +16,7 @@ MonoBehaviour:
   icon: {fileID: 21300000, guid: 75633984f4fa4d13bf8b1748d6827e3e, type: 3}
   type: 0
   sticker: 1
-  hypothesis: {fileID: 11400000, guid: 064e3386310ca4d4aa17d43cd01a59b9, type: 2}
+  hypothesis: {fileID: 0}
   reward:
     fihReaction: 2
     dialogueNpc: {fileID: 0}

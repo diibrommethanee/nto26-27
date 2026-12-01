@@ -1,4 +1,4 @@
-﻿using _Project.Develop.Data.Timeline;
+using _Project.Develop.Data.Timeline;
 using System;
 using _Project.Develop.Gameplay.Train;
 using _Project.Develop.Gameplay.Tea;
@@ -74,6 +74,9 @@ namespace _Project.Develop.Gameplay.Timeline
             TrySpendMinutes(_buffService.DialoguePointCostOverride ?? _settings.dialogueCostMinutes);
 
         public bool TrySpendAbilityTime() => TrySpendMinutes(_settings.abilityCostMinutes);
+
+        public bool TrySpendClueTime(bool isPickup) =>
+            TrySpendMinutes(isPickup ? _settings.pickupCostMinutes : _settings.traceCostMinutes);
 
         private bool TrySpendMinutes(int minutes)
         {

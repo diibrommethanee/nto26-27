@@ -1,6 +1,7 @@
 using _Project.Develop.Data.Evidence;
 using _Project.Develop.Gameplay.Input;
 using _Project.Develop.Gameplay.NPC;
+using _Project.Develop.Gameplay.Timeline;
 using UnityEngine;
 
 namespace _Project.Develop.Gameplay.Evidence
@@ -59,9 +60,11 @@ namespace _Project.Develop.Gameplay.Evidence
             _sprite.SetPropertyBlock(_propertyBlock);
         }
 
-        public bool Collect(EvidenceService evidenceService)
+        public bool Collect(EvidenceService evidenceService, DayService dayService)
         {
             if (IsCollected)
+                return false;
+            if (!evidenceService.HasClue(clue) && !dayService.TrySpendClueTime(IsPickup))
                 return false;
 
             SetCollectedOutline(true);

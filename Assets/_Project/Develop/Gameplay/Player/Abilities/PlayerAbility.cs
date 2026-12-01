@@ -115,15 +115,35 @@ namespace _Project.Develop.Gameplay.Player.Abilities
             if (_input.IsPointerOverUI || IsPointerOverCollectableClue())
                 return;
 
-            if (ActiveSkill == SelectedSkill)
+            if (ActiveSkill != SelectedSkill && !Available(_selectedIndex))
+                OnSwitchSkill(default);
+            ToggleSkill(_selectedIndex);
+        }
+
+        public void ToggleSkill(SkillType skill)
+        {
+            if (!isActiveAndEnabled || !_input.Actions.Player.UseSkill.enabled)
+                return;
+
+            int index = System.Array.FindIndex(_abilities, ability => ability.Skill == skill);
+            if (index >= 0)
+                ToggleSkill(index);
+        }
+
+        private void ToggleSkill(int index)
+        {
+            var ability = _abilities[index];
+            if (_active == ability)
             {
                 SetActiveSkill(null);
                 return;
             }
 
-            if (!Available(_selectedIndex)) OnSwitchSkill(default);
-            if (Available(_selectedIndex) && _dayService.TrySpendAbilityTime())
-                SetActiveSkill(_abilities[_selectedIndex]);
+            if (!Available(index) || !_dayService.TrySpendAbilityTime())
+                return;
+
+            _selectedIndex = index;
+            SetActiveSkill(ability);
         }
 
         public void StopHearing()

@@ -48,7 +48,7 @@ namespace _Project.Develop.Infrastructure.DI
             });
 
             var options = new MessagePipeOptions();
-            RegisterPlayer(builder, options);
+            RegisterPlayer(builder, options, sceneRoots);
             RegisterDayAndTea(builder, options);
             RegisterDialogue(builder, options);
             RegisterInvestigation(builder, options);
@@ -73,9 +73,10 @@ namespace _Project.Develop.Infrastructure.DI
             builder.Register<NextDayTransition>(Lifetime.Scoped);
         }
 
-        private void RegisterPlayer(IContainerBuilder builder, MessagePipeOptions options)
+        private void RegisterPlayer(IContainerBuilder builder, MessagePipeOptions options, GameObject[] sceneRoots)
         {
             builder.RegisterInstance(playerStats);
+            builder.RegisterInstance(sceneRoots.SelectMany(root => root.GetComponentsInChildren<PlayerAbility>(true)).Single());
             builder.RegisterEntryPoint<InputController>().AsSelf();
             builder.RegisterMessageBroker<ZoomModeChanged>(options);
             builder.RegisterMessageBroker<SavingVisibilityChanged>(options);
