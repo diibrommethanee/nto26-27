@@ -44,6 +44,19 @@ namespace _Project.Develop.Gameplay.Camera
         private Transform _entranceSubject;
         private float _entranceX;
         private float _entranceOffset;
+        private Transform _teaWindow;
+        private Vector3 _teaCenter;
+        private float _teaZoom;
+        private float _teaBlend;
+
+        public void FrameTeaWindow(Transform window, float zoom)
+        {
+            _teaWindow = window;
+            _teaZoom = zoom;
+        }
+
+        public void ReleaseTeaWindow() => _teaWindow = null;
+
 
         public void BeginEntranceShot(float entranceX, Transform subject)
         {
@@ -154,6 +167,18 @@ namespace _Project.Develop.Gameplay.Camera
             offset.y += _heldVerticalOffset;
             var zoom = _currentZoom;
             dialogue.Blend(_cinemachineCamera.Follow.position, _camera.aspect, ref offset, ref zoom);
+            _teaBlend = Mathf.MoveTowards(_teaBlend, _teaWindow ? 1f : 0f, Time.unscaledDeltaTime / 0.9f);
+            if (_teaWindow)
+                _teaCenter = _teaWindow.position;
+            if (_teaBlend > 0f)
+            {
+                float blend = Mathf.SmoothStep(0f, 1f, _teaBlend);
+                var windowOffset = _teaCenter - _cinemachineCamera.Follow.position;
+                windowOffset.z = offset.z;
+                offset = Vector3.Lerp(offset, windowOffset, blend);
+                zoom = Mathf.Lerp(zoom, _teaZoom, blend);
+            }
+
             _follow.FollowOffset = offset;
             ApplyZoom(zoom);
         }

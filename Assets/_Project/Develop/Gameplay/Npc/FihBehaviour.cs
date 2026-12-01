@@ -12,6 +12,9 @@ namespace _Project.Develop.Gameplay.Npc
     public class FihBehaviour : MonoBehaviour, ISavable, IAfterRestore
     {
         [SerializeField] private Transform player;
+        [SerializeField] private SpriteRenderer[] foregroundWalls;
+        [SerializeField, Min(0.1f)] private float wallClearance = 0.8f;
+        private bool _leavingWall;
         [SerializeField] private Vector2 kitchenDoor;
         [SerializeField] private Vector2 restaurantWindow;
         [Save] private FihReaction Reaction { get; set; }
@@ -31,7 +34,6 @@ namespace _Project.Develop.Gameplay.Npc
         private NpcMovement _movement;
         private NpcInteract _npc;
         private bool _followingPlayer;
-        private float _followTargetX;
         private QuestRewards _rewards;
         private Progression _progress;
         private DialogueRunner _dialogue;
@@ -39,6 +41,7 @@ namespace _Project.Develop.Gameplay.Npc
         private int _step;
         private float _wait;
         private bool _travelling;
+        private float _routeTargetX;
 
         [Inject]
         public void Construct(QuestRewards rewards, Progression progress, DialogueRunner dialogue)
@@ -73,6 +76,7 @@ namespace _Project.Develop.Gameplay.Npc
         {
             Reaction = reaction;
             _movement.Stop();
+            _followingPlayer = false;
             _step = 0;
             _wait = 0.6f;
             _travelling = false;
@@ -82,28 +86,34 @@ namespace _Project.Develop.Gameplay.Npc
 
         private void Update()
         {
-            if (_dialogue.IncludesSpeaker(_npc.Data) || (Observing && !_dialogue.IsRunning))
+            if (_leavingWall && _movement.IsMoving) return;
+            _leavingWall = false;
+            if (!_movement.IsMoving && TryLeaveWall()) return;
+
+            bool canFollow = _dialogue.IncludesSpeaker(_npc.Data) ||
+                (Observing && !_dialogue.IsRunning && Reaction == FihReaction.None);
+            if (_followingPlayer)
             {
-                float offset = player.position.x - _movement.Feet.x;
-                if (Mathf.Abs(offset) > maxPlayerDistance ||
-                    (_followingPlayer && _movement.IsMoving && Mathf.Abs(offset) > maxPlayerDistance - 1f))
+                if (canFollow && _movement.IsMoving) return;
+                _movement.Stop();
+                _followingPlayer = false;
+            }
+
+            var followDestination = _movement.Feet;
+            float offset = player.position.x - followDestination.x;
+            if (canFollow && Mathf.Abs(offset) > maxPlayerDistance)
+            {
+                followDestination.x = player.position.x - Mathf.Sign(offset) * (maxPlayerDistance - 1f);
+                if (TryGetWallSpan(followDestination.x, out float left, out float right))
+                    followDestination.x = player.position.x >= (left + right) * 0.5f ? right : left;
+
+                if (Mathf.Abs(followDestination.x - _movement.Feet.x) > 0.65f &&
+                    _progress.Accessible(_movement.Feet.x, followDestination.x) &&
+                    _movement.MoveTo(followDestination))
                 {
-                    var followDestination = _movement.Feet;
-                    followDestination.x = player.position.x - Mathf.Sign(offset) * (maxPlayerDistance - 1f);
-                    if (_followingPlayer && _movement.IsMoving && Mathf.Abs(followDestination.x - _followTargetX) < 1f)
-                        return;
-                    if (_progress.Accessible(_movement.Feet.x, followDestination.x) && _movement.MoveTo(followDestination))
-                    {
-                        _followingPlayer = true;
-                        _followTargetX = followDestination.x;
-                        _travelling = false;
-                        return;
-                    }
-                }
-                else if (_followingPlayer)
-                {
-                    if (_movement.IsMoving) _movement.Stop();
-                    _followingPlayer = false;
+                    _followingPlayer = true;
+                    _travelling = false;
+                    return;
                 }
             }
             if (!Observing) return;
@@ -125,7 +135,7 @@ namespace _Project.Develop.Gameplay.Npc
             if (_travelling)
             {
                 if (Reaction == FihReaction.InspectKitchen && _step == 0 &&
-                    Mathf.Abs(_movement.Feet.x - kitchenDoor.x) < 0.6f)
+                    Mathf.Abs(_movement.Feet.x - _routeTargetX) < 0.65f)
                     KitchenVisited = true;
                 _travelling = false;
                 _step++;
@@ -150,12 +160,66 @@ namespace _Project.Develop.Gameplay.Npc
             else if (_step == 0 && Reaction == FihReaction.ApproachPlayer)
                 destination.x = player.position.x + (player.position.x < _movement.Feet.x ? 1.5f : -1.5f);
 
-            if (!_progress.Accessible(_movement.Feet.x, destination.x))
-                destination = restaurantWindow;
-            destination = KeepNearPlayer(destination);
+            bool inspectingKitchen = _step == 0 && Reaction == FihReaction.InspectKitchen;
+            if (!inspectingKitchen)
+            {
+                if (!_progress.Accessible(_movement.Feet.x, destination.x))
+                    destination = restaurantWindow;
+                destination = KeepNearPlayer(destination);
+            }
+            if (TryGetWallSpan(destination.x, out float leftEdge, out float rightEdge))
+                destination.x = destination.x >= _movement.Feet.x ? rightEdge : leftEdge;
+            _routeTargetX = destination.x;
             _travelling = Mathf.Abs(destination.x - _movement.Feet.x) > 0.45f &&
                 _progress.Accessible(_movement.Feet.x, destination.x) && _movement.MoveTo(destination);
             if (!_travelling) { _step++; _wait = 1f; }
+        }
+
+        private bool TryLeaveWall()
+        {
+            float x = _movement.Feet.x;
+            if (!TryGetWallSpan(x, out float left, out float right)) return false;
+
+            bool nearerLeft = x - left < right - x;
+            _leavingWall = TryStepOut(nearerLeft ? left : right) ||
+                           TryStepOut(nearerLeft ? right : left);
+            return _leavingWall;
+        }
+
+        private bool TryGetWallSpan(float x, out float left, out float right)
+        {
+            left = right = x;
+            // Adjacent carriage walls can overlap. Step clear of the whole group.
+            for (int pass = 0; pass < foregroundWalls.Length; pass++)
+            {
+                float previousLeft = left;
+                float previousRight = right;
+                foreach (var wall in foregroundWalls)
+                {
+                    if (!wall.enabled || !wall.gameObject.activeInHierarchy) continue;
+                    var bounds = wall.bounds;
+                    float min = bounds.min.x - wallClearance;
+                    float max = bounds.max.x + wallClearance;
+                    if (min > right || max < left) continue;
+                    left = Mathf.Min(left, min);
+                    right = Mathf.Max(right, max);
+                }
+                if (left == previousLeft && right == previousRight) break;
+            }
+            if (left == right) return false;
+
+            // Leave room for NavMesh sampling at the destination.
+            left -= 0.65f;
+            right += 0.65f;
+            return true;
+        }
+
+        private bool TryStepOut(float x)
+        {
+            var target = _movement.Feet;
+            if (!_progress.Accessible(target.x, x)) return false;
+            target.x = x;
+            return _movement.MoveTo(target);
         }
 
         private void ObservePlayer()
@@ -204,6 +268,8 @@ namespace _Project.Develop.Gameplay.Npc
                     break;
             }
             destination = KeepNearPlayer(destination);
+            if (TryGetWallSpan(destination.x, out float left, out float right))
+                destination.x = _movement.Feet.x <= destination.x ? left : right;
             if (Mathf.Abs(destination.x - _movement.Feet.x) > 0.45f &&
                 _progress.Accessible(_movement.Feet.x, destination.x) && _movement.MoveTo(destination) &&
                 action == SocialAction.GiveSpace)

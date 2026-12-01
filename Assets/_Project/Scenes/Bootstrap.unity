@@ -494,8 +494,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
-  m_Material: {fileID: 2100000, guid: c88330333f527b14ba25d2b6e4c35bdf, type: 2}
-  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_Material: {fileID: 0}
+  m_Color: {r: 0.4915713, g: 0.43284976, b: 0.6698113, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -790,7 +790,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &174021688
 RectTransform:
   m_ObjectHideFlags: 0
@@ -839,8 +839,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4291094266
-  m_fontColor: {r: 0.98, g: 0.9, b: 0.77, a: 1}
+    rgba: 4294967295
+  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -3456,7 +3456,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 90f7840ad6e9b4e49950f79ac66cdeb7, type: 3}
   m_Name: 
   m_EditorClassIdentifier: UI::_Project.Develop.UI.UIEffects
-  effects: 16
+  effects: 128
   unscaledTime: 1
   hoverScale: 1.1
   pressScale: 0.9
@@ -3471,8 +3471,8 @@ MonoBehaviour:
   breathingDuration: 1
   wobbleAngle: 3
   wobbleDuration: 0.08
-  positionTilt: {x: 8, y: 8}
-  rotationTilt: {x: 20, y: 20}
+  positionTilt: {x: 2, y: 2}
+  rotationTilt: {x: 6, y: 6}
   smoothTilt: 8
 --- !u!1 &655693448
 GameObject:
@@ -5451,16 +5451,16 @@ RectTransform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 866363472}
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 0.92105263, y: 0.92105263, z: 0.92105263}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 1891272316}
+  m_Father: {fileID: 1449390946}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 0, y: 42.105267}
   m_SizeDelta: {x: 1571, y: 740}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &866363474
@@ -7606,7 +7606,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!114 &1379865666
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -8178,13 +8178,14 @@ RectTransform:
   m_LocalScale: {x: 0.76, y: 0.76, z: 0.76}
   m_ConstrainProportionsScale: 0
   m_Children:
+  - {fileID: 866363473}
   - {fileID: 483123199}
   - {fileID: 174021688}
   m_Father: {fileID: 1379865669}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 0, y: -32}
   m_SizeDelta: {x: 100, y: 100}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!225 &1449390947
@@ -10244,8 +10245,7 @@ RectTransform:
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 0.7, y: 0.7, z: 0.7}
   m_ConstrainProportionsScale: 0
-  m_Children:
-  - {fileID: 866363473}
+  m_Children: []
   m_Father: {fileID: 1379865669}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
@@ -11601,16 +11601,16 @@ MonoBehaviour:
   m_EditorClassIdentifier: UI::_Project.Develop.UI.UIEffects
   effects: 3
   unscaledTime: 1
-  hoverScale: 1.1
-  pressScale: 0.9
-  scaleDuration: 0.15
+  hoverScale: 1.03
+  pressScale: 0.97
+  scaleDuration: 0.1
   tiltAmount: 8
   moveAmount: 10
   smoothSpeed: 12
   fixHover: 1
-  floatDistance: 5
+  floatDistance: 10
   floatDuration: 1
-  breathingScale: 1.02
+  breathingScale: 1.05
   breathingDuration: 1
   wobbleAngle: 3
   wobbleDuration: 0.08
@@ -11631,16 +11631,16 @@ MonoBehaviour:
   m_EditorClassIdentifier: UI::_Project.Develop.UI.UIEffects
   effects: 3
   unscaledTime: 1
-  hoverScale: 1.1
-  pressScale: 0.9
-  scaleDuration: 0.15
+  hoverScale: 1.03
+  pressScale: 0.97
+  scaleDuration: 0.1
   tiltAmount: 8
   moveAmount: 10
   smoothSpeed: 12
   fixHover: 1
-  floatDistance: 5
+  floatDistance: 10
   floatDuration: 1
-  breathingScale: 1.02
+  breathingScale: 1.05
   breathingDuration: 1
   wobbleAngle: 3
   wobbleDuration: 0.08

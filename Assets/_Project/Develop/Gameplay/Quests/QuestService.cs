@@ -78,6 +78,8 @@ namespace _Project.Develop.Gameplay.Quests
         public void AfterRestore()
         {
             _questsAtDayStart ??= _completedQuests.Count;
+            foreach (var progress in _activeQuests.ToArray())
+                if (progress.Data.countExistingEvidence) FinishSatisfiedSteps(progress);
             var tracked = _restoredTrackedKey == null ? null : AllQuests
                 .FirstOrDefault(quest => CheckpointCatalog.Instance.Key(quest.Data) == _restoredTrackedKey);
             _restoredTrackedKey = null;
@@ -171,7 +173,7 @@ namespace _Project.Develop.Gameplay.Quests
             _activeQuests.Add(progress);
             Track(progress);
             _questStartedPublisher.Publish(new QuestStartedEvent(data));
-            FinishUnlockedSteps(progress);
+            FinishSatisfiedSteps(progress);
             ActiveTargetsChanged?.Invoke();
             return true;
         }
@@ -225,12 +227,12 @@ namespace _Project.Develop.Gameplay.Quests
                         if (!_activeQuests.Contains(quest)) continue;
                         if (evt.Type == QuestEventType.TargetUnlocked)
                         {
-                            changed |= FinishUnlockedSteps(quest);
+                            changed |= FinishSatisfiedSteps(quest);
                         }
                         else if (quest.CurrentStep is { } step && step.TryComplete(evt.Type, evt.Target))
                         {
                             FinishStep(quest);
-                            FinishUnlockedSteps(quest);
+                            FinishSatisfiedSteps(quest);
                             changed = true;
                         }
                     }
@@ -243,17 +245,32 @@ namespace _Project.Develop.Gameplay.Quests
             }
         }
 
-        private bool FinishUnlockedSteps(QuestProgress quest)
+        private bool FinishSatisfiedSteps(QuestProgress quest)
         {
             bool changed = false;
-            while (_activeQuests.Contains(quest) && quest.CurrentStep is { } step && step.Data.UsesUnlockTarget
-                && _progression.IsOpen(step.Data.unlockTarget))
+            while (_activeQuests.Contains(quest) && quest.CurrentStep is { } step && IsSatisfiedByProgress(quest.Data, step.Data))
             {
-                step.TryComplete(QuestEventType.TargetUnlocked, null);
+                step.RestoreAmount(step.Data.RequiredAmount);
                 FinishStep(quest);
                 changed = true;
             }
             return changed;
+        }
+
+        private bool IsSatisfiedByProgress(Quest quest, QuestStep step)
+        {
+            if (step.UsesUnlockTarget)
+                return _progression.IsOpen(step.unlockTarget);
+
+            return quest.countExistingEvidence && step.RequiredAmount == 1 && (step.eventType switch
+            {
+                QuestEventType.ClueCollected => step.target is Clue clue && _evidence.HasClue(clue),
+                QuestEventType.HypothesisCollected => step.target is Hypothesis page &&
+                    _evidence.UnlockedHypotheses.Contains(page),
+                QuestEventType.HypothesisPassed => step.target is Hypothesis hypothesis &&
+                    _evidence.HasSolvedHypothesis(hypothesis),
+                _ => false
+            });
         }
 
         private void FinishStep(QuestProgress quest)
