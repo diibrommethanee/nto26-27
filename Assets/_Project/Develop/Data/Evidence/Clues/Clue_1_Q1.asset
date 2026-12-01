@@ -10,19 +10,20 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: afc2bb3f2c5d41ff9e707995b1f78198, type: 3}
-  m_Name: Draught
+  m_Name: Clue_1_Q1
   m_EditorClassIdentifier: Data::_Project.Develop.Data.Evidence.WordClue
-  title: "\u0420\u0435\u0446\u0435\u043F\u0442 \u0443\u043D\u0435\u0441\u043B\u043E \u0441\u043A\u0432\u043E\u0437\u043D\u044F\u043A\u043E\u043C"
+  title: "\u0421\u0442\u0430\u0440\u044B\u0439 \u0444\u0430\u043C\u0438\u043B\u044C\u043D\u044B\u0439 \u0440\u0435\u0446\u0435\u043F\u0442"
   icon: {fileID: 0}
   type: 0
   sticker: 0
-  hypothesis: {fileID: 0}
+  hypothesis: {fileID: 11400000, guid: e1ad888983b77bc40b21d51f4125c33c, type: 2}
   reward:
     unlocks: 
+    fihReaction: 0
     dialogueNpc: {fileID: 0}
     dialogue: {fileID: 0}
     moodNpc: {fileID: 0}
     moodIncrease: 0
-  fillWord: "\u0441\u043A\u0432\u043E\u0437\u043D\u044F\u043A"
+  fillWord: "\u0441\u0442\u0440\u043E\u0433\u043E \u043F\u043E \u0437\u0430\u043F\u0438\u0441\u0438"
   fillIndex: 0
-  text: "\u0420\u0435\u0446\u0435\u043F\u0442 \u0443\u043D\u0435\u0441\u043B\u043E \u0441\u043A\u0432\u043E\u0437\u043D\u044F\u043A\u043E\u043C"
+  text: "\u0421\u0442\u0430\u0440\u044B\u0439 \u0444\u0430\u043C\u0438\u043B\u044C\u043D\u044B\u0439 \u0440\u0435\u0446\u0435\u043F\u0442"

@@ -47,8 +47,8 @@ MonoBehaviour:
           serializedVersion: 2
           x: 61.333336
           y: 155.33333
-          width: 1049.9999
-          height: 389.3333
+          width: 887.3334
+          height: 383.3333
         m_GraphElementMetaData:
         - m_Guid:
             m_Value0: 15664753290531121307
@@ -126,8 +126,12 @@ MonoBehaviour:
           rid: -2
         m_State: 0
         m_InputConstantsById:
-          m_KeyList: []
-          m_ValueList: []
+          m_KeyList:
+          - __option_ResumeAfterExit
+          - ReturnDialogue
+          m_ValueList:
+          - rid: 5233626993034002448
+          - rid: 5233626993034002449
         m_InputPortInfos:
           expandedPortsById:
             m_KeyList: []
@@ -172,6 +176,7 @@ MonoBehaviour:
           - Hypothesis
           - PublishTalked
           - MoodChange
+          - SceneEvent
           m_ValueList:
           - rid: 3967460749053264018
           - rid: 3967460749053264019
@@ -181,6 +186,7 @@ MonoBehaviour:
           - rid: 3967460749053264023
           - rid: 3967460749053264024
           - rid: 3967460749053264025
+          - rid: 5233626993034002450
         m_InputPortInfos:
           expandedPortsById:
             m_KeyList: []
@@ -338,3 +344,15 @@ MonoBehaviour:
     - rid: 3967460749053264030
       type: {class: EndNode, ns: _Project.Develop.Editor.Dialogue, asm: Assembly-CSharp-Editor}
       data: 
+    - rid: 5233626993034002448
+      type: {class: 'Constant`1[[System.Boolean, mscorlib]]', ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
+      data:
+        m_Value: 1
+    - rid: 5233626993034002449
+      type: {class: 'Constant`1[[_Project.Develop.Data.Dialogue.DialogueDefinition, Data]]', ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
+      data:
+        m_Value: {fileID: 0}
+    - rid: 5233626993034002450
+      type: {class: 'Constant`1[[System.String, mscorlib]]', ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
+      data:
+        m_Value: 

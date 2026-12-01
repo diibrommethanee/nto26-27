@@ -10,16 +10,19 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: da17eec0d0f28fe4495b77af2b0f2a5f, type: 3}
-  m_Name: OpenWindow
+  m_Name: Clue_2_Q1
   m_EditorClassIdentifier: Data::_Project.Develop.Data.Evidence.Clue
-  title: "\u041E\u043A\u043D\u043E \u0431\u044B\u043B\u043E \u043E\u0442\u043A\u0440\u044B\u0442\u043E"
+  title: "\u041F\u043E\u043C\u0435\u0442\u043A\u0438 \u0424\u0435\u0439\u044F"
   icon: {fileID: 0}
   type: 0
   sticker: 0
   hypothesis: {fileID: 0}
   reward:
-    dialogueNpc: {fileID: 11400000, guid: 2a7fdbfeba54b584da5b48e813688e3b, type: 2}
+    unlocks: 
+    fihReaction: 0
+    dialogueNpc: {fileID: 0}
     dialogue: {fileID: 0}
     moodNpc: {fileID: 0}
     moodIncrease: 0
-  fillWord: "\u043E\u0442\u043A\u0440\u044B\u0442\u043E\u0435 \u043E\u043A\u043D\u043E"
+  fillWord: 
+  fillIndex: 0

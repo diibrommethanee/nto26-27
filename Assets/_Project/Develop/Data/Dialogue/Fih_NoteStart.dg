@@ -52,7 +52,7 @@ MonoBehaviour:
           x: -707.3333
           y: 175.33333
           width: 2100.6665
-          height: 399.3333
+          height: 408.6667
         m_GraphElementMetaData:
         - m_Guid:
             m_Value0: 123237456140603396
@@ -212,6 +212,7 @@ MonoBehaviour:
           - PublishTalked
           - MoodChange
           - Hypothesis
+          - SceneEvent
           m_ValueList:
           - rid: 3967460729282625633
           - rid: 3967460729282625634
@@ -221,6 +222,7 @@ MonoBehaviour:
           - rid: 3967460729282625638
           - rid: 3967460729282625639
           - rid: 3967460729282625803
+          - rid: 5233626993034002451
         m_InputPortInfos:
           expandedPortsById:
             m_KeyList: []
@@ -334,6 +336,7 @@ MonoBehaviour:
           - PublishTalked
           - MoodChange
           - Hypothesis
+          - SceneEvent
           m_ValueList:
           - rid: 3967460729282625669
           - rid: 3967460729282625670
@@ -341,6 +344,7 @@ MonoBehaviour:
           - rid: 3967460729282625672
           - rid: 3967460729282625673
           - rid: 3967460729282625805
+          - rid: 5233626993034002452
         m_InputPortInfos:
           expandedPortsById:
             m_KeyList: []
@@ -485,6 +489,7 @@ MonoBehaviour:
           - Hypothesis
           - PublishTalked
           - MoodChange
+          - SceneEvent
           m_ValueList:
           - rid: 3967460866911633546
           - rid: 3967460866911633547
@@ -494,6 +499,7 @@ MonoBehaviour:
           - rid: 3967460866911633551
           - rid: 3967460866911633552
           - rid: 3967460866911633553
+          - rid: 5233626993034002453
         m_InputPortInfos:
           expandedPortsById:
             m_KeyList: []
@@ -608,3 +614,15 @@ MonoBehaviour:
           m_PortDirection: 1
           m_PortOrientation: 0
           m_Title: 
+    - rid: 5233626993034002451
+      type: {class: 'Constant`1[[System.String, mscorlib]]', ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
+      data:
+        m_Value: 
+    - rid: 5233626993034002452
+      type: {class: 'Constant`1[[System.String, mscorlib]]', ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
+      data:
+        m_Value: 
+    - rid: 5233626993034002453
+      type: {class: 'Constant`1[[System.String, mscorlib]]', ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
+      data:
+        m_Value: 

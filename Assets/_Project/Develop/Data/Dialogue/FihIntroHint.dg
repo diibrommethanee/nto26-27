@@ -45,10 +45,10 @@ MonoBehaviour:
         m_LocalSubgraphs: []
         m_LastKnownBounds:
           serializedVersion: 2
-          x: 143
+          x: 142.66667
           y: 186
-          width: 1105
-          height: 400
+          width: 1108.0001
+          height: 426
         m_GraphElementMetaData:
         - m_Guid:
             m_Value0: 8093494508867214658
@@ -176,6 +176,7 @@ MonoBehaviour:
           - Hypothesis
           - PublishTalked
           - MoodChange
+          - SceneEvent
           m_ValueList:
           - rid: 3967460749053263987
           - rid: 3967460749053263988
@@ -185,6 +186,7 @@ MonoBehaviour:
           - rid: 3967460749053263992
           - rid: 3967460749053263993
           - rid: 3967460749053263994
+          - rid: 5233626993034002454
         m_InputPortInfos:
           expandedPortsById:
             m_KeyList: []
@@ -342,6 +344,10 @@ MonoBehaviour:
     - rid: 3967460749053263999
       type: {class: EndNode, ns: _Project.Develop.Editor.Dialogue, asm: Assembly-CSharp-Editor}
       data: 
+    - rid: 5233626993034002454
+      type: {class: 'Constant`1[[System.String, mscorlib]]', ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
+      data:
+        m_Value: 
     - rid: 5539972448036585727
       type: {class: 'Constant`1[[System.Boolean, mscorlib]]', ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
       data:

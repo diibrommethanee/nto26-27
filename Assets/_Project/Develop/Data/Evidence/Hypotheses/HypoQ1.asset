@@ -17,16 +17,26 @@ MonoBehaviour:
   - type: 0
     text: 
     correctClue: {fileID: 0}
+  - type: 1
+    text: "\u0412\u043D\u0443\u043A"
+    correctClue: {fileID: 11400000, guid: 8d0d029fd4e609d4aad13000c2fc277c, type: 2}
   - type: 0
-    text: 
+    text: "\u043F\u0440\u0438\u0433\u043E\u0442\u043E\u0432\u0438\u043B \u041F\u0438\u0440\u043E\u0433"
     correctClue: {fileID: 0}
+  - type: 1
+    text: 
+    correctClue: {fileID: 11400000, guid: 97356c7600b7f584b9e0c6088dec719d, type: 2}
   - type: 0
-    text: 
-    correctClue: {fileID: 0}
-  - type: 0
-    text: 
-    correctClue: {fileID: 0}
+    text: ", \u043D\u043E \u043D\u0435 \u0434\u043E\u0431\u0430\u0432\u0438\u043B"
+    correctClue: {fileID: 11400000, guid: 97356c7600b7f584b9e0c6088dec719d, type: 2}
+  - type: 1
+    text: ", \u043D\u043E \u043D\u0435 \u0434\u043E\u0431\u0430\u0432\u0438\u043B"
+    correctClue: {fileID: 11400000, guid: 8d14e392695920945979d69f498b2094, type: 2}
+  - type: 1
+    text: ", \u043D\u043E \u043D\u0435 \u0434\u043E\u0431\u0430\u0432\u0438\u043B"
+    correctClue: {fileID: 11400000, guid: 8d14e392695920945979d69f498b2094, type: 2}
   reward:
+    unlocks: 
     fihReaction: 3
     dialogueNpc: {fileID: 0}
     dialogue: {fileID: 0}

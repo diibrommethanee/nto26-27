@@ -931,10 +931,10 @@ MonoBehaviour:
         m_LocalSubgraphs: []
         m_LastKnownBounds:
           serializedVersion: 2
-          x: -1460
-          y: 475
-          width: 3781
-          height: 383
+          x: -1460.6667
+          y: 475.33334
+          width: 3784.0002
+          height: 407.99997
         m_GraphElementMetaData:
         - m_Guid:
             m_Value0: 11638666581856022527
