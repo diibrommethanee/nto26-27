@@ -1,3 +1,4 @@
+using _Project.Develop.Data.Questing.Rewards;
 using _Project.Develop.Data.Dialogue;
 using System;
 using System.Collections.Generic;
@@ -12,7 +13,7 @@ using UnityEngine;
 
 namespace _Project.Develop.Editor.Dialogue
 {
-    [ScriptedImporter(17, DialogueGraph.AssetExtension)]
+    [ScriptedImporter(18, DialogueGraph.AssetExtension)]
     public class DialogueGraphImporter : ScriptedImporter
     {
         public override void OnImportAsset(AssetImportContext ctx)
@@ -45,6 +46,7 @@ namespace _Project.Develop.Editor.Dialogue
                     switch (node)
                     {
                         case StartNode:
+                        case IConstantNode:
                             break;
 
                         case DialogueNodeBase:
@@ -61,6 +63,7 @@ namespace _Project.Develop.Editor.Dialogue
                                 sceneEventId = ReadText(node, "SceneEvent"),
                                 publishTalked = ReadValue<bool>(node, "PublishTalked"),
                                 moodChange = ReadValue<int>(node, "MoodChange"),
+                                unlocks = ReadUnlocks(node),
                                 nextNodeId = ReadNextNodeId(node)
                             });
                             break;
@@ -162,6 +165,24 @@ namespace _Project.Develop.Editor.Dialogue
         private static string ReadText(INode node, string portName)
         {
             return ReadValue<string>(node, portName) ?? string.Empty;
+        }
+
+        private static UnlockTarget[] ReadUnlocks(INode node)
+        {
+            var port = node.GetInputPortByName("Unlocks");
+            if (port == null)
+                return Array.Empty<UnlockTarget>();
+
+            if (!port.IsConnected)
+                return port.TryGetValue<UnlockTarget[]>(out var inline) && inline != null
+                    ? inline
+                    : Array.Empty<UnlockTarget>();
+
+            if (port.FirstConnectedPort?.GetNode() is IConstantNode constant &&
+                constant.TryGetValue<UnlockTarget[]>(out var connected))
+                return connected ?? Array.Empty<UnlockTarget>();
+
+            throw new InvalidOperationException("Unlocks requires an UnlockTarget array constant.");
         }
 
         private static T ReadValue<T>(INode node, string portName)

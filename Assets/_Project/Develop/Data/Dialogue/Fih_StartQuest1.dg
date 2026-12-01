@@ -34,10 +34,12 @@ MonoBehaviour:
         - rid: 3967460729282625696
         - rid: 3967460729282625706
         - rid: 3967460749053264001
+        - rid: 5539972500339818988
         m_GraphWireModels:
         - rid: 3967460729282625697
         - rid: 3967460749053264010
         - rid: 3967460866911633601
+        - rid: 5539972500339818992
         m_GraphStickyNoteModels: []
         m_GraphPlacematModels: []
         m_GraphVariableModels: []
@@ -48,9 +50,9 @@ MonoBehaviour:
         m_LastKnownBounds:
           serializedVersion: 2
           x: -394
-          y: 67
+          y: 69
           width: 1682
-          height: 402
+          height: 606
         m_GraphElementMetaData:
         - m_Guid:
             m_Value0: 9615528557825577674
@@ -108,6 +110,22 @@ MonoBehaviour:
             Hash: f6a8e5f142f69a0d8db63ddafbde3122
           m_Category: 2
           m_Index: 2
+        - m_Guid:
+            m_Value0: 9691579294384083072
+            m_Value1: 4647064137039331629
+          m_HashGuid:
+            serializedVersion: 2
+            Hash: 80504b2205687f862dc1af2036b07d40
+          m_Category: 0
+          m_Index: 4
+        - m_Guid:
+            m_Value0: 912987749409561135
+            m_Value1: 12275604754091663224
+          m_HashGuid:
+            serializedVersion: 2
+            Hash: 2f1ad7578595ab0c78dfba227cb55baa
+          m_Category: 2
+          m_Index: 3
         m_EntryPoint:
           rid: 3967460729282625694
         m_Graph:
@@ -195,6 +213,7 @@ MonoBehaviour:
           - MoodChange
           - Hypothesis
           - SceneEvent
+          - Unlocks
           m_ValueList:
           - rid: 3967460729282625698
           - rid: 3967460729282625699
@@ -205,6 +224,7 @@ MonoBehaviour:
           - rid: 3967460729282625704
           - rid: 3967460729282625806
           - rid: 4863429785315180747
+          - rid: 5539972500339818974
         m_InputPortInfos:
           expandedPortsById:
             m_KeyList: []
@@ -340,7 +360,7 @@ MonoBehaviour:
           serializedVersion: 2
           Hash: ef93afbfc6b65730a06b8d71ae860b76
         m_Version: 2
-        m_Position: {x: 459.15833, y: 66.829994}
+        m_Position: {x: 454.81042, y: 70.308235}
         m_Title: 
         m_Tooltip: 
         m_NodePreviewModel:
@@ -355,6 +375,7 @@ MonoBehaviour:
           - PublishTalked
           - MoodChange
           - SceneEvent
+          - Unlocks
           m_ValueList:
           - rid: 3967460749053264003
           - rid: 3967460749053264004
@@ -363,6 +384,7 @@ MonoBehaviour:
           - rid: 3967460749053264007
           - rid: 3967460749053264008
           - rid: 4863429785315180748
+          - rid: 5539972500339818975
         m_InputPortInfos:
           expandedPortsById:
             m_KeyList: []
@@ -485,3 +507,94 @@ MonoBehaviour:
       type: {class: 'Constant`1[[System.String, mscorlib]]', ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
       data:
         m_Value: 
+    - rid: 5539972500339818974
+      type: {class: 'Constant`1[[_Project.Develop.Data.Questing.Rewards.UnlockTarget[], Data]]', ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
+      data:
+        m_Value: 
+    - rid: 5539972500339818975
+      type: {class: 'Constant`1[[_Project.Develop.Data.Questing.Rewards.UnlockTarget[], Data]]', ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
+      data:
+        m_Value: 
+    - rid: 5539972500339818988
+      type: {class: ConstantNodeModelImp, ns: Unity.GraphToolkit.Editor.Implementation, asm: UnityEditor.GraphToolkitModule}
+      data:
+        m_Guid:
+          m_Value0: 9691579294384083072
+          m_Value1: 4647064137039331629
+        m_HashGuid:
+          serializedVersion: 2
+          Hash: 80504b2205687f862dc1af2036b07d40
+        m_Version: 2
+        m_Position: {x: 148.431, y: 549.45184}
+        m_Title: 
+        m_Tooltip: 
+        m_NodePreviewModel:
+          rid: -2
+        m_State: 0
+        m_InputConstantsById:
+          m_KeyList:
+          - __option_collectionSizeOption
+          - collectionReference
+          m_ValueList:
+          - rid: 5539972500339818989
+          - rid: 5539972500339818990
+        m_InputPortInfos:
+          expandedPortsById:
+            m_KeyList:
+            - collectionReference
+            m_ValueList: 01y
+        m_OutputPortInfos:
+          expandedPortsById:
+            m_KeyList: []
+            m_ValueList: 
+        m_Collapsed: 0
+        m_CurrentModeIndex: 0
+        m_ElementColor:
+          m_Color: {r: 0, g: 0, b: 0, a: 0}
+          m_HasUserColor: 0
+        m_Value:
+          rid: 5539972500339818991
+    - rid: 5539972500339818989
+      type: {class: 'Constant`1[[System.Int32, mscorlib]]', ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
+      data:
+        m_Value: 1
+    - rid: 5539972500339818990
+      type: {class: 'Constant`1[[_Project.Develop.Data.Questing.Rewards.UnlockTarget[], Data]]', ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
+      data:
+        m_Value: 
+    - rid: 5539972500339818991
+      type: {class: 'Constant`1[[_Project.Develop.Data.Questing.Rewards.UnlockTarget[], Data]]', ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
+      data:
+        m_Value: 06000000i
+    - rid: 5539972500339818992
+      type: {class: WireModel, ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
+      data:
+        m_Guid:
+          m_Value0: 912987749409561135
+          m_Value1: 12275604754091663224
+        m_HashGuid:
+          serializedVersion: 2
+          Hash: 2f1ad7578595ab0c78dfba227cb55baa
+        m_Version: 2
+        m_FromPortReference:
+          m_NodeModelGuid:
+            m_Value0: 9691579294384083072
+            m_Value1: 4647064137039331629
+          m_NodeModelHashGuid:
+            serializedVersion: 2
+            Hash: 80504b2205687f862dc1af2036b07d40
+          m_UniqueId: Output_0
+          m_PortDirection: 2
+          m_PortOrientation: 0
+          m_Title: Out
+        m_ToPortReference:
+          m_NodeModelGuid:
+            m_Value0: 3483453801530102767
+            m_Value1: 8506040405006838688
+          m_NodeModelHashGuid:
+            serializedVersion: 2
+            Hash: ef93afbfc6b65730a06b8d71ae860b76
+          m_UniqueId: Unlocks
+          m_PortDirection: 1
+          m_PortOrientation: 0
+          m_Title: Unlocks

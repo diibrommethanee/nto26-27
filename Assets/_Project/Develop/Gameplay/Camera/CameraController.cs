@@ -169,7 +169,7 @@ namespace _Project.Develop.Gameplay.Camera
             dialogue.Blend(_cinemachineCamera.Follow.position, _camera.aspect, ref offset, ref zoom);
             _teaBlend = Mathf.MoveTowards(_teaBlend, _teaWindow ? 1f : 0f, Time.unscaledDeltaTime / 0.9f);
             if (_teaWindow)
-                _teaCenter = _teaWindow.position;
+                _teaCenter = _teaWindow.position + Vector3.down * 0.35f;
             if (_teaBlend > 0f)
             {
                 float blend = Mathf.SmoothStep(0f, 1f, _teaBlend);

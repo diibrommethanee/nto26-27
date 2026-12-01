@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: FlourUnderCupboard
   m_EditorClassIdentifier: Data::_Project.Develop.Data.Evidence.Clue
   title: "\u041C\u0443\u043A\u0430 \u043F\u043E\u0434 \u0448\u043A\u0430\u0444\u043E\u043C"
-  icon: {fileID: 21300000, guid: b1ed12c05601a4943b275f09d2da1279, type: 3}
+  icon: {fileID: 21300000, guid: 75633984f4fa4d13bf8b1748d6827e3e, type: 3}
   type: 0
   sticker: 0
   hypothesis: {fileID: 11400000, guid: e1ad888983b77bc40b21d51f4125c33c, type: 2}

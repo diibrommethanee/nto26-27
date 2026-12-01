@@ -1,3 +1,4 @@
+using _Project.Develop.Data.Questing.Rewards;
 using System;
 using _Project.Develop.Data.Dialogue;
 using _Project.Develop.Data.Evidence;
@@ -38,6 +39,7 @@ namespace _Project.Develop.Editor.Dialogue
             context.AddInputPort<string>("Text").AsTextArea(5, 8).Build();
 
             context.AddInputPort<Quest>("Quest").WithDisplayName("Quest").Build();
+            context.AddInputPort<UnlockTarget[]>("Unlocks").WithDefaultValue(Array.Empty<UnlockTarget>()).Build();
             
             context.AddInputPort<Clue>("Evidence").WithDisplayName("Clue").Build();
             context.AddInputPort<Hypothesis>("Hypothesis").Build();

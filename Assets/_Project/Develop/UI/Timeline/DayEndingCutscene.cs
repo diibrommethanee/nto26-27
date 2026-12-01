@@ -70,6 +70,7 @@ namespace _Project.Develop.UI.Timeline
         private Vector2 _actionPosition;
         private Tween _summaryTween;
         private Sequence _transition;
+        private Image _windowCurtain;
 
         private const float FadeIn = .65f;
         private const float FadeOut = .45f;
@@ -101,6 +102,17 @@ namespace _Project.Develop.UI.Timeline
             _actionFade = GetFadeGroup(newDayButton.gameObject);
             _actionRect = (RectTransform)newDayButton.transform;
             _actionPosition = _actionRect.anchoredPosition;
+
+            var curtain = new GameObject("Tea window fade", typeof(RectTransform), typeof(Image));
+            var curtainRect = (RectTransform)curtain.transform;
+            curtainRect.SetParent(teaStage.transform, false);
+            curtainRect.anchorMin = Vector2.zero;
+            curtainRect.anchorMax = Vector2.one;
+            curtainRect.offsetMin = Vector2.zero;
+            curtainRect.offsetMax = Vector2.zero;
+            _windowCurtain = curtain.GetComponent<Image>();
+            _windowCurtain.color = Color.black;
+            curtain.SetActive(false);
 
             if (teaMiniGame != null)
                 teaMiniGame.Completed += OnTeaCompleted;
@@ -155,12 +167,13 @@ namespace _Project.Develop.UI.Timeline
             _input.SetCutsceneActive(true);
 
             if (teaStage != null) teaStage.SetActive(true);
-            _notebookFade.alpha = 1f;
+            _notebookFade.alpha = 0f;
             _summaryFade.alpha = 0f;
             PopulateNotebook();
+            notebookSummary.gameObject.SetActive(true);
             SetNotebookGroupActive(true);
             _summaryTween = Tween.Alpha(_summaryFade, 1f, .65f, Ease.OutCubic,
-                startDelay: 1.05f, useUnscaledTime: true);
+                startDelay: .25f, useUnscaledTime: true);
             SetTeaCeremonyGroupActive(false);
             if (teaMiniGame != null) teaMiniGame.HideImmediate();
 
@@ -177,6 +190,7 @@ namespace _Project.Develop.UI.Timeline
                 _director.Stop();
 
             _teaForNpc = false;
+            if (_windowCurtain != null) _windowCurtain.gameObject.SetActive(false);
             trainCamera.ReleaseTeaWindow();
 
             if (_input != null)
@@ -231,6 +245,7 @@ namespace _Project.Develop.UI.Timeline
                 return;
 
             notebookSummary.gameObject.SetActive(true);
+            _notebookFade.alpha = 1f;
             notebookSummary.ForceMeshUpdate();
             if (_input.Progress.IsOpen(UnlockTarget.Tea) && teaMiniGame != null)
                 _stage = EndingStage.WaitingForTea;
@@ -303,6 +318,7 @@ namespace _Project.Develop.UI.Timeline
             AppendSection(text, "Новые улики", _evidence.CollectedToday.Select(clue => clue.title),
                 "Сегодня новых улик нет.");
 
+            notebookSummary.fontStyle &= ~FontStyles.Italic;
             notebookSummary.alignment = TextAlignmentOptions.TopLeft;
             notebookSummary.color = new Color32(58, 41, 32, 255);
             notebookSummary.overflowMode = TextOverflowModes.Page;
@@ -315,7 +331,7 @@ namespace _Project.Develop.UI.Timeline
             var entries = titles.ToArray();
             report.AppendLine($"<b><color=#765744>{heading} · {entries.Length}</color></b>");
             if (entries.Length == 0)
-                report.AppendLine($"<i>{empty}</i>");
+                report.AppendLine(empty);
 
             foreach (var title in entries)
                 report.AppendLine($"— <noparse>{title}</noparse>");
@@ -332,14 +348,15 @@ namespace _Project.Develop.UI.Timeline
         private void ShowDayAction(string label)
         {
             newDayButton.interactable = false;
+            const float actionFadeIn = .22f;
             _actionFade.alpha = 0f;
             _actionRect.anchoredPosition = _actionPosition - Vector2.up * 18f;
             SetButtonLabel(newDayButton, label);
             newDayButton.gameObject.SetActive(true);
 
             _transition = Sequence.Create(useUnscaledTime: true)
-                .Group(Tween.Alpha(_actionFade, 1f, FadeIn, Ease.OutCubic))
-                .Group(Tween.UIAnchoredPosition(_actionRect, _actionPosition, FadeIn, Ease.OutCubic))
+                .Group(Tween.Alpha(_actionFade, 1f, actionFadeIn, Ease.OutCubic))
+                .Group(Tween.UIAnchoredPosition(_actionRect, _actionPosition, actionFadeIn, Ease.OutCubic))
                 .OnComplete(() => newDayButton.interactable = true);
         }
 
@@ -359,7 +376,7 @@ namespace _Project.Develop.UI.Timeline
 
             if (_stage == EndingStage.WaitingForTea)
             {
-                FadeDayAction(_notebookFade, BeginEveningTea);
+                FadeToTeaWindow();
                 return;
             }
 
@@ -385,6 +402,28 @@ namespace _Project.Develop.UI.Timeline
             ShowDayAction(NotebookActionLabel());
         }
 
+        private void FadeToTeaWindow()
+        {
+            _windowCurtain.color = new Color(0f, 0f, 0f, 0f);
+            _windowCurtain.transform.SetAsLastSibling();
+            _windowCurtain.gameObject.SetActive(true);
+            _transition = Sequence.Create(useUnscaledTime: true)
+                .Chain(Tween.Alpha(_windowCurtain, 1f, FadeOut, Ease.InOutSine))
+                .ChainCallback(() =>
+                {
+                    newDayButton.gameObject.SetActive(false);
+                    SetNotebookGroupActive(false);
+                    trainCamera.FrameTeaWindow(teaWindow, teaWindowZoom);
+                })
+                .ChainDelay(1.2f)
+                .Chain(Tween.Alpha(_windowCurtain, 0f, FadeIn, Ease.InOutSine))
+                .OnComplete(() =>
+                {
+                    _windowCurtain.gameObject.SetActive(false);
+                    BeginEveningTea();
+                });
+        }
+
         private void BeginEveningTea()
         {
             _stage = EndingStage.BrewingTea;
@@ -392,10 +431,8 @@ namespace _Project.Develop.UI.Timeline
             _teaFade.alpha = 0f;
             _teaFade.interactable = false;
             SetTeaCeremonyGroupActive(true);
-            trainCamera.FrameTeaWindow(teaWindow, teaWindowZoom);
             teaMiniGame.Begin();
             _transition = Sequence.Create(useUnscaledTime: true)
-                .ChainDelay(.35f)
                 .Chain(Tween.Alpha(_teaFade, 1f, FadeIn, Ease.InOutSine))
                 .OnComplete(() => _teaFade.interactable = true);
         }

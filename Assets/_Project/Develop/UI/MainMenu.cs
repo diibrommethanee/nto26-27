@@ -58,6 +58,12 @@ namespace _Project.Develop.UI
             settings.onClick.AddListener(OpenSettings);
         }
 
+        public void QuitGame()
+        {
+            Application.Quit();
+            print("Quit Game");
+        }
+
         private void LateUpdate()
         {
             backdrop.SetFloat(Clock, Time.unscaledTime);

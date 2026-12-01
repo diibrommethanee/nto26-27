@@ -12136,6 +12136,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Gameplay::_Project.Develop.Gameplay.NPC.TestNPC
   npcData: {fileID: 11400000, guid: f31b22298e4380644907182ff629fa68, type: 2}
+  dialogueAnchor: {fileID: 2122004779}
   supersededDialogues:
   - {fileID: 7194093555672020370, guid: 2b5203dd98cc6184fbf3a5aa25cb6412, type: 3}
   - {fileID: 7194093555672020370, guid: 56b225b3d0e93114d8488d62099605a5, type: 3}
@@ -12147,7 +12148,6 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 65a82cd6256010c48a4172750a1f542c, type: 2}
   - {fileID: 11400000, guid: ecd5849640f27994cb69075ba5a3f625, type: 2}
   - {fileID: 11400000, guid: 694ba58f7e9408749866bd26a2182dd0, type: 2}
-  dialogueAnchor: {fileID: 2122004779}
 --- !u!114 &404348663
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -12228,6 +12228,7 @@ MonoBehaviour:
   - {fileID: 1716531334}
   - {fileID: 1748808802}
   - {fileID: 1770775022}
+  wallClearance: 0.8
   kitchenDoor: {x: -69.7164, y: -2.85}
   restaurantWindow: {x: -48, y: -2.85}
   maxPlayerDistance: 5
@@ -12718,8 +12719,8 @@ SpriteRenderer:
   m_SortingLayer: 3
   m_SortingOrder: 120
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 21300000, guid: b1ed12c05601a4943b275f09d2da1279, type: 3}
-  m_Color: {r: 0.92, g: 0.75, b: 0.45, a: 1}
+  m_Sprite: {fileID: 21300000, guid: 75633984f4fa4d13bf8b1748d6827e3e, type: 3}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
@@ -21603,8 +21604,8 @@ SpriteRenderer:
   m_SortingLayer: 3
   m_SortingOrder: 120
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 21300000, guid: b1ed12c05601a4943b275f09d2da1279, type: 3}
-  m_Color: {r: 0.92, g: 0.75, b: 0.45, a: 1}
+  m_Sprite: {fileID: 21300000, guid: 75633984f4fa4d13bf8b1748d6827e3e, type: 3}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
@@ -24965,8 +24966,8 @@ SpriteRenderer:
   m_SortingLayer: 3
   m_SortingOrder: 120
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 21300000, guid: b1ed12c05601a4943b275f09d2da1279, type: 3}
-  m_Color: {r: 0.5, g: 0.5, b: 0.5, a: 1}
+  m_Sprite: {fileID: 21300000, guid: 75633984f4fa4d13bf8b1748d6827e3e, type: 3}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
@@ -31470,8 +31471,8 @@ SpriteRenderer:
   m_SortingLayer: 3
   m_SortingOrder: 120
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 21300000, guid: b1ed12c05601a4943b275f09d2da1279, type: 3}
-  m_Color: {r: 0.92, g: 0.75, b: 0.45, a: 1}
+  m_Sprite: {fileID: 21300000, guid: 75633984f4fa4d13bf8b1748d6827e3e, type: 3}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
@@ -40634,12 +40635,12 @@ MonoBehaviour:
   hud: {fileID: 613320287}
   notebookSummary: {fileID: 1364506235}
   newDayButton: {fileID: 1724173839}
-  npcTeaStage: {fileID: 1184170335}
-  npcTeaCeremonyGroup: {fileID: 218388894}
-  npcTeaMiniGame: {fileID: 1940479836}
   trainCamera: {fileID: 691226959}
   teaWindow: {fileID: 984224205}
   teaWindowZoom: 1.65
+  npcTeaStage: {fileID: 1184170335}
+  npcTeaCeremonyGroup: {fileID: 218388894}
+  npcTeaMiniGame: {fileID: 1940479836}
   reportActionSound: {fileID: 8300000, guid: 1c24f7822090881429ee29ab450661fe, type: 3}
 --- !u!320 &1450411820
 PlayableDirector:
@@ -48303,8 +48304,8 @@ SpriteRenderer:
   m_SortingLayer: 3
   m_SortingOrder: 120
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 21300000, guid: b1ed12c05601a4943b275f09d2da1279, type: 3}
-  m_Color: {r: 0.92, g: 0.75, b: 0.45, a: 1}
+  m_Sprite: {fileID: 21300000, guid: 75633984f4fa4d13bf8b1748d6827e3e, type: 3}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
@@ -49846,8 +49847,8 @@ SpriteRenderer:
   m_SortingLayer: 3
   m_SortingOrder: 120
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 21300000, guid: b1ed12c05601a4943b275f09d2da1279, type: 3}
-  m_Color: {r: 0.92, g: 0.75, b: 0.45, a: 1}
+  m_Sprite: {fileID: 21300000, guid: 75633984f4fa4d13bf8b1748d6827e3e, type: 3}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
@@ -50995,8 +50996,8 @@ SpriteRenderer:
   m_SortingLayer: 3
   m_SortingOrder: 120
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 21300000, guid: b1ed12c05601a4943b275f09d2da1279, type: 3}
-  m_Color: {r: 0.92, g: 0.75, b: 0.45, a: 1}
+  m_Sprite: {fileID: 21300000, guid: 75633984f4fa4d13bf8b1748d6827e3e, type: 3}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
@@ -52491,8 +52492,8 @@ SpriteRenderer:
   m_SortingLayer: 3
   m_SortingOrder: 120
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 21300000, guid: b1ed12c05601a4943b275f09d2da1279, type: 3}
-  m_Color: {r: 0.8, g: 0.5, b: 0.2, a: 1}
+  m_Sprite: {fileID: 21300000, guid: 75633984f4fa4d13bf8b1748d6827e3e, type: 3}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
@@ -52862,8 +52863,8 @@ SpriteRenderer:
   m_SortingLayer: 3
   m_SortingOrder: 120
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 21300000, guid: b1ed12c05601a4943b275f09d2da1279, type: 3}
-  m_Color: {r: 0.92, g: 0.75, b: 0.45, a: 1}
+  m_Sprite: {fileID: 21300000, guid: 75633984f4fa4d13bf8b1748d6827e3e, type: 3}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
@@ -53398,6 +53399,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Gameplay::_Project.Develop.Gameplay.NPC.TestNPC
   npcData: {fileID: 11400000, guid: 2a7fdbfeba54b584da5b48e813688e3b, type: 2}
   dialogueAnchor: {fileID: 268605985}
+  supersededDialogues: []
+  hintQuests: []
 --- !u!114 &2113724535
 MonoBehaviour:
   m_ObjectHideFlags: 0
