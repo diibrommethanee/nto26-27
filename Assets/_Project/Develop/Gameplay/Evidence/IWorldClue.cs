@@ -1,4 +1,5 @@
 using _Project.Develop.Gameplay.Input;
+using _Project.Develop.Gameplay.Timeline;
 
 namespace _Project.Develop.Gameplay.Evidence
 {
@@ -6,6 +7,6 @@ namespace _Project.Develop.Gameplay.Evidence
     {
         bool IsCollected { get; }
         bool CanCollect(SkillType? activeSkill);
-        bool Collect(EvidenceService evidenceService);
+        bool Collect(EvidenceService evidenceService, DayService dayService);
     }
 }

@@ -10,7 +10,7 @@ namespace _Project.Develop.Data.Settings
         [SerializeField, Min(0.01f)] private float mouseSensitivity = 1f;
         [SerializeField, Range(0.5f, 2f)] private float cursorScale = 1f;
         [SerializeField, Range(0f, 1f)] private float musicVolume = 1f;
-        [SerializeField, Range(0f, 1f)] private float soundVolume = 1f;
+        [SerializeField, Range(0f, 1f)] private float soundVolume = 0.4f;
         [SerializeField, Range(0f, 1f)] private float masterVolume = 1f;
         [SerializeField, Range(0.75f, 1.5f)] private float textSizeScale = 1f;
         [SerializeField] private bool fullscreen = true;

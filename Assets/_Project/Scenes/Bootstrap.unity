@@ -9329,7 +9329,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UI::_Project.Develop.UI.UIButtonSound
   clickSound: {fileID: 8300000, guid: 179be3e08b62afa499f0e1b70805e76a, type: 3}
-  hoverSound: {fileID: 8300000, guid: cc6eaa97060882a458df82b9011698ed, type: 3}
+  hoverSound: {fileID: 8300000, guid: bd2766cfcb91d794f8f420471e635e38, type: 3}
 --- !u!114 &1650710981
 MonoBehaviour:
   m_ObjectHideFlags: 0

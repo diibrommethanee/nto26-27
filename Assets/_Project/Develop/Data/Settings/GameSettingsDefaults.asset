@@ -17,7 +17,7 @@ MonoBehaviour:
   mouseSensitivity: 1
   cursorScale: 1
   musicVolume: 1
-  soundVolume: 1
+  soundVolume: 0.4
   masterVolume: 1
   textSizeScale: 1
   fullscreen: 1

@@ -6,6 +6,7 @@ using Cysharp.Threading.Tasks;
 using _Project.Develop.Gameplay.Evidence;
 using _Project.Develop.Gameplay.Input;
 using _Project.Develop.Gameplay.Player.Abilities;
+using _Project.Develop.Gameplay.Timeline;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityCamera = UnityEngine.Camera;
@@ -15,6 +16,7 @@ namespace _Project.Develop.Gameplay.Player
     internal class PlayerLasso : IDisposable
     {
         private readonly PlayerStats _settings;
+        private readonly DayService _dayService;
         private readonly InputController _input;
         private readonly EvidenceService _evidence;
         private readonly UnityCamera _camera;
@@ -32,9 +34,10 @@ namespace _Project.Develop.Gameplay.Player
         private bool _drawing;
 
         public PlayerLasso(InputController input, EvidenceService evidence, UnityCamera camera,
-            PlayerAbility ability, PlayerController player, GameObject owner, PlayerStats settings)
+            PlayerAbility ability, PlayerController player, GameObject owner, PlayerStats settings, DayService dayService)
         {
             _settings = settings;
+            _dayService = dayService;
             _input = input;
             _evidence = evidence;
             _camera = camera;
@@ -146,7 +149,7 @@ namespace _Project.Develop.Gameplay.Player
                 if (!Contains(position, allowEdgeTolerance))
                     continue;
 
-                if (clue.Collect(_evidence) && clue.AutoDialogueNpc != null)
+                if (clue.Collect(_evidence, _dayService) && clue.AutoDialogueNpc != null)
                     _player.ApproachNpc(clue.AutoDialogueNpc);
                 return;
             }

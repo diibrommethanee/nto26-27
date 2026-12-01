@@ -14,5 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Data::_Project.Develop.Data.Timeline.DaySettings
   startingMinutes: 600
   minutesPerPhase: 150
-  dialogueCostMinutes: 30
-  abilityCostMinutes: 15
+  dialogueCostMinutes: 35
+  abilityCostMinutes: 18
+  pickupCostMinutes: 5
+  traceCostMinutes: 8

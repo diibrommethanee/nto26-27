@@ -37,7 +37,8 @@ namespace _Project.Develop.UI
 
         [Inject]
         private void Construct(IBufferedSubscriber<SelectedSkillChanged> skills,
-            ISubscriber<ZoomModeChanged> zoom, InputController input, ISubscriber<UnlockTarget> unlocks, IBufferedSubscriber<SavingVisibilityChanged> saving)
+            ISubscriber<ZoomModeChanged> zoom, InputController input, ISubscriber<UnlockTarget> unlocks, IBufferedSubscriber<SavingVisibilityChanged> saving,
+            PlayerAbility abilities)
         {
             _input = input;
             input.Progress.Restored += RefreshAccess;
@@ -51,8 +52,8 @@ namespace _Project.Develop.UI
                     (target == UnlockTarget.Hearing ? view._hearing : view._smell).SetVisibility(view._visibility * amount);
                 });
             });
-            _hearing = new Icon(hearingIcon, hearingShadow);
-            _smell = new Icon(smellIcon, smellShadow);
+            _hearing = new Icon(hearingIcon, hearingShadow, () => abilities.ToggleSkill(SkillType.Hearing));
+            _smell = new Icon(smellIcon, smellShadow, () => abilities.ToggleSkill(SkillType.Smell));
             SetVisibility(input.IsZoomMode ? 0f : 1f);
             _hudVisibilitySubscription = new HudVisibilitySubscription(zoom, saving, input.IsZoomMode, SetHidden);
             _skillSubscription = skills.Subscribe(OnSelectedSkillChanged);
@@ -132,9 +133,14 @@ namespace _Project.Develop.UI
             private Vector2 _appearance = new Vector2(0f, 1f);
             private float _selectionScale = 1f;
 
-            public Icon(Transform root, Image shadow)
+            public Icon(Transform root, Image shadow, UnityEngine.Events.UnityAction onClick)
             {
                 _image = root.GetComponent<Image>();
+                var button = root.gameObject.AddComponent<Button>();
+                button.targetGraphic = _image;
+                button.transition = Selectable.Transition.None;
+                button.navigation = new Navigation { mode = Navigation.Mode.None };
+                button.onClick.AddListener(onClick);
                 _tint = _image.color;
                 _baseScale = root.localScale;
                 _shadow = shadow;
@@ -143,6 +149,7 @@ namespace _Project.Develop.UI
 
             public void SetVisibility(float alpha)
             {
+                _image.raycastTarget = alpha > 0f;
                 _image.canvasRenderer.SetAlpha(alpha);
                 _shadow.canvasRenderer.SetAlpha(alpha);
             }
