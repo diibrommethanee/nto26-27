@@ -1,6 +1,6 @@
 name: Unity Windows Build & Release
 
-"on":
+on:
   push:
     branches:
       - main
@@ -18,6 +18,7 @@ jobs:
   build:
     name: Build Windows x64
     runs-on: ubuntu-latest
+
     outputs:
       buildVersion: ${{ steps.unity-build.outputs.buildVersion }}
 
@@ -27,6 +28,30 @@ jobs:
         with:
           lfs: true
           fetch-depth: 0
+
+      # Automatically calculate the next release version
+      - name: Calculate next version
+        id: version
+        shell: bash
+        run: |
+          git fetch --tags --force
+
+          latest_tag=$(git tag --list --sort=-version:refname | grep -E '^v?[0-9]+\.[0-9]+\.[0-9]+$' | head -n 1 || true)
+
+          if [ -z "$latest_tag" ]; then
+            version="0.0.1"
+          else
+            latest_tag="${latest_tag#v}"
+
+            IFS='.' read -r major minor patch <<< "$latest_tag"
+
+            patch=$((10#$patch + 1))
+
+            version="${major}.${minor}.${patch}"
+          fi
+
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "Next build version: $version"
 
       - name: Cache Unity Library
         uses: actions/cache@v4
@@ -46,7 +71,8 @@ jobs:
         with:
           unityVersion: 6000.6.8f1
           targetPlatform: StandaloneWindows64
-          versioning: Semantic
+          versioning: Custom
+          version: ${{ steps.version.outputs.version }}
           buildName: nto26-27
           buildsPath: build
 
@@ -76,11 +102,16 @@ jobs:
 
   release:
     name: Production approval & GitHub Release
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+
+    # Release only from main, including manual workflow_dispatch
+    if: github.ref == 'refs/heads/main'
+
     needs: build
     runs-on: ubuntu-latest
+
     environment:
       name: Production
+
     permissions:
       contents: write
 
