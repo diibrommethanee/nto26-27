@@ -1,6 +1,5 @@
 using _Project.Develop.Data.Player;
 using System;
-using System.Collections.Generic;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using _Project.Develop.Gameplay.Evidence;
@@ -23,13 +22,10 @@ namespace _Project.Develop.Gameplay.Player
         private readonly PlayerAbility _ability;
         private readonly PlayerController _player;
         private readonly CancellationToken _destroyToken;
-        private readonly List<Vector2> _points = new();
-        private readonly List<float> _crossings = new();
+        private readonly LassoContour _contour = new();
         private readonly LassoStrokeRenderer _renderer;
         private Vector2 _startPosition;
         private float _ropeLength;
-        private Vector2 _min;
-        private Vector2 _max;
         private bool _held;
         private bool _drawing;
 
@@ -71,7 +67,7 @@ namespace _Project.Develop.Gameplay.Player
             var point = ToWorld(position);
 
             _drawing |= Vector2.Distance(_startPosition, position) >= _settings.startMovePixels;
-            var previous = _points[_points.Count - 1];
+            var previous = _contour.Points[^1];
             var segmentLength = Vector2.Distance(previous, point);
             if (segmentLength <= (released ? 0f : _settings.pointSpacing)) return;
 
@@ -79,15 +75,15 @@ namespace _Project.Develop.Gameplay.Player
             if (segmentLength > remainingLength)
             {
                 if (remainingLength > 0f)
-                    AddPoint(Vector2.Lerp(previous, point, remainingLength / segmentLength));
+                    _contour.Add(Vector2.Lerp(previous, point, remainingLength / segmentLength));
 
                 FadeAndCancel();
                 return;
             }
 
             _ropeLength += segmentLength;
-            AddPoint(point);
-            if (_drawing) _renderer.Draw(_points);
+            _contour.Add(point);
+            if (_drawing) _renderer.Draw(_contour.Points);
         }
 
         private async UniTask BeginPressAsync(Vector2 position)
@@ -103,11 +99,9 @@ namespace _Project.Develop.Gameplay.Player
 
             _held = true;
             _drawing = false;
-            _points.Clear();
             _startPosition = position;
             _ropeLength = 0f;
-            _min = _max = point;
-            _points.Add(point);
+            _contour.Begin(point);
         }
 
         private async UniTask FinishPressAsync()
@@ -127,26 +121,26 @@ namespace _Project.Develop.Gameplay.Player
         {
             _held = false;
             _drawing = false;
-            _points.Clear();
+            _contour.Clear();
             _renderer.Hide();
         }
 
         private void CollectEnclosedClue()
         {
-            if (_points.Count < 3)
-                return;
+            if (_contour.Points.Count < 3) return;
 
-            var allowEdgeTolerance = ExceedsArea(_settings.edgeTolerance * _settings.edgeTolerance * 0.5f);
-            var padding = Vector2.one * _settings.edgeTolerance;
-            foreach (var hit in Physics2D.OverlapAreaAll(_min - padding, _max + padding))
+            float tolerance = _settings.edgeTolerance;
+            bool allowPadding = _contour.ExceedsArea(tolerance * tolerance * .5f, _settings.areaSampleSpacing);
+            var padding = Vector2.one * tolerance;
+            foreach (var hit in Physics2D.OverlapAreaAll(_contour.Min - padding, _contour.Max + padding))
             {
-                if (hit && !_input.Progress.Accessible(_ability.transform.position.x, hit.bounds.center.x)) continue;
-                var clue = hit != null ? hit.GetComponentInParent<WorldClue>() : null;
+                if (!hit || !_input.Progress.Accessible(_ability.transform.position.x, hit.bounds.center.x)) continue;
+                var clue = hit.GetComponentInParent<WorldClue>();
                 if (clue == null || clue.IsPickup || !clue.CanCollect(_ability.ActiveSkill))
                     continue;
 
                 var position = (Vector2)hit.bounds.center;
-                if (!Contains(position, allowEdgeTolerance))
+                if (!_contour.Contains(position, allowPadding ? tolerance : 0f))
                     continue;
 
                 if (clue.Collect(_evidence, _dayService) && clue.AutoDialogueNpc != null)
@@ -155,91 +149,16 @@ namespace _Project.Develop.Gameplay.Player
             }
         }
 
-        private bool Contains(Vector2 point, bool allowEdgeTolerance)
-        {
-            var inside = false;
-            var nearEdge = false;
-
-            for (int i = 0, j = _points.Count - 1; i < _points.Count; j = i++)
-            {
-                var a = _points[i];
-                var b = _points[j];
-
-
-                var edge = b - a;
-                if (allowEdgeTolerance && !nearEdge && edge.sqrMagnitude > 0f)
-                {
-                    var t = Mathf.Clamp01(Vector2.Dot(point - a, edge) / edge.sqrMagnitude);
-                    nearEdge = (point - (a + edge * t)).sqrMagnitude <= _settings.edgeTolerance * _settings.edgeTolerance;
-                }
-
-                if (TryGetCrossing(a, b, point.y, out var x) && point.x < x)
-                    inside = !inside;
-            }
-
-            return inside || nearEdge;
-        }
-
         private bool CanDrawAt(Vector2 screenPosition)
         {
             return !_input.CutsceneActive && !_input.IsZoomMode &&
                    _camera.pixelRect.Contains(screenPosition);
         }
 
-        private void AddPoint(Vector2 point)
-        {
-            _min = Vector2.Min(_min, point);
-            _max = Vector2.Max(_max, point);
-            _points.Add(point);
-        }
-
-        private bool ExceedsArea(float limit)
-        {
-            var size = _max - _min;
-            if (_points.Count < 3 || size.x * size.y <= limit)
-                return false;
-
-            // Pair crossings on each row to measure only the spans inside the contour.
-            var rowCount = Mathf.CeilToInt(size.y / _settings.areaSampleSpacing);
-            var rowHeight = size.y / rowCount;
-            var area = 0f;
-            for (var row = 0; row < rowCount; row++)
-            {
-                var y = _min.y + (row + 0.5f) * rowHeight;
-                _crossings.Clear();
-                for (int i = 0, j = _points.Count - 1; i < _points.Count; j = i++)
-                {
-                    if (TryGetCrossing(_points[i], _points[j], y, out var x))
-                        _crossings.Add(x);
-                }
-
-                _crossings.Sort();
-                for (var i = 0; i < _crossings.Count; i += 2)
-                    area += (_crossings[i + 1] - _crossings[i]) * rowHeight;
-
-                if (area > limit)
-                    return true;
-            }
-
-            return false;
-        }
-
-        private static bool TryGetCrossing(Vector2 a, Vector2 b, float y, out float x)
-        {
-            if ((a.y > y) == (b.y > y))
-            {
-                x = 0f;
-                return false;
-            }
-
-            x = a.x + (b.x - a.x) * (y - a.y) / (b.y - a.y);
-            return true;
-        }
-
         private void FadeAndCancel()
         {
-            if (_drawing && _points.Count >= 2)
-                _renderer.FadeAsync(_points).Forget();
+            if (_drawing && _contour.Points.Count >= 2)
+                _renderer.FadeAsync(_contour.Points).Forget();
 
             Cancel();
         }

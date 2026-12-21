@@ -34,15 +34,14 @@ namespace _Project.Develop.UI.Evidence
         private readonly Image _nextClueTab;
         private readonly EvidenceService _evidence;
         private readonly Action _clearSelection;
-        private readonly Action _playPageTurn;
 
         private Tween _turn;
         private int _position;
         private int? _dragPointer;
         private readonly PageTurnGesture _gesture = new();
         private int _turnOrigin;
-        private int _turnDestination;
-        private Action<float> _paintTurn;
+        private bool _turning;
+        private int TurnDestination => _turnOrigin + _gesture.Direction;
 
         private bool HasPendingClues => _pendingClues.GetComponentInChildren<ClueView>(true) != null;
         private int PageCount => _pages.Count + (HasPendingClues ? 1 : 0);
@@ -50,7 +49,7 @@ namespace _Project.Develop.UI.Evidence
 
         public NotebookPages(RectTransform board,
             Image matLeft, Image matRight, Image surfaceLeft, Image surfaceRight,
-            EvidenceService evidence, Action clearSelection, Action playPageTurn)
+            EvidenceService evidence, Action clearSelection)
         {
             _board = board;
 
@@ -61,7 +60,6 @@ namespace _Project.Develop.UI.Evidence
             _pendingClues = CreateClueArea(0, "Pending");
             _evidence = evidence;
             _clearSelection = clearSelection;
-            _playPageTurn = playPageTurn;
             _template = board.GetComponentInChildren<HypothesisView>(true);
             _template.gameObject.SetActive(false);
             _leftNumber = CreatePageNumber(_surfaceLeft, false);
@@ -164,9 +162,8 @@ namespace _Project.Develop.UI.Evidence
             _turn.Stop();
             _printedText.Detach();
             _dragPointer = null;
-            if (_paintTurn != null)
-                _position = _turnOrigin;
-            _paintTurn = null;
+            if (_turning) _position = _turnOrigin;
+            _turning = false;
         }
 
         private int IndexOf(Hypothesis hypothesis) => _pages.FindIndex(page => page.Data == hypothesis);
@@ -309,10 +306,8 @@ namespace _Project.Develop.UI.Evidence
                 return;
 
             var passedDeadZone = _gesture.Move(cursor.x);
-            if (passedDeadZone && _paintTurn == null)
-                StartTurn(_gesture.Direction);
-
-            _paintTurn?.Invoke(_gesture.Progress);
+            if (passedDeadZone && !_turning) StartTurn();
+            if (_turning) PaintTurn(_gesture.Progress);
         }
 
         public void EndDrag(PointerEventData eventData)
@@ -322,65 +317,59 @@ namespace _Project.Develop.UI.Evidence
 
             Drag(eventData);
             _dragPointer = null;
-            if (_paintTurn == null)
-                return;
+            if (!_turning) return;
 
             var flick = _gesture.IsFlick;
             var commit = _gesture.Progress >= .5f || flick;
-            if (commit)
-                _playPageTurn();
 
             var goal = commit ? 1f : 0f;
             var remainder = Mathf.Abs(goal - _gesture.Progress);
             var duration = Mathf.Clamp(PageTurnDuration * remainder / (flick ? 1.2f : 1f), .22f, .49f);
-            _turn = Tween.Custom(_gesture.Progress, goal, duration, _paintTurn, flick ? Ease.OutSine : Ease.InOutSine,
+            _turn = Tween.Custom(_gesture.Progress, goal, duration, PaintTurn, flick ? Ease.OutSine : Ease.InOutSine,
                     useUnscaledTime: true)
                 .OnComplete(() =>
                 {
-                    _position = commit ? _turnDestination : _turnOrigin;
-                    _paintTurn = null;
+                    _position = commit ? TurnDestination : _turnOrigin;
+                    _turning = false;
                     Render();
                 });
         }
 
-        private void StartTurn(int direction)
+        private void StartTurn()
         {
             _clearSelection();
             CloseChoices();
-            var origin = _position;
-            var destination = origin + direction;
-            _turnOrigin = origin;
-            _turnDestination = destination;
-            var outgoing = PageFace(direction < 0);
-            var incoming = PageFace(direction > 0);
-            SetTurnFace(outgoing, 1f);
+            _turning = true;
+            _turnOrigin = _position;
+            SetTurnFace(PageFace(_gesture.Direction < 0), 1f);
             SetContentInteractive(false);
             _leftNumber.gameObject.SetActive(false);
             _rightNumber.gameObject.SetActive(false);
             _previousClueTab.transform.parent.gameObject.SetActive(false);
             _nextClueTab.transform.parent.gameObject.SetActive(false);
             _turningFace.gameObject.SetActive(true);
-            PlaceTurnLayers(origin, destination, direction, true);
+            PlaceTurnLayers(_turnOrigin, TurnDestination, _gesture.Direction, true);
+        }
 
-            _paintTurn = progress =>
+        private void PaintTurn(float progress)
+        {
+            var direction = _gesture.Direction;
+            var incoming = PageFace(direction > 0);
+            bool firstHalf = progress < .5f;
+            var turningLeaf = firstHalf ? PageFace(direction < 0) : incoming;
+            int spread = firstHalf ? _turnOrigin : TurnDestination;
+            if (_position != spread)
             {
-                var firstHalf = progress < .5f;
-                var position = firstHalf ? origin : destination;
-                var turningLeaf = firstHalf ? outgoing : incoming;
-                if (_position != position)
-                {
-                    _position = position;
-                    SetTurnFace(turningLeaf, width: 0f);
-                    PlaceTurnLayers(origin, destination, direction, firstHalf);
-                }
+                _position = spread;
+                SetTurnFace(turningLeaf, width: 0f);
+                PlaceTurnLayers(_turnOrigin, TurnDestination, direction, firstHalf);
+            }
 
-                var angle = Mathf.PI * progress;
-                var width = Mathf.Abs(Mathf.Cos(angle));
-                SetTurnFace(turningLeaf, width);
-                var lift = Mathf.Sin(angle);
-                var receiver = incoming.rectTransform;
-                _shadow.SetPose(receiver, receiver.rect.width * Mathf.Lerp(.08f, .39f, lift), lift * .32f);
-            };
+            float angle = Mathf.PI * progress;
+            SetTurnFace(turningLeaf, Mathf.Abs(Mathf.Cos(angle)));
+            float lift = Mathf.Sin(angle);
+            var receiver = incoming.rectTransform;
+            _shadow.SetPose(receiver, receiver.rect.width * Mathf.Lerp(.08f, .39f, lift), lift * .32f);
         }
 
         private Image PageFace(bool left) => left ? _surfaceLeft : _surfaceRight;

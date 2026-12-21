@@ -4,7 +4,6 @@ using System.Linq;
 using _Project.Develop.Data;
 using System.Collections.Generic;
 using _Project.Develop.Data.Evidence;
-using _Project.Develop.Gameplay.Audio;
 using UnityEngine;
 
 namespace _Project.Develop.Gameplay.Evidence
@@ -13,7 +12,6 @@ namespace _Project.Develop.Gameplay.Evidence
     {
         private readonly QuestRewards _rewards;
         private readonly EvidenceDatabase _database;
-        private readonly IAudioService _audioService;
 
         private readonly List<Clue> _collected = new();
         private readonly Dictionary<Clue, Sprite> _collectedSprites = new();
@@ -74,11 +72,10 @@ namespace _Project.Develop.Gameplay.Evidence
             destination.AddRange(restored);
         }
 
-        public EvidenceService(EvidenceDatabase database, QuestRewards rewards, IAudioService audioService = null)
+        public EvidenceService(EvidenceDatabase database, QuestRewards rewards)
         {
             _rewards = rewards;
             _database = database;
-            _audioService = audioService;
             Collected = _collected.AsReadOnly();
             UnlockedHypotheses = _unlockedHypotheses.AsReadOnly();
         }
@@ -95,13 +92,6 @@ namespace _Project.Develop.Gameplay.Evidence
             _collected.Add(clue);
             if (sourceSprite != null)
                 _collectedSprites.Add(clue, sourceSprite);
-
-            if (sourceWorldPosition.HasValue)
-            {
-                var pickupSound = _database?.CluePickupSound;
-                if (pickupSound != null)
-                    _audioService?.PlaySFX(pickupSound);
-            }
 
             _rewards.Apply(clue.reward);
 

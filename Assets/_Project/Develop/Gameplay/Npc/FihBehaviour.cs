@@ -90,11 +90,25 @@ namespace _Project.Develop.Gameplay.Npc
             _leavingWall = false;
             if (!_movement.IsMoving && TryLeaveWall()) return;
 
+            if (UpdateFollowing() || !Observing) return;
+            if (_dialogue.IsRunning)
+            {
+                PauseObservation();
+                return;
+            }
+            if (Reaction == FihReaction.None)
+                ObservePlayer();
+            else
+                UpdateRoute();
+        }
+
+        private bool UpdateFollowing()
+        {
             bool canFollow = _dialogue.IncludesSpeaker(_npc.Data) ||
                 (Observing && !_dialogue.IsRunning && Reaction == FihReaction.None);
             if (_followingPlayer)
             {
-                if (canFollow && _movement.IsMoving) return;
+                if (canFollow && _movement.IsMoving) return true;
                 _movement.Stop();
                 _followingPlayer = false;
             }
@@ -113,24 +127,23 @@ namespace _Project.Develop.Gameplay.Npc
                 {
                     _followingPlayer = true;
                     _travelling = false;
-                    return;
+                    return true;
                 }
             }
-            if (!Observing) return;
-            if (_dialogue.IsRunning)
-            {
-                if (_movement.IsMoving) _movement.Stop();
-                _travelling = false;
-                _attentionCooldown = 4f;
-                _responseTime = 0f;
-                _previousPlayerX = player.position.x;
-                return;
-            }
-            if (Reaction == FihReaction.None)
-            {
-                ObservePlayer();
-                return;
-            }
+            return false;
+        }
+
+        private void PauseObservation()
+        {
+            if (_movement.IsMoving) _movement.Stop();
+            _travelling = false;
+            _attentionCooldown = 4f;
+            _responseTime = 0f;
+            _previousPlayerX = player.position.x;
+        }
+
+        private void UpdateRoute()
+        {
             if (_movement.IsMoving) return;
             if (_travelling)
             {

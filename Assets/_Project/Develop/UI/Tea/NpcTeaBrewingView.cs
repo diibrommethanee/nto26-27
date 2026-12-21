@@ -15,9 +15,6 @@ namespace _Project.Develop.UI.Tea
         [SerializeField] private TMPro.TMP_Text guestNameLabel;
 
         private NpcData _targetNpc;
-        private string _initialRestartButtonLabel;
-        private string _initialOfferTeaButtonLabel;
-        private bool _offerTeaButtonAssigned;
 
         public event Action<NpcData, IReadOnlyList<TeaIngredientType>> NpcCompleted;
 
@@ -57,44 +54,18 @@ namespace _Project.Develop.UI.Tea
 
         protected override void BindAdditionalButtons()
         {
-            _offerTeaButtonAssigned = offerTeaButton != null;
-            _initialRestartButtonLabel = GetButtonLabel(restartButton) ?? "???????";
-            _initialOfferTeaButtonLabel = GetButtonLabel(offerTeaButton) ?? "?????????? ???";
-
             if (restartButton != null)
-            {
-                restartButton.onClick.RemoveListener(OnRestartClicked);
                 restartButton.onClick.AddListener(OnRestartClicked);
-            }
 
             if (offerTeaButton != null)
-            {
-                offerTeaButton.onClick.RemoveListener(OnOfferTeaClicked);
                 offerTeaButton.onClick.AddListener(OnOfferTeaClicked);
-            }
 
             SetActionButtonsVisible(false);
         }
 
-        protected override void OnBrewingStarted()
-        {
-            if (!string.IsNullOrEmpty(_initialRestartButtonLabel))
-                SetButtonLabel(restartButton, _initialRestartButtonLabel);
-            if (!string.IsNullOrEmpty(_initialOfferTeaButtonLabel))
-                SetButtonLabel(offerTeaButton, _initialOfferTeaButtonLabel);
-
-            SetActionButtonsVisible(false);
-        }
-
-        protected override void OnBrewingHidden()
-        {
-            SetActionButtonsVisible(false);
-        }
-
-        protected override void OnBrewingFinished()
-        {
-            SetActionButtonsVisible(false);
-        }
+        protected override void OnBrewingStarted() => SetActionButtonsVisible(false);
+        protected override void OnBrewingHidden() => SetActionButtonsVisible(false);
+        protected override void OnBrewingFinished() => SetActionButtonsVisible(false);
 
         protected override void OnBrewingCompleted(IReadOnlyList<TeaIngredientType> ingredients)
         {
@@ -117,7 +88,7 @@ namespace _Project.Develop.UI.Tea
                 return;
 
             EnterCompletionState();
-            if (!_offerTeaButtonAssigned || offerTeaButton == null)
+            if (offerTeaButton == null)
             {
                 CompleteBrewing();
                 return;

@@ -101,7 +101,7 @@ namespace _Project.Develop.Gameplay.Timeline.Lighting
             if (!_progress.IsOpen(UnlockTarget.Kitchen) || _input.CutsceneActive || _day.Phase == DayPhase.Ending)
                 dt = 0f;
             else
-                _remaining -= dt + spent * 60f / _day.DayMinutes;
+                _remaining -= dt + spent * 60f / _day.StartingMinutes;
 
             if (_remaining <= 0f)
                 AdvanceWeather();

@@ -8,7 +8,7 @@ using VContainer.Unity;
 
 namespace _Project.Develop.Infrastructure.EntryPoints
 {
-    public sealed class GamePauseController : IStartable, IDisposable
+    public class GamePauseController : IStartable, IDisposable
     {
         private readonly InputController _input;
         private readonly CheckpointService _checkpoints;
@@ -39,7 +39,7 @@ namespace _Project.Develop.Infrastructure.EntryPoints
 
         private void TogglePause()
         {
-            if (_transitioning || UnityEngine.Object.FindFirstObjectByType<MainMenu>() != null)
+            if (_transitioning || UnityEngine.Object.FindAnyObjectByType<MainMenu>() != null)
                 return;
 
             if (!_paused)
@@ -48,7 +48,7 @@ namespace _Project.Develop.Infrastructure.EntryPoints
                 Time.timeScale = 0f;
                 _input.SetPaused(true);
                 _paused = true;
-                _view.ShowPause(playOpenSound: true);
+                _view.ShowPause();
                 _view.SetVisible(true);
                 return;
             }
@@ -64,11 +64,15 @@ namespace _Project.Develop.Infrastructure.EntryPoints
             if (!_paused || _transitioning)
                 return;
 
-            _view.PlayPauseCloseSound();
+            RestoreGameplay();
+            _view.SetVisible(false);
+        }
+
+        private void RestoreGameplay()
+        {
             _input.SetPaused(false);
             Time.timeScale = _previousTimeScale;
             _paused = false;
-            _view.SetVisible(false);
         }
 
         private async void ReturnToMenu()
@@ -103,10 +107,7 @@ namespace _Project.Develop.Infrastructure.EntryPoints
             _settings.SaveNow();
 
             if (_paused)
-            {
-                _input.SetPaused(false);
-                Time.timeScale = _previousTimeScale;
-            }
+                RestoreGameplay();
         }
     }
 }

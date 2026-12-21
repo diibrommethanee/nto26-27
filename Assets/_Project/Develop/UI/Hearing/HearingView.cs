@@ -1,6 +1,5 @@
 using System;
 using _Project.Develop.Gameplay.Abilities.Hearing;
-using _Project.Develop.Gameplay.Audio;
 using _Project.Develop.Gameplay.Evidence;
 using _Project.Develop.Gameplay.Input;
 using _Project.Develop.Gameplay.Player.Abilities;
@@ -29,11 +28,6 @@ namespace _Project.Develop.UI.Hearing
         [SerializeField] private TMP_Text status;
         [SerializeField] private Vector2 offsetAbovePlayer = new(0f, 3.65f);
 
-        [SerializeField] private AudioClip tuningSound;
-        [SerializeField] private AudioClip decodedSound;
-
-        private IAudioService _audio;
-        private float _nextTuningSoundAt;
         private IDisposable _subscription;
         private EvidenceService _evidence;
         private InputController _input;
@@ -101,9 +95,8 @@ namespace _Project.Develop.UI.Hearing
 
         [Inject]
         private void Construct(IBufferedSubscriber<HearingChanged> hearing, EvidenceService evidence,
-            InputController input, NextDayBuffService buffService, IAudioService audio)
+            InputController input, NextDayBuffService buffService)
         {
-            _audio = audio;
             _evidence = evidence;
             _input = input;
             _buffService = buffService;
@@ -282,11 +275,6 @@ namespace _Project.Develop.UI.Hearing
             if (!_input.IsAbilityPanHeld && scroll != 0f)
             {
                 _tuning.Adjust(scroll);
-                if (Time.unscaledTime >= _nextTuningSoundAt)
-                {
-                    _audio.PlaySFX(tuningSound);
-                    _nextTuningSoundAt = Time.unscaledTime + 0.12f;
-                }
                 RefreshTuningHint();
             }
 
@@ -298,7 +286,6 @@ namespace _Project.Develop.UI.Hearing
             if (!_tuning.IsDecoded) return;
 
             _stage = ListeningStage.WritingTranscript;
-            _audio.PlaySFX(decodedSound);
             wave.Flash();
             wave.SetProgress(1f);
             StartWriting(_source.transcript);

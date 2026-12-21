@@ -65,21 +65,18 @@ namespace _Project.Develop.Infrastructure.EntryPoints
                 player.PlaceAtEntrance(entrance.position);
                 trainCamera.BeginEntranceShot(entrance.position.x, fih.DialogueAnchor);
 
-                var arrival = new UniTaskCompletionSource();
-
-                player.ApproachNpc(fih, () => arrival.TrySetResult());
-
-                await arrival.Task.AttachExternalCancellation(cancellationToken);
+                await player.ApproachForCutsceneAsync(fih, cancellationToken);
 
                 fih.Interact();
-                
-                _train.DepartStation();
-                trainCamera.EndEntranceShot();
-
                 HasPlayedIntro = true;
             }
             finally
             {
+                if (!cancellationToken.IsCancellationRequested)
+                {
+                    _train.DepartStation();
+                    trainCamera.EndEntranceShot();
+                }
                 _input.SetCutsceneActive(false);
                 _isPlaying = false;
             }

@@ -3,7 +3,7 @@ using System;
 namespace _Project.Develop.Data.Settings
 {
     [Serializable]
-    public sealed class GameSettingsData
+    public class GameSettingsData
     {
         public const int CurrentVersion = 2;
 

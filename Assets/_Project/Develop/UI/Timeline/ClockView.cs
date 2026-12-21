@@ -53,7 +53,7 @@ namespace _Project.Develop.UI.Timeline
         }
 
         private int CurrentTotalMinutes =>
-            _dayService.StartMinutes + _dayService.DayMinutes - _dayService.RemainingMinutes;
+            _dayService.StartingMinutes + _dayService.ElapsedMinutes;
 
         private void Update()
         {

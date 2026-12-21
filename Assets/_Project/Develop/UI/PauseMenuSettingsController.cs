@@ -6,7 +6,7 @@ using VContainer;
 namespace _Project.Develop.UI
 {
     [RequireComponent(typeof(PauseMenuView))]
-    public sealed class PauseMenuSettingsController : MonoBehaviour
+    public class PauseMenuSettingsController : MonoBehaviour
     {
         private PauseMenuView _view;
         private IGameSettings _settings;

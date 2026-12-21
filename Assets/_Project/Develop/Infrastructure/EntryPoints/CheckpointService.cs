@@ -66,9 +66,7 @@ namespace _Project.Develop.Infrastructure.EntryPoints
             SavingChanged?.Invoke(true);
             try
             {
-                await File.WriteAllTextAsync(SavePath + ".tmp", json);
-                if (File.Exists(SavePath)) File.Replace(SavePath + ".tmp", SavePath, null);
-                else File.Move(SavePath + ".tmp", SavePath);
+                await SaveFile.WriteAsync(SavePath, json);
             }
             finally { SavingChanged?.Invoke(false); }
         }
@@ -80,11 +78,13 @@ namespace _Project.Develop.Infrastructure.EntryPoints
             var version = (int?)root["version"];
             if (version != 1 && version != CurrentVersion)
                 throw new InvalidDataException("Unsupported checkpoint version.");
+            if (root["records"] is not JObject records)
+                throw new InvalidDataException("Checkpoint records must be a JSON object.");
             var participants = FindParticipants();
             RestorePrefabs(root["prefabs"] as JObject, participants);
             foreach (var pair in participants)
             {
-                var record = root["records"][pair.Key];
+                var record = records[pair.Key];
                 if (record != null) CheckpointRecord.Restore(pair.Value, record);
             }
             foreach (var participant in participants.Values.OfType<IAfterRestore>()) participant.AfterRestore();

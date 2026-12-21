@@ -1,3 +1,4 @@
+using _Project.Develop.UI.Timeline;
 using PrimeTween;
 using UnityEngine;
 using UnityEngine.UI;
@@ -33,6 +34,10 @@ namespace _Project.Develop.UI
         private Sequence openingSequence;
         private CanvasGroup gameReveal;
         private Texture2D vignetteTexture;
+        private Tween revealFade;
+        private static MainMenu activeMenu;
+
+        internal static bool CoversGame => activeMenu != null;
 
         private void Awake()
         {
@@ -41,6 +46,7 @@ namespace _Project.Develop.UI
                 throw new System.InvalidOperationException(
                     $"Main menu references are not assigned on {name}.");
 
+            activeMenu = this;
             DontDestroyOnLoad(gameObject);
             background.gameObject.SetActive(true);
             DontDestroyOnLoad(pauseMenuView.gameObject);
@@ -83,7 +89,8 @@ namespace _Project.Develop.UI
 
         private void Open()
         {
-            if (opening || pauseMenuView.SettingsOverlayVisible)
+            if (opening || pauseMenuView.SettingsOverlayVisible
+                || UnityEngine.SceneManagement.SceneManager.GetActiveScene().name != "Game")
                 return;
 
             opening = true;
@@ -93,9 +100,22 @@ namespace _Project.Develop.UI
             openingSequence = Sequence.Create(useUnscaledTime: true)
                 .Chain(Tween.Alpha(menuCanvas, 0f, .7f, Ease.InOutSine))
                 .Group(Tween.Alpha(gameReveal, .45f, .3f, Ease.OutSine))
-                .ChainCallback(() => Time.timeScale = 1f)
-                .Chain(Tween.Alpha(gameReveal, 0f, .45f, Ease.OutSine))
-                .ChainCallback(() => Destroy(gameObject));
+                .ChainCallback(RevealGame);
+        }
+
+        private void RevealGame()
+        {
+            activeMenu = null;
+            Time.timeScale = 1f;
+            var header = FindAnyObjectByType<DayHeaderView>();
+            if (header == null || !header.TryShowOpeningHeader(FadeOutVignette))
+                FadeOutVignette(.45f);
+        }
+
+        private void FadeOutVignette(float duration)
+        {
+            revealFade = Tween.Alpha(gameReveal, 0f, duration, Ease.OutSine, useUnscaledTime: true);
+            revealFade.OnComplete(this, menu => Destroy(menu.gameObject));
         }
 
         private void CreateGameReveal()
@@ -157,7 +177,10 @@ namespace _Project.Develop.UI
             if (settings != null)
                 settings.onClick.RemoveListener(OpenSettings);
             backdropFade.Stop();
+            if (activeMenu == this)
+                activeMenu = null;
             openingSequence.Stop();
+            revealFade.Stop();
             if (gameReveal != null)
                 Destroy(gameReveal.gameObject);
             Destroy(vignetteTexture);

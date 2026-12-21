@@ -10,14 +10,13 @@ using UnityEngine.SceneManagement;
 
 namespace _Project.Develop.Infrastructure.Settings
 {
-    public sealed class GameSettingsService : IGameSettings, IDisposable
+    public class GameSettingsService : IGameSettings, IDisposable
     {
         public static string SettingsPath => Path.Combine(Application.persistentDataPath, "game-settings.json");
-        private const string LegacyInvertMouseScrollKey = "Nto26-27.InvertMouseScroll";
         private static readonly TimeSpan SaveDelay = TimeSpan.FromMilliseconds(350);
 
         private readonly GameSettingsDefaults _defaults;
-        private readonly string _settingsPath;
+        private readonly GameSettingsFile _file;
         private readonly List<DisplayResolution> _availableResolutions;
         private readonly GameSettingsData _data;
         private CancellationTokenSource _saveCancellation;
@@ -58,9 +57,8 @@ namespace _Project.Develop.Infrastructure.Settings
                 || _defaults.TextSizeScaleMax < _defaults.TextSizeScaleMin)
                 throw new InvalidOperationException("Game settings maximum values must be greater than or equal to their minimum values.");
 
-            _settingsPath = SettingsPath;
-            var data = Load();
-            _data = data;
+            _file = new GameSettingsFile(SettingsPath);
+            _data = _file.Load(_defaults);
             Normalize(_data);
             _availableResolutions = BuildAvailableResolutions();
 
@@ -71,51 +69,29 @@ namespace _Project.Develop.Infrastructure.Settings
             Application.quitting += SaveNow;
         }
 
-        public void SetInvertMouseX(bool inverted)
-        {
-            if (_data.invertMouseX == inverted)
-                return;
+        public void SetInvertMouseX(bool inverted) => SetToggle(ref _data.invertMouseX, inverted);
+        public void SetInvertMouseY(bool inverted) => SetToggle(ref _data.invertMouseY, inverted);
 
-            _data.invertMouseX = inverted;
+        private void SetToggle(ref bool field, bool value)
+        {
+            if (field == value) return;
+            field = value;
             NotifyChanged();
         }
 
-        public void SetInvertMouseY(bool inverted)
+        public void SetMouseSensitivity(float sensitivity) =>
+            SetSlider(ref _data.mouseSensitivity, Mathf.Clamp(sensitivity, MouseSensitivityMin, MouseSensitivityMax));
+
+        public void SetCursorScale(float scale) =>
+            SetSlider(ref _data.cursorScale, Mathf.Clamp(scale, CursorScaleMin, CursorScaleMax));
+
+        public void SetTextSizeScale(float scale) =>
+            SetSlider(ref _data.textSizeScale, Mathf.Clamp(scale, TextSizeScaleMin, TextSizeScaleMax));
+
+        private void SetSlider(ref float field, float value)
         {
-            if (_data.invertMouseY == inverted)
-                return;
-
-            _data.invertMouseY = inverted;
-            NotifyChanged();
-        }
-
-        public void SetMouseSensitivity(float sensitivity)
-        {
-            sensitivity = Mathf.Clamp(sensitivity, MouseSensitivityMin, MouseSensitivityMax);
-            if (Mathf.Approximately(_data.mouseSensitivity, sensitivity))
-                return;
-
-            _data.mouseSensitivity = sensitivity;
-            NotifyChanged();
-        }
-
-        public void SetCursorScale(float scale)
-        {
-            scale = Mathf.Clamp(scale, CursorScaleMin, CursorScaleMax);
-            if (Mathf.Approximately(_data.cursorScale, scale))
-                return;
-
-            _data.cursorScale = scale;
-            NotifyChanged();
-        }
-
-        public void SetTextSizeScale(float scale)
-        {
-            scale = Mathf.Clamp(scale, TextSizeScaleMin, TextSizeScaleMax);
-            if (Mathf.Approximately(_data.textSizeScale, scale))
-                return;
-
-            _data.textSizeScale = scale;
+            if (Mathf.Approximately(field, value)) return;
+            field = value;
             NotifyChanged();
         }
 
@@ -129,15 +105,7 @@ namespace _Project.Develop.Infrastructure.Settings
             NotifyChanged();
         }
 
-        public void SetMusicVolume(float volume)
-        {
-            volume = Mathf.Clamp01(volume);
-            if (Mathf.Approximately(_data.musicVolume, volume))
-                return;
-
-            _data.musicVolume = volume;
-            NotifyChanged();
-        }
+        public void SetMusicVolume(float volume) => SetSlider(ref _data.musicVolume, Mathf.Clamp01(volume));
 
         public void SetMasterVolume(float volume)
         {
@@ -150,15 +118,7 @@ namespace _Project.Develop.Infrastructure.Settings
             NotifyChanged();
         }
 
-        public void SetSoundVolume(float volume)
-        {
-            volume = Mathf.Clamp01(volume);
-            if (Mathf.Approximately(_data.soundVolume, volume))
-                return;
-
-            _data.soundVolume = volume;
-            NotifyChanged();
-        }
+        public void SetSoundVolume(float volume) => SetSlider(ref _data.soundVolume, Mathf.Clamp01(volume));
 
         public void SelectNextResolution()
         {
@@ -180,7 +140,7 @@ namespace _Project.Develop.Infrastructure.Settings
         public void SaveNow()
         {
             CancelPendingSave();
-            WriteSettingsFile();
+            _file.Save(_data);
         }
 
         public void Dispose()
@@ -188,47 +148,6 @@ namespace _Project.Develop.Infrastructure.Settings
             SceneManager.sceneLoaded -= OnSceneLoaded;
             Application.quitting -= SaveNow;
             SaveNow();
-        }
-
-        private GameSettingsData Load()
-        {
-            if (!File.Exists(_settingsPath))
-            {
-                var defaults = _defaults.CreateData();
-                if (PlayerPrefs.HasKey(LegacyInvertMouseScrollKey))
-                    defaults.invertMouseY = PlayerPrefs.GetInt(LegacyInvertMouseScrollKey) != 0;
-                return defaults;
-            }
-
-            try
-            {
-                var data = JsonUtility.FromJson<GameSettingsData>(File.ReadAllText(_settingsPath));
-                if (data == null
-                    || (data.version != 1 && data.version != GameSettingsData.CurrentVersion))
-                {
-                    Debug.LogWarning(
-                        $"Settings file '{_settingsPath}' has an unsupported version. Default settings will be used.");
-                    return _defaults.CreateData();
-                }
-
-                if (data.version == 1)
-                {
-                    var defaults = _defaults.CreateData();
-                    data.cursorScale = defaults.cursorScale;
-                    data.masterVolume = defaults.masterVolume;
-                    data.textSizeScale = defaults.textSizeScale;
-                    data.fullscreen = defaults.fullscreen;
-                    data.version = GameSettingsData.CurrentVersion;
-                }
-
-                return data;
-            }
-            catch (ArgumentException exception)
-            {
-                Debug.LogWarning(
-                    $"Settings file '{_settingsPath}' could not be parsed. Default settings will be used.\n{exception}");
-                return _defaults.CreateData();
-            }
         }
 
         private void Normalize(GameSettingsData data)
@@ -317,7 +236,7 @@ namespace _Project.Develop.Infrastructure.Settings
                     DelayType.UnscaledDeltaTime,
                     cancellationToken: cancellation.Token);
                 if (!cancellation.IsCancellationRequested)
-                    WriteSettingsFile();
+                    _file.Save(_data);
             }
             catch (OperationCanceledException)
             {
@@ -338,21 +257,6 @@ namespace _Project.Develop.Infrastructure.Settings
 
             _saveCancellation = null;
             cancellation.Cancel();
-        }
-
-        private void WriteSettingsFile()
-        {
-            var directory = Path.GetDirectoryName(_settingsPath);
-            if (!string.IsNullOrEmpty(directory))
-                Directory.CreateDirectory(directory);
-
-            var temporaryPath = _settingsPath + ".tmp";
-            File.WriteAllText(temporaryPath, JsonUtility.ToJson(_data, true));
-
-            if (File.Exists(_settingsPath))
-                File.Replace(temporaryPath, _settingsPath, null);
-            else
-                File.Move(temporaryPath, _settingsPath);
         }
     }
 }

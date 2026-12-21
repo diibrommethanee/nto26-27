@@ -22,4 +22,3 @@ MonoBehaviour:
   - first: {fileID: 11400000, guid: 3d302f163b6d0f34aadbea9da9182518, type: 2}
     second: {fileID: 11400000, guid: d76568cd0e719f046aec86c92752ede5, type: 2}
     result: {fileID: 11400000, guid: 578c7e39a445afc488d350021dddd682, type: 2}
-  cluePickupSound: {fileID: 8300000, guid: 9a1eadb81ca5c1a43ab8c938be3c67c7, type: 3}

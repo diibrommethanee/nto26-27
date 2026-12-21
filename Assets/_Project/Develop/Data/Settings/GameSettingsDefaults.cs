@@ -3,7 +3,7 @@ using UnityEngine;
 namespace _Project.Develop.Data.Settings
 {
     [CreateAssetMenu(fileName = "GameSettingsDefaults", menuName = "Configs/Game Settings Defaults")]
-    public sealed class GameSettingsDefaults : ScriptableObject
+    public class GameSettingsDefaults : ScriptableObject
     {
         [SerializeField] private bool invertMouseX;
         [SerializeField] private bool invertMouseY;

@@ -242,48 +242,21 @@ namespace _Project.Develop.Gameplay.Dialogue
 
             try
             {
-                for (var i = 0; i < MaxAutomaticSteps; i++)
+                for (int i = 0; i < MaxAutomaticSteps; i++)
                 {
-                    if (!IsRunning)
-                        return;
+                    if (!IsRunning) return;
 
-                    if (!_nodes.TryGetValue(_nextNodeId, out var node))
-                        throw new InvalidOperationException($"Dialogue node '{_nextNodeId}' was not found.");
+                    var step = ExecuteNextNode(out var node);
+                    if (!IsRunning) return;
 
-                    if (!_handlers.TryGetValue(node.GetType(), out var handler))
-                        throw new InvalidOperationException($"No dialogue handler registered for {node.GetType().Name}.");
-
-                    var step = handler.Handle(node);
-                    
-                    if (!IsRunning)
-                        return;
-
-                    switch (step.kind)
+                    if (step.kind == DialogueStepKind.GoTo)
                     {
-                        case DialogueStepKind.Wait:
-                            _waitingNode = node;
-                            _nextNodeId = step.nextNodeId;
-                            if (step.publishTalked)
-                                PublishTalked();
-                            return;
-
-                        case DialogueStepKind.Choose:
-                            _choices = step.choices;
-                            _waitingNode = null;
-                            _choicesPublisher.Publish(new DialogueChoicesShown(_choices));
-                            return;
-
-                        case DialogueStepKind.GoTo:
-                            _nextNodeId = step.nextNodeId;
-                            break;
-
-                        case DialogueStepKind.End:
-                            FinishDialogue(step.setDialogue);
-                            return;
-
-                        default:
-                            throw new InvalidOperationException($"Unsupported dialogue step: {step.kind}.");
+                        _nextNodeId = step.nextNodeId;
+                        continue;
                     }
+
+                    PauseOrFinish(node, step);
+                    return;
                 }
 
                 throw new InvalidOperationException("Dialogue exceeded the automatic step limit. Check for a loop.");
@@ -296,6 +269,40 @@ namespace _Project.Develop.Gameplay.Dialogue
             finally
             {
                 _processing = false;
+            }
+        }
+
+        private DialogueStep ExecuteNextNode(out NodeData node)
+        {
+            if (!_nodes.TryGetValue(_nextNodeId, out node))
+                throw new InvalidOperationException($"Dialogue node '{_nextNodeId}' was not found.");
+            if (!_handlers.TryGetValue(node.GetType(), out var handler))
+                throw new InvalidOperationException($"No dialogue handler registered for {node.GetType().Name}.");
+            return handler.Handle(node);
+        }
+
+        private void PauseOrFinish(NodeData node, DialogueStep step)
+        {
+            switch (step.kind)
+            {
+                case DialogueStepKind.Wait:
+                    _waitingNode = node;
+                    _nextNodeId = step.nextNodeId;
+                    if (step.publishTalked) PublishTalked();
+                    break;
+
+                case DialogueStepKind.Choose:
+                    _choices = step.choices;
+                    _waitingNode = null;
+                    _choicesPublisher.Publish(new DialogueChoicesShown(_choices));
+                    break;
+
+                case DialogueStepKind.End:
+                    FinishDialogue(step.setDialogue);
+                    break;
+
+                default:
+                    throw new InvalidOperationException($"Unsupported dialogue step: {step.kind}.");
             }
         }
 

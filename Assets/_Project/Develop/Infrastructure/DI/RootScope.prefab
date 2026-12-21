@@ -11,7 +11,7 @@ GameObject:
   - component: {fileID: 4644983210231458099}
   - component: {fileID: 7428515295469161520}
   m_Layer: 0
-  m_Name: AudioManager
+  m_Name: AudioService
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -43,9 +43,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 3988089000023580130}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 1dafb1bbad2f4a24fa183bdbff1a7c3c, type: 3}
+  m_Script: {fileID: 11500000, guid: b75e82f9433188749a4444d37efef0bb, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Gameplay::_Project.Develop.Gameplay.Audio.AudioManager
+  m_EditorClassIdentifier: Gameplay::_Project.Develop.Gameplay.Audio.AudioService
   sfxSource: {fileID: 2350700053092702800}
   musicSource: {fileID: 3621571973865863523}
 --- !u!1 &4106436041811370295
@@ -58,7 +58,6 @@ GameObject:
   m_Component:
   - component: {fileID: 5476615888764344987}
   - component: {fileID: 3621571973865863523}
-  - component: {fileID: 8956515419045620097}
   m_Layer: 0
   m_Name: MusicSource
   m_TagString: Untagged
@@ -178,19 +177,6 @@ AudioSource:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
---- !u!114 &8956515419045620097
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4106436041811370295}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: b6e8fe3eaee04cb28bb5bda2ca1c6a9c, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Gameplay::_Project.Develop.Gameplay.Audio.AudioSettingsChannel
-  group: 0
 --- !u!1 &7392549334653986618
 GameObject:
   m_ObjectHideFlags: 0
@@ -201,7 +187,6 @@ GameObject:
   m_Component:
   - component: {fileID: 8433331779616836906}
   - component: {fileID: 2350700053092702800}
-  - component: {fileID: 862952997553119637}
   m_Layer: 0
   m_Name: SFXSource
   m_TagString: Untagged
@@ -321,19 +306,6 @@ AudioSource:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
---- !u!114 &862952997553119637
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7392549334653986618}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: b6e8fe3eaee04cb28bb5bda2ca1c6a9c, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Gameplay::_Project.Develop.Gameplay.Audio.AudioSettingsChannel
-  group: 1
 --- !u!1 &8858251175320651267
 GameObject:
   m_ObjectHideFlags: 0

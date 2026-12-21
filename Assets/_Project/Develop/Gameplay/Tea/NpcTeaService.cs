@@ -31,8 +31,6 @@ namespace _Project.Develop.Gameplay.Tea
             var delta = MoodDeltaFor(state.Mood, ingredients);
             state.Mood += delta;
             state.TeaServed = delta != 0;
-            if (delta != 0)
-                UnityEngine.Debug.Log($"[Tea] Applied mood {delta:+#;-#;0} to {npc.displayName} (new mood: {state.Mood})");
             return true;
         }
 

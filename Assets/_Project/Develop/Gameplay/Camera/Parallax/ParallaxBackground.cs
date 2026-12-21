@@ -211,7 +211,9 @@ namespace _Project.Develop.Gameplay.Camera.Parallax
                 Destroy(sprite.texture);
                 Destroy(sprite);
             }
-            _parallaxCamera.onCameraTranslate -= MoveWithCamera;
+            // Edit-mode instances can be destroyed before Start runs.
+            if (_parallaxCamera != null)
+                _parallaxCamera.onCameraTranslate -= MoveWithCamera;
         }
     }
 }

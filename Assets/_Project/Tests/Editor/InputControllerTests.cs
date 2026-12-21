@@ -95,9 +95,57 @@ namespace _Project.Tests
         }
 
         [Test]
+        public void StartingDuringCutsceneKeepsGameplayDisabled()
+        {
+            var input = CreateController();
+            try
+            {
+                input.SetCutsceneActive(true);
+                input.Start();
+                Assert.That(input.Actions.Player.enabled, Is.False);
+                Assert.That(input.Actions.Camera.enabled, Is.False);
+                Assert.That(input.Actions.UI.Pause.enabled, Is.True);
+
+                input.SetCutsceneActive(false);
+                Assert.That(input.Actions.Player.enabled, Is.True);
+                Assert.That(input.Actions.Camera.Mode.enabled, Is.True);
+                Assert.That(input.Actions.Camera.Zoom.enabled, Is.False);
+            }
+            finally { ReleaseController(input); }
+        }
+
+        [Test]
+        public void NotebookBlocksPlayerUntilBothNotebookAndPauseAreClosed()
+        {
+            var input = CreateController();
+            try
+            {
+                input.Start();
+                input.SetNotebookOpen(true);
+                input.SetPaused(true);
+                input.SetPaused(false);
+                Assert.That(input.Actions.Player.enabled, Is.False);
+
+                input.SetNotebookOpen(false);
+                Assert.That(input.Actions.Player.enabled, Is.True);
+            }
+            finally { ReleaseController(input); }
+        }
+
+        private static InputController CreateController() =>
+            new InputController(new NullZoomPublisher(), new Progression(_ => { }, Array.Empty<CarriageRegion>()), new MemorySettings());
+
+        private static void ReleaseController(InputController input)
+        {
+            // Generated PlayerInputActions.Dispose uses Destroy, which only works in Play Mode.
+            input.Actions.Disable();
+            UnityEngine.Object.DestroyImmediate(input.Actions.asset);
+        }
+
+        [Test]
         public void PauseDisablesGameplayActionsButLeavesPauseInputEnabled()
         {
-            var input = new InputController(new NullZoomPublisher(), new Progression(_ => { }, Array.Empty<CarriageRegion>()), new MemorySettings());
+            var input = CreateController();
             try
             {
                 input.Start();
@@ -114,17 +162,13 @@ namespace _Project.Tests
                 Assert.That(input.Actions.Camera.Mode.enabled, Is.True);
                 Assert.That(input.Actions.UI.Pause.enabled, Is.True);
             }
-            finally
-            {
-                input.Actions.Disable();
-                UnityEngine.Object.DestroyImmediate(input.Actions.asset);
-            }
+            finally { ReleaseController(input); }
         }
 
         [Test]
         public void ResumingDoesNotReenableGameplayActionsDuringACutscene()
         {
-            var input = new InputController(new NullZoomPublisher(), new Progression(_ => { }, Array.Empty<CarriageRegion>()), new MemorySettings());
+            var input = CreateController();
             try
             {
                 input.Start();
@@ -140,11 +184,7 @@ namespace _Project.Tests
                 Assert.That(input.Actions.Player.enabled, Is.True);
                 Assert.That(input.Actions.Camera.Mode.enabled, Is.True);
             }
-            finally
-            {
-                input.Actions.Disable();
-                UnityEngine.Object.DestroyImmediate(input.Actions.asset);
-            }
+            finally { ReleaseController(input); }
         }
 
         [Test]
@@ -167,11 +207,7 @@ namespace _Project.Tests
                 Assert.That(input.ApplyMouseSettings(new UnityEngine.Vector2(1f, -2f)),
                     Is.EqualTo(new UnityEngine.Vector2(-2f, 4f)));
             }
-            finally
-            {
-                input.Actions.Disable();
-                UnityEngine.Object.DestroyImmediate(input.Actions.asset);
-            }
+            finally { ReleaseController(input); }
         }
     }
 }

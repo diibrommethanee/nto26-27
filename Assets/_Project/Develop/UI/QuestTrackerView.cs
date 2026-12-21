@@ -1,6 +1,5 @@
 using _Project.Develop.Data.Questing.Quests;
 using _Project.Develop.Data.Surfaces;
-using _Project.Develop.Gameplay.Audio;
 using _Project.Develop.Gameplay.Quests;
 using _Project.Develop.Gameplay.Input;
 using _Project.Develop.Gameplay.Player.Abilities;
@@ -26,8 +25,6 @@ namespace _Project.Develop.UI
         [SerializeField] private TextMeshProUGUI titleText;
         [SerializeField] private TextMeshProUGUI descriptionText;
         [SerializeField] private TextMeshProUGUI currentStepText;
-        [SerializeField] private AudioClip descriptionOpenSound;
-        [SerializeField] private AudioClip questSwitchSound;
 
         private float _minimumTrackerWidth;
         private GameObject _descriptionSection;
@@ -52,18 +49,16 @@ namespace _Project.Develop.UI
         private bool CanShowTracker => !_zoomActive && !_abilityActive;
 
         private QuestService _quests;
-        private IAudioService _audio;
         private Quest _currentQuest;
 
         [Inject]
         public void Construct(QuestService quests, InputController input, ISubscriber<ZoomModeChanged> zoomMode,
-            IBufferedSubscriber<SelectedSkillChanged> skills, IAudioService audio)
+            IBufferedSubscriber<SelectedSkillChanged> skills)
         {
             _quests = quests;
             _input = input;
             _zoomMode = zoomMode;
             _skills = skills;
-            _audio = audio;
         }
 
         private void Start()
@@ -186,10 +181,7 @@ namespace _Project.Develop.UI
         {
             if (eventData.button != PointerEventData.InputButton.Left) return;
 
-            var previousQuest = _quests.TrackedQuest;
             _quests.TrackNextActiveQuest();
-            if (_quests.TrackedQuest != previousQuest)
-                _audio.PlaySFX(questSwitchSound);
         }
 
         public void OnPointerEnter(PointerEventData eventData)
@@ -229,8 +221,6 @@ namespace _Project.Develop.UI
             bool open = _hoverDelayElapsed && !string.IsNullOrWhiteSpace(descriptionText.text);
             if (_descriptionOpen == open) return;
             _descriptionOpen = open;
-            if (open)
-                _audio.PlaySFX(descriptionOpenSound);
             _descriptionTween.Stop();
 
             var rect = (RectTransform)_descriptionSection.transform;

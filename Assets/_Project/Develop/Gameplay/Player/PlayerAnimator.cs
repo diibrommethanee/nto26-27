@@ -62,10 +62,5 @@ namespace _Project.Develop.Gameplay.Player
             position.y = _groundY + Mathf.SmoothStep(0f, _player.FlightHeight, _lift);
             transform.localPosition = position;
         }
-
-        public void OnFootstepAnimationEvent()
-        {
-            _player?.PlayFootstep();
-        }
     }
 }

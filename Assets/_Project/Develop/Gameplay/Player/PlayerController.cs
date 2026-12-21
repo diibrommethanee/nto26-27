@@ -3,11 +3,9 @@ using _Project.Develop.Data.Questing.Quests;
 using MessagePipe;
 using _Project.Develop.Gameplay.Dialogue;
 using _Project.Develop.Gameplay.Input;
-using _Project.Develop.Gameplay.Environment;
 using _Project.Develop.Gameplay.NPC;
 using _Project.Develop.Gameplay.Player.Abilities;
 using _Project.Develop.Gameplay.Tea;
-using _Project.Develop.Gameplay.Audio;
 using Cysharp.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.AI;
@@ -21,19 +19,12 @@ namespace _Project.Develop.Gameplay.Player
     public class PlayerController : MonoBehaviour, _Project.Develop.Data.ISavable, IPlayerController
     {
         [SerializeField] private ParticleSystem moveTargetParticles;
-        [SerializeField] private AudioClip emptyClickSound;
-        
-        [Header("Footsteps")]
-        [SerializeField] private AudioSource footstepsSource;
-        [SerializeField] private AudioClip[] footstepClips;
-        [SerializeField, Min(0f)] private float minFootstepSpeed = 0.1f;
-
-        private int _lastFootstepIndex = -1;
         
         private NavMeshAgent _agent;
         private NavMeshPath _path;
         private Collider2D _bodyCollider;
         private NpcInteract _pendingNpc;
+        private UniTaskCompletionSource _cutsceneArrival;
         private BedDayEndInteract _pendingBed;
         private Vector3 _bedDestination;
         private bool _takingDialogueStep;
@@ -46,7 +37,6 @@ namespace _Project.Develop.Gameplay.Player
         private Vector2 _moveStartPosition;
         private Vector2? _groundWalkOrigin;
         private IPublisher<QuestEventType> _questActions;
-        private IAudioService _audioService;
         private const float WalkedDistance = .35f;
         private bool _moveStartedDuringChoice;
         private NextDayBuffService _buffService;
@@ -58,25 +48,16 @@ namespace _Project.Develop.Gameplay.Player
             set
             {
                 _groundWalkOrigin = null;
-                _pendingBed = null;
+                CancelApproach();
                 if (!_agent.Warp(new Vector3(value[0], value[1], value[2])))
                     throw new System.InvalidOperationException("Cannot restore player position.");
             }
         }
 
-        private bool _ridingDraft;
-        private const float DraftLaunchDuration = .30f;
-        private const float DraftLandingDuration = .6f;
-        private float _draftElapsed;
-        private float _draftExitX;
-        private float _draftDirection;
-        private float _landingTime;
-        private float _exitSpeed;
-        private bool _walkingAutoBraking;
-        private bool _insideDraft;
+        private PlayerDraftMovement _draft;
 
         public float FlightHeight => _stats.flightHeight;
-        private bool DraftControlsMovement => _ridingDraft || _landingTime > 0f;
+        private bool DraftControlsMovement => _draft != null && _draft.ControlsMovement;
 
         public bool IsFlying { get; private set; }
         public Vector2 Velocity => _agent.velocity;
@@ -94,19 +75,20 @@ namespace _Project.Develop.Gameplay.Player
 
         [Inject]
         private void Construct(InputController input, DialogueRunner dialogue, PlayerStats stats, NextDayBuffService buffService,
-            IPublisher<QuestEventType> questActions, IAudioService audioService)
+            IPublisher<QuestEventType> questActions)
         {
             _input = input;
             _dialogue = dialogue;
             _stats = stats;
             _buffService = buffService;
             _questActions = questActions;
-            _audioService = audioService;
         }
 
         private void Start()
         {
             _ability = GetComponent<PlayerAbility>();
+            _draft = new PlayerDraftMovement(_agent, _stats, _buffService, _input.Progress,
+                target => TrySetMoveTarget(target, showMarker: false, sampleRadius: 1.5f));
             _agent.speed = _buffService.MovementSpeed(_stats.speed);
             _agent.acceleration = _stats.acceleration;
             _agent.stoppingDistance = _stats.stoppingDistance;
@@ -152,10 +134,7 @@ namespace _Project.Develop.Gameplay.Player
             if (!plane.Raycast(ray, out var distance))
                 return;
 
-            _audioService?.PlaySFX(emptyClickSound);
-
-            _pendingNpc = null;
-            _pendingBed = null;
+            CancelApproach();
             var target = ray.GetPoint(distance);
             if (TrySetMoveTarget(target) && !IsFlying)
                 _groundWalkOrigin = transform.position;
@@ -197,7 +176,18 @@ namespace _Project.Develop.Gameplay.Player
         }
 
 
-        private System.Action _onCutsceneArrival;
+        private void CancelApproach()
+        {
+            _pendingBed = null;
+            _pendingNpc = null;
+            _takingDialogueStep = false;
+            var arrival = _cutsceneArrival;
+            _cutsceneArrival = null;
+            arrival?.TrySetCanceled();
+        }
+
+        private bool HasStopped => !_agent.pathPending &&
+            (!_agent.hasPath || _agent.remainingDistance <= _agent.stoppingDistance);
 
         public void PlaceBesideNpc(NpcInteract npc, Vector3 from)
         {
@@ -210,11 +200,11 @@ namespace _Project.Develop.Gameplay.Player
         public void PlaceAtEntrance(Vector3 entrance)
         {
             _groundWalkOrigin = null;
-            _pendingBed = null;
+            CancelApproach();
             if (!_agent.Warp(entrance)) throw new System.InvalidOperationException("Entrance must be on the NavMesh.");
         }
 
-        public void ApproachNpc(NpcInteract npc, System.Action onCutsceneArrival = null)
+        public void ApproachNpc(NpcInteract npc)
         {
             if (DraftControlsMovement)
                 return;
@@ -226,12 +216,39 @@ namespace _Project.Develop.Gameplay.Player
                 return;
             }
 
+            BeginNpcApproach(npc, null);
+        }
+
+        public async UniTask ApproachForCutsceneAsync(NpcInteract npc, System.Threading.CancellationToken token)
+        {
+            token.ThrowIfCancellationRequested();
+            if (DraftControlsMovement || _dialogue.IsRunning)
+                throw new System.InvalidOperationException($"Cannot approach {npc.name} during flight or dialogue.");
+
+            var arrival = new UniTaskCompletionSource();
+            BeginNpcApproach(npc, arrival);
+            try
+            {
+                await arrival.Task.AttachExternalCancellation(token);
+            }
+            finally
+            {
+                // A replacement command may already own the agent's path.
+                if (_cutsceneArrival == arrival)
+                {
+                    CancelApproach();
+                    if (_agent.isOnNavMesh) _agent.ResetPath();
+                }
+            }
+        }
+
+        private void BeginNpcApproach(NpcInteract npc, UniTaskCompletionSource arrival)
+        {
+            CancelApproach();
             _groundWalkOrigin = null;
-            _pendingBed = null;
-            _onCutsceneArrival = onCutsceneArrival;
+            _cutsceneArrival = arrival;
             var zone = npc.DialogueZone;
             _pendingNpc = npc;
-            _takingDialogueStep = false;
             if (zone.Contains(_bodyCollider))
             {
                 _takingDialogueStep = TryStepTowardsNpc(npc);
@@ -240,11 +257,10 @@ namespace _Project.Develop.Gameplay.Player
             }
 
             var target = zone.GetApproachPoint(transform.position, _stats.stoppingDistance);
-            if (!TrySetMoveTarget(target, showMarker: onCutsceneArrival == null))
+            if (!TrySetMoveTarget(target, showMarker: arrival == null))
             {
-                _pendingNpc = null;
-                _onCutsceneArrival = null;
-                if (onCutsceneArrival != null)
+                CancelApproach();
+                if (arrival != null)
                     throw new System.InvalidOperationException($"No walkable path to {npc.name}.");
             }
         }
@@ -254,33 +270,27 @@ namespace _Project.Develop.Gameplay.Player
             if (DraftControlsMovement || _dialogue.IsRunning || !bed.IsAvailable)
                 return;
 
-            if (!bed.Contains(_bodyCollider))
+            if (bed.Contains(_bodyCollider))
             {
-                var target = bed.GetApproachPoint(transform.position, _agent.stoppingDistance);
-                if (!TrySetMoveTarget(target))
-                    return;
-
-                _bedDestination = _path.corners[^1];
-                _pendingBed = bed;
-            }
-            else
-            {
-                _pendingBed = null;
+                CancelApproach();
+                _groundWalkOrigin = null;
                 _agent.ResetPath();
+                bed.Interact();
+                return;
             }
 
-            _pendingNpc = null;
+            var target = bed.GetApproachPoint(transform.position, _agent.stoppingDistance);
+            if (!TrySetMoveTarget(target)) return;
+
+            CancelApproach();
             _groundWalkOrigin = null;
-            if (!_pendingBed)
-                bed.Interact();
+            _bedDestination = _path.corners[^1];
+            _pendingBed = bed;
         }
 
         private void FinishBedApproach()
         {
-            if (!_pendingBed || _agent.pathPending)
-                return;
-
-            if (_agent.hasPath && _agent.remainingDistance > _agent.stoppingDistance)
+            if (!_pendingBed || !HasStopped)
                 return;
 
             var bed = _pendingBed;
@@ -313,12 +323,12 @@ namespace _Project.Develop.Gameplay.Player
                 return;
 
             _pendingNpc = null;
-            var onArrival = _onCutsceneArrival;
-            _onCutsceneArrival = null;
-            if (_input.CutsceneActive && onArrival == null) return;
+            var arrival = _cutsceneArrival;
+            _cutsceneArrival = null;
+            if (_input.CutsceneActive && arrival == null) return;
 
             _agent.ResetPath();
-            if (onArrival != null) onArrival();
+            if (arrival != null) arrival.TrySetResult();
             else npc.Interact();
         }
 
@@ -330,11 +340,10 @@ namespace _Project.Develop.Gameplay.Player
                 return;
             }
 
-            if (_input.CutsceneActive && _onCutsceneArrival == null)
+            if (_input.CutsceneActive && _cutsceneArrival == null)
             {
                 _groundWalkOrigin = null;
-                _pendingNpc = null;
-                _pendingBed = null;
+                CancelApproach();
                 if (_agent.hasPath)
                     _agent.ResetPath();
                 return;
@@ -352,26 +361,6 @@ namespace _Project.Develop.Gameplay.Player
             FinishBedApproach();
         }
 
-        public void PlayFootstep()
-        {
-            if (footstepsSource == null || footstepClips == null || footstepClips.Length == 0)
-                return;
-
-            if (IsFlying || DraftControlsMovement || Velocity.magnitude < minFootstepSpeed)
-                return;
-            int index = Random.Range(0, footstepClips.Length);
-
-            if (footstepClips.Length > 1 && index == _lastFootstepIndex)
-                index = (index + Random.Range(1, footstepClips.Length)) % footstepClips.Length;
-
-            _lastFootstepIndex = index;
-
-            var clip = footstepClips[index];
-
-            if (clip != null)
-                footstepsSource.PlayOneShot(clip);
-        }
-        
         private void ReportGroundWalk()
         {
             if (_groundWalkOrigin is not Vector2 origin) return;
@@ -389,115 +378,31 @@ namespace _Project.Develop.Gameplay.Player
 
         private bool UpdateDraft()
         {
-            if (_ridingDraft)
+            if (_draft.ControlsMovement)
             {
-                _draftElapsed += Time.deltaTime;
-                _agent.speed = _stats.flightSpeed * Mathf.Lerp(.15f, 1f, _draftElapsed / DraftLaunchDuration);
-                bool crossedExit = (transform.position.x - _draftExitX) * _draftDirection >= 0f;
-                bool reachedEnd = !_agent.pathPending &&
-                    (!_agent.hasPath || _agent.remainingDistance <= _agent.stoppingDistance);
-                bool hasDraft = DraftWindow.TryGetSpan(transform.position, out float left, out float right);
-                if (hasDraft && !crossedExit)
-                {
-                    float exit = _draftDirection < 0f ? left : right;
-                    if (exit != _draftExitX)
-                    {
-                        _draftExitX = exit;
-                        hasDraft = TrySetDraftTarget(exit, _draftDirection);
-                        reachedEnd = !hasDraft;
-                    }
-                }
-                if (crossedExit || !hasDraft || reachedEnd)
-                {
-                    _exitSpeed = (hasDraft || crossedExit) ? Mathf.Max(0f, Velocity.x * _draftDirection) : 0f;
-                    _agent.ResetPath();
-                    _agent.autoBraking = _walkingAutoBraking;
-                    _agent.velocity = Vector3.right * (_draftDirection * _exitSpeed);
-
-                    _ridingDraft = false;
-                    IsFlying = false;
-                    _landingTime = DraftLandingDuration;
-                    _draftElapsed = 0f;
-                }
+                _draft.Tick(Time.deltaTime);
+                IsFlying = _draft.IsRiding;
                 return true;
             }
 
-            if (_landingTime > 0f)
-            {
-                _landingTime -= Time.deltaTime;
-                float speed = _draftDirection * _exitSpeed * Mathf.Clamp01(_landingTime / DraftLandingDuration);
-                bool accessible = _input.Progress.Accessible(transform.position.x, transform.position.x + speed * Time.deltaTime);
-                if (!accessible)
-                    _exitSpeed = 0f;
-                _agent.velocity = Vector3.right * (accessible ? speed : 0f);
-
-                if (_landingTime <= 0f)
-                {
-                    _agent.ResetPath();
-                    _agent.speed = _buffService.MovementSpeed(_stats.speed);
-                }
-                return true;
-            }
-
-            if (_input.CutsceneActive || _dialogue.IsRunning || !_agent.isOnNavMesh)
+            if (_input.CutsceneActive || _dialogue.IsRunning || !_draft.TryEnter())
                 return false;
 
-            if (DraftWindow.TryGetSpan(transform.position, out float start, out float end))
-            {
-                if (_insideDraft)
-                    return false;
-
-                var direction = Velocity.x;
-                if (Mathf.Approximately(direction, 0f))
-                    direction = -transform.localScale.x;
-
-                var destination = transform.position;
-                destination.x = direction < 0f ? start : end;
-                // Opening both windows while standing at an exit should carry the player inward.
-                if (Mathf.Abs(destination.x - transform.position.x) <= _agent.stoppingDistance)
-                {
-                    direction = -direction;
-                    destination.x = direction < 0f ? start : end;
-                }
-                _draftDirection = Mathf.Sign(direction);
-                _draftExitX = destination.x;
-                if (!TrySetDraftTarget(destination.x, _draftDirection))
-                    return false;
-
-                _insideDraft = true;
-                _ridingDraft = true;
-                _walkingAutoBraking = _agent.autoBraking;
-                _agent.autoBraking = false;
-                _pendingNpc = null;
-                _pendingBed = null;
-                _draftElapsed = 0f;
-                _agent.speed = _stats.flightSpeed * .15f;
-                IsFlying = true;
-                FaceDirection(direction);
-                return true;
-            }
-
-            _insideDraft = false;
-            return false;
-        }
-
-        private bool TrySetDraftTarget(float exit, float direction)
-        {
-            var destination = transform.position;
-            destination.x = exit + direction * Mathf.Min(_stats.flightSpeed * .2f, 1.5f);
-            return TrySetMoveTarget(destination, showMarker: false, sampleRadius: 1.5f);
+            CancelApproach();
+            IsFlying = true;
+            FaceDirection(_draft.Direction);
+            return true;
         }
 
         private void FinishApproachWhenStopped()
         {
-            if (!_takingDialogueStep || !_pendingNpc || _agent.pathPending) return;
-            if (_agent.hasPath && _agent.remainingDistance > _agent.stoppingDistance) return;
+            if (!_takingDialogueStep || !_pendingNpc || !HasStopped) return;
 
             var npc = _pendingNpc;
             _takingDialogueStep = false;
             if (!npc.DialogueZone.Contains(_bodyCollider))
             {
-                _pendingNpc = null;
+                CancelApproach();
                 return;
             }
 
@@ -517,17 +422,9 @@ namespace _Project.Develop.Gameplay.Player
         private void OnDisable()
         {
             _groundWalkOrigin = null;
-            if (_ridingDraft)
-                _agent.autoBraking = _walkingAutoBraking;
-            if (DraftControlsMovement)
-                _agent.speed = _buffService.MovementSpeed(_stats.speed);
-
-            _ridingDraft = false;
-            _landingTime = 0f;
-            _insideDraft = false;
+            _draft?.Reset();
             IsFlying = false;
-            _pendingNpc = null;
-            _pendingBed = null;
+            CancelApproach();
             if (_agent.isOnNavMesh)
                 _agent.ResetPath();
         }
@@ -544,6 +441,5 @@ namespace _Project.Develop.Gameplay.Player
         bool IsFlying { get; }
         float FlightHeight { get; }
         Vector2 Velocity { get; }
-        void PlayFootstep();
     }
 }

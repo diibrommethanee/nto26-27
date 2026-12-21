@@ -1,5 +1,4 @@
 using _Project.Develop.Data.Tea;
-using _Project.Develop.Gameplay.Audio;
 using System;
 using System.Collections.Generic;
 using PrimeTween;
@@ -39,10 +38,6 @@ namespace _Project.Develop.UI.Tea
         [SerializeField] private CanvasGroup ingredientsGroup;
         [SerializeField] private List<TeaIngredientOption> ingredients = new();
 
-        [Header("Audio")]
-        [SerializeField] private AudioClip pourSound;
-        [SerializeField] private AudioClip ingredientSound;
-        [SerializeField] private AudioClip readySound;
 
         [Header("Timings")]
         [SerializeField] private float pourDuration = 1.35f;
@@ -68,9 +63,7 @@ namespace _Project.Develop.UI.Tea
         private Sequence _activeSequence;
         private Tween _autoCompleteTween;
         private bool _initialized;
-        private IAudioService _audio;
-
-        public void SetAudioService(IAudioService audio) => _audio = audio;
+        private string _pourLabel;
 
         public event Action<IReadOnlyList<TeaIngredientType>> Completed;
 
@@ -110,6 +103,7 @@ namespace _Project.Develop.UI.Tea
             if (pourButton != null)
             {
                 pourButton.gameObject.SetActive(true);
+                if (_pourLabel != null) ButtonLabel.Set(pourButton, _pourLabel);
                 pourButton.interactable = true;
             }
 
@@ -169,9 +163,6 @@ namespace _Project.Develop.UI.Tea
             _selectedIngredients.Clear();
             _selectedSet.Clear();
 
-            if (pourButton != null)
-                pourButton.gameObject.SetActive(true);
-
             if (teapot != null)
             {
                 teapot.anchoredPosition = _teapotStartPos;
@@ -216,7 +207,7 @@ namespace _Project.Develop.UI.Tea
         {
             if (pourButton != null)
             {
-                pourButton.onClick.RemoveListener(OnPourClicked);
+                _pourLabel = ButtonLabel.Read(pourButton);
                 pourButton.onClick.AddListener(OnPourClicked);
             }
 
@@ -227,7 +218,6 @@ namespace _Project.Develop.UI.Tea
                 if (option?.button == null)
                     continue;
 
-                option.button.onClick.RemoveAllListeners();
                 option.button.onClick.AddListener(() => OnIngredientClicked(index));
             }
 
@@ -304,7 +294,6 @@ namespace _Project.Develop.UI.Tea
         private void StartPour()
         {
             State = TeaBrewingState.Pouring;
-            _audio.PlaySFX(pourSound);
             StopIdleAnimations();
 
             if (pourButton != null)
@@ -340,7 +329,7 @@ namespace _Project.Develop.UI.Tea
             if (pourButton != null)
             {
                 pourButton.interactable = true;
-                SetButtonLabel(pourButton, "Готово");
+                ButtonLabel.Set(pourButton, "Готово");
             }
 
             SetCanvasGroup(ingredientsGroup, 0f, true);
@@ -374,7 +363,6 @@ namespace _Project.Develop.UI.Tea
 
             _selectedSet.Add(option.type);
             _selectedIngredients.Add(option.type);
-            _audio.PlaySFX(ingredientSound);
             SetIngredientSelectedVisual(option, true);
             PlayIngredientPickAnimation(option);
 
@@ -466,7 +454,6 @@ namespace _Project.Develop.UI.Tea
 
             EnterCompletionState();
 
-            _audio.PlaySFX(readySound);
             var result = new List<TeaIngredientType>(_selectedIngredients);
             OnBrewingFinished();
             OnBrewingCompleted(result);
@@ -490,36 +477,6 @@ namespace _Project.Develop.UI.Tea
             group.alpha = alpha;
             group.interactable = interactive;
             group.blocksRaycasts = interactive;
-        }
-
-        protected static void SetButtonLabel(Button button, string text)
-        {
-            if (button == null)
-                return;
-
-            var label = button.GetComponentInChildren<TMPro.TMP_Text>(true);
-            if (label != null)
-            {
-                label.text = text;
-                return;
-            }
-
-            var legacyLabel = button.GetComponentInChildren<Text>(true);
-            if (legacyLabel != null)
-                legacyLabel.text = text;
-        }
-
-        protected static string GetButtonLabel(Button button)
-        {
-            if (button == null)
-                return null;
-
-            var label = button.GetComponentInChildren<TMPro.TMP_Text>(true);
-            if (label != null)
-                return label.text;
-
-            var legacyLabel = button.GetComponentInChildren<Text>(true);
-            return legacyLabel != null ? legacyLabel.text : null;
         }
 
         private void KillTweens()

@@ -40,18 +40,32 @@ namespace _Project.Develop.UI.Timeline
 
         private void OnPhaseChanged(DayPhaseChanged change)
         {
+            if (!MainMenu.CoversGame)
+                TryShowHeader(change.Phase, null);
+        }
+
+        internal bool TryShowOpeningHeader(Action<float> onFadeIn) =>
+            TryShowHeader(_day.Phase, onFadeIn);
+
+        private bool TryShowHeader(DayPhase phase, Action<float> onFadeIn)
+        {
             int dayNumber = _day.DayNumber;
-            if (change.Phase != DayPhase.Morning || dayNumber == _lastShownDay)
-                return;
+            if (phase != DayPhase.Morning || dayNumber == _lastShownDay)
+                return false;
 
             _lastShownDay = dayNumber;
             label.text = $"\u0414\u0435\u043d\u044c {dayNumber}";
             _animation.Stop();
             visibility.alpha = 0f;
-            _animation = Sequence.Create(useUnscaledTime: true)
-                .Chain(Tween.Alpha(visibility, 1f, fadeInSeconds, Ease.OutSine, startDelay: showDelaySeconds))
+            _animation = Sequence.Create(useUnscaledTime: true);
+            if (showDelaySeconds > 0f)
+                _animation.ChainDelay(showDelaySeconds);
+            if (onFadeIn != null)
+                _animation.ChainCallback(() => onFadeIn(fadeInSeconds));
+            _animation.Chain(Tween.Alpha(visibility, 1f, fadeInSeconds, Ease.OutSine))
                 .ChainDelay(holdSeconds)
                 .Chain(Tween.Alpha(visibility, 0f, fadeOutSeconds, Ease.InSine));
+            return true;
         }
 
         private void OnDestroy()

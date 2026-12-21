@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
 using _Project.Develop.Gameplay.Evidence;
-using _Project.Develop.Gameplay.Audio;
 using _Project.Develop.Gameplay.Input;
 using _Project.Develop.Gameplay.Timeline;
 using MessagePipe;
@@ -19,12 +18,8 @@ namespace _Project.Develop.Gameplay.Player.Abilities
     {
         private const SkillType InitialSkill = SkillType.Hearing;
 
-        [SerializeField] private AudioClip switchSound;
-        [SerializeField] private AudioClip enterSound;
-        [SerializeField] private AudioClip exitSound;
 
         private InputController _input;
-        private IAudioService _audio;
         private DayService _dayService;
         private UnityCamera _camera;
 
@@ -41,10 +36,9 @@ namespace _Project.Develop.Gameplay.Player.Abilities
         private void Construct(InputController input,
             IReadOnlyList<IPlayerAbility> abilities,
             IBufferedPublisher<SelectedSkillChanged> selectedSkillPublisher,
-            DayService dayService, IAudioService audio)
+            DayService dayService)
         {
             _input = input;
-            _audio = audio;
             _dayService = dayService;
             _abilities = abilities.ToArray();
             _selectedIndex = System.Array.FindIndex(_abilities, ability => ability.Skill == InitialSkill);
@@ -94,7 +88,6 @@ namespace _Project.Develop.Gameplay.Player.Abilities
 
             if (!Available((_selectedIndex + 1) % _abilities.Length)) return;
             _selectedIndex = (_selectedIndex + 1) % _abilities.Length;
-            _audio.PlaySFX(switchSound);
             PublishSelectedSkill();
         }
 
@@ -160,8 +153,6 @@ namespace _Project.Develop.Gameplay.Player.Abilities
             _input.SetAbilityActive(ability != null);
             previous?.SetActive(false);
             ability?.SetActive(true);
-            if (isActiveAndEnabled)
-                _audio.PlaySFX(ability != null ? enterSound : exitSound);
             PublishSelectedSkill();
         }
 

@@ -62,8 +62,8 @@ namespace _Project.Develop.Gameplay.Input
         public void Start()
         {
             Progress.UpdateCarriages(1f);
-            Actions.Enable();
-            Actions.Camera.Zoom.Disable();
+            Actions.UI.Enable();
+            RefreshActions();
 
             Actions.Camera.Mode.started += OnZoomPressed;
             Actions.Camera.Mode.canceled += OnZoomReleased;
@@ -76,9 +76,9 @@ namespace _Project.Develop.Gameplay.Input
 
         public void SetCutsceneActive(bool active)
         {
+            if (CutsceneActive == active) return;
             CutsceneActive = active;
-            RefreshCameraActions();
-            RefreshPlayerActions();
+            RefreshActions();
         }
 
         public bool IsAbilityPanHeld => _abilityActive && Actions.Camera.Mode.IsPressed();
@@ -98,22 +98,23 @@ namespace _Project.Develop.Gameplay.Input
                 return;
 
             _paused = paused;
-            RefreshCameraActions();
-            RefreshPlayerActions();
+            RefreshActions();
         }
 
-        private void RefreshCameraActions()
+        private void RefreshActions()
         {
             if (CutsceneActive || _paused)
             {
-                if (IsZoomMode) ExitZoomMode();
+                bool wasZooming = IsZoomMode;
                 _modePressedAt = null;
                 Actions.Camera.Disable();
+                if (wasZooming) _zoomModePublisher.Publish(new ZoomModeChanged(false));
             }
             else
             {
                 Actions.Camera.Mode.Enable();
             }
+            RefreshPlayerActions();
         }
 
         private void OnZoomPressed(InputAction.CallbackContext _)
@@ -160,13 +161,6 @@ namespace _Project.Develop.Gameplay.Input
             RefreshPlayerActions();
             if (wasZooming)
                 _zoomModePublisher.Publish(new ZoomModeChanged(false));
-        }
-
-        private void ExitZoomMode()
-        {
-            Actions.Camera.Zoom.Disable();
-            _modePressedAt = null;
-            _zoomModePublisher.Publish(new ZoomModeChanged(false));
         }
 
         private void RefreshPlayerActions()

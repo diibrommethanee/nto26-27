@@ -1,26 +1,18 @@
 using _Project.Develop.Data.Questing.Quests;
-using _Project.Develop.Data.Questing.Rewards;
-using _Project.Develop.Gameplay.Input;
-using _Project.Develop.Gameplay.Player.Abilities;
 using _Project.Develop.Data.Evidence;
 using _Project.Develop.Gameplay.Evidence;
-using _Project.Develop.Gameplay.Npc;
 using System;
 using _Project.Develop.Data;
 using System.Collections.Generic;
 using System.Linq;
 using MessagePipe;
-using VContainer.Unity;
-using UnityEngine;
 
 namespace _Project.Develop.Gameplay.Quests
 {
-    public class QuestService : ISavable, IAfterRestore, IInitializable, IDisposable
+    public class QuestService : ISavable, IAfterRestore
     {
         private readonly List<QuestProgress> _activeQuests = new();
         private readonly List<QuestProgress> _completedQuests = new();
-
-        private readonly List<IDisposable> _subscriptions = new();
 
         private readonly QuestRewards _rewards;
         private readonly Progression _progression;
@@ -113,12 +105,7 @@ namespace _Project.Develop.Gameplay.Quests
             }
         }
 
-        public QuestService(ISubscriber<NpcInteractedEvent> npcSubscriber,
-            ISubscriber<NpcTalkedEvent> talkedSubscriber,
-            ISubscriber<StartQuestEvent> startQuestSubscriber,
-            ISubscriber<QuestEventType> actions, ISubscriber<UnlockTarget> unlocks,
-            ISubscriber<ZoomModeChanged> zoom, ISubscriber<SelectedSkillChanged> skills,
-            Progression progression,
+        public QuestService(Progression progression,
             IPublisher<QuestStepCompletedEvent> stepCompletedPublisher,
             IPublisher<QuestCompletedEvent> questCompletedPublisher,
             IPublisher<QuestStartedEvent> questStartedPublisher,
@@ -132,26 +119,6 @@ namespace _Project.Develop.Gameplay.Quests
             _stepCompletedPublisher = stepCompletedPublisher;
             _questCompletedPublisher = questCompletedPublisher;
             _questStartedPublisher = questStartedPublisher;
-
-            _subscriptions.Add(npcSubscriber.Subscribe(OnNpcInteracted));
-            _subscriptions.Add(talkedSubscriber.Subscribe(OnNpcTalked));
-            _subscriptions.Add(startQuestSubscriber.Subscribe(OnStartQuest));
-            _subscriptions.Add(actions.Subscribe(action => UpdateProgress(action)));
-            _subscriptions.Add(unlocks.Subscribe(_ => UpdateProgress(QuestEventType.TargetUnlocked)));
-            _subscriptions.Add(zoom.Subscribe(mode =>
-            {
-                if (mode.IsActive) UpdateProgress(QuestEventType.OverviewOpened);
-            }));
-            _subscriptions.Add(skills.Subscribe(skill =>
-            {
-                if (skill.IsActive)
-                    UpdateProgress(skill.Skill == SkillType.Hearing ? QuestEventType.HearingUsed : QuestEventType.SmellUsed);
-            }));
-        }
-
-        public void OnStartQuest(StartQuestEvent evt)
-        {
-            if (!StartQuest(evt.Quest)) Debug.Log("Quest not started");
         }
         
         public bool StartQuest(Quest data)
@@ -183,35 +150,9 @@ namespace _Project.Develop.Gameplay.Quests
             var removed = _activeQuests.RemoveAll(x => x.Data == quest);
             if (TrackedQuest?.Data == quest) Track(DefaultTrackedQuest);
             if (removed > 0) ActiveTargetsChanged?.Invoke();
-            Debug.Log("Quest removed");
         }
 
-        private void OnNpcInteracted(NpcInteractedEvent evt)
-        {
-            UpdateProgress(QuestEventType.NpcInteracted, evt.Npc);
-        }
-
-        private void OnNpcTalked(NpcTalkedEvent evt)
-        {
-            UpdateProgress(QuestEventType.NpcTalked, evt.Npc);
-        }
-
-        private void OnClueCollected(Clue clue, Vector3? sourceWorldPosition, Vector2? boardPosition)
-        {
-            UpdateProgress(QuestEventType.ClueCollected, clue);
-        }
-
-        private void OnHypothesisUnlocked(Hypothesis hypothesis)
-        {
-            UpdateProgress(QuestEventType.HypothesisCollected, hypothesis);
-        }
-
-        private void OnHypothesisPassed(Hypothesis hypothesis)
-        {
-            UpdateProgress(QuestEventType.HypothesisPassed, hypothesis);
-        }
-
-        private void UpdateProgress(QuestEventType eventType, QuestTarget target = null)
+        internal void UpdateProgress(QuestEventType eventType, QuestTarget target = null)
         {
             _pendingEvents.Enqueue((eventType, target));
             if (_processingEvents) return;
@@ -221,21 +162,11 @@ namespace _Project.Develop.Gameplay.Quests
             {
                 while (_pendingEvents.TryDequeue(out var evt))
                 {
+                    // Rewards can remove or start quests while processing this event.
+                    var snapshot = _activeQuests.ToArray();
                     bool changed = false;
-                    foreach (var quest in _activeQuests.AsEnumerable().Reverse())
-                    {
-                        if (!_activeQuests.Contains(quest)) continue;
-                        if (evt.Type == QuestEventType.TargetUnlocked)
-                        {
-                            changed |= FinishSatisfiedSteps(quest);
-                        }
-                        else if (quest.CurrentStep is { } step && step.TryComplete(evt.Type, evt.Target))
-                        {
-                            FinishStep(quest);
-                            FinishSatisfiedSteps(quest);
-                            changed = true;
-                        }
-                    }
+                    for (int i = snapshot.Length - 1; i >= 0; i--)
+                        changed |= ApplyEvent(snapshot[i], evt.Type, evt.Target);
                     if (changed) ActiveTargetsChanged?.Invoke();
                 }
             }
@@ -243,6 +174,17 @@ namespace _Project.Develop.Gameplay.Quests
             {
                 _processingEvents = false;
             }
+        }
+
+        private bool ApplyEvent(QuestProgress quest, QuestEventType type, QuestTarget target)
+        {
+            if (!_activeQuests.Contains(quest)) return false;
+            if (type == QuestEventType.TargetUnlocked) return FinishSatisfiedSteps(quest);
+            if (quest.CurrentStep is not { } step || !step.TryComplete(type, target)) return false;
+
+            FinishStep(quest);
+            FinishSatisfiedSteps(quest);
+            return true;
         }
 
         private bool FinishSatisfiedSteps(QuestProgress quest)
@@ -294,25 +236,6 @@ namespace _Project.Develop.Gameplay.Quests
             Track(quest);
             _questCompletedPublisher.Publish(
                 new QuestCompletedEvent(quest.Data));
-        }
-
-        public void Dispose()
-        {
-            _evidence.ClueCollected -= OnClueCollected;
-            _evidence.HypothesisUnlocked -= OnHypothesisUnlocked;
-            _evidence.HypothesisPassed -= OnHypothesisPassed;
-
-            foreach (var subscription in _subscriptions)
-                subscription.Dispose();
-
-            _subscriptions.Clear();
-        }
-
-        public void Initialize()
-        {
-            _evidence.ClueCollected += OnClueCollected;
-            _evidence.HypothesisUnlocked += OnHypothesisUnlocked;
-            _evidence.HypothesisPassed += OnHypothesisPassed;
         }
     }
 }

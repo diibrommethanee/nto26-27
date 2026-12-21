@@ -6,7 +6,6 @@ using _Project.Develop.Gameplay.Evidence;
 using Cysharp.Threading.Tasks;
 using PrimeTween;
 using _Project.Develop.Gameplay.Input;
-using _Project.Develop.Gameplay.Audio;
 using MessagePipe;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -19,7 +18,7 @@ using _Project.Develop.Data.Questing.Quests;
 namespace _Project.Develop.UI.Evidence
 {
     [RequireComponent(typeof(CanvasGroup))]
-    public class EvidenceView : MonoBehaviour, IPointerClickHandler, IBeginDragHandler, IDragHandler, IEndDragHandler
+    public class EvidenceView : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler
     {
         public const string DialogueClueLinkPrefix = _Project.Develop.UI.Dialogue.DialogueMarkup.ClueLinkPrefix;
 
@@ -55,14 +54,6 @@ namespace _Project.Develop.UI.Evidence
         [SerializeField, Min(0f)] private float clueFlyArc = 90f;
         [SerializeField, Min(8f)] private float clueFlyIconSize = 48f;
 
-        [Header("Notebook sounds")]
-        [SerializeField] private AudioClip openSound;
-        [SerializeField] private AudioClip closeSound;
-        [SerializeField] private AudioClip emptyClickSound;
-        [SerializeField] private AudioClip cluePickSound;
-        [SerializeField] private AudioClip clueReleaseSound;
-        [SerializeField] private AudioClip clueConnectSound;
-        [SerializeField] private AudioClip pageTurnSound;
 
         private readonly Dictionary<Clue, ClueView> _cards = new();
         private EvidenceService _evidence;
@@ -84,12 +75,10 @@ namespace _Project.Develop.UI.Evidence
         private float _openY;
 
         private IPublisher<QuestEventType> _questActions;
-        private IAudioService _audioService;
 
         [Inject]
         private void Construct(EvidenceService evidence, InputController input, ISubscriber<UnlockTarget> unlocks, ISubscriber<ZoomModeChanged> zoomMode,
-            IBufferedSubscriber<SavingVisibilityChanged> saving, IPublisher<QuestEventType> questActions,
-            IAudioService audioService)
+            IBufferedSubscriber<SavingVisibilityChanged> saving, IPublisher<QuestEventType> questActions)
         {
             _evidence = evidence;
             _input = input;
@@ -101,7 +90,6 @@ namespace _Project.Develop.UI.Evidence
             });
             _saving = saving;
             _questActions = questActions;
-            _audioService = audioService;
         }
 
         private void Start()
@@ -129,10 +117,9 @@ namespace _Project.Develop.UI.Evidence
                 board.anchoredPosition -= Vector2.up * slideDistance;
             }
 
-            _connections = new ClueConnections(board, threadPrefab, _evidence, _audioService, clueConnectSound);
+            _connections = new ClueConnections(board, threadPrefab, _evidence);
             _pages = new NotebookPages(board, matLeft, matRight,
-                surfaceLeft, surfaceRight, _evidence, _connections.ClearSelection,
-                () => _audioService.PlaySFX(pageTurnSound));
+                surfaceLeft, surfaceRight, _evidence, _connections.ClearSelection);
             if (hypotheses.Count == 0 && currentHypothesis != null)
                 _pages.Add(currentHypothesis);
             foreach (var hypothesis in hypotheses)
@@ -209,20 +196,6 @@ namespace _Project.Develop.UI.Evidence
             _connections.Select(card, _pages.ThreadArea((RectTransform)card.Rect.parent));
         }
 
-        public void OnPointerClick(PointerEventData eventData)
-        {
-            if (!_isOpen || eventData.button != PointerEventData.InputButton.Left ||
-                !RectTransformUtility.RectangleContainsScreenPoint(board, eventData.position, eventData.pressEventCamera))
-                return;
-
-            var pressedObject = eventData.pointerPressRaycast.gameObject;
-            if (pressedObject != null &&
-                (pressedObject.GetComponentInParent<ClueView>() != null || pressedObject.GetComponentInParent<Button>() != null))
-                return;
-
-            _audioService?.PlaySFX(emptyClickSound);
-        }
-
         public void SpawnClue(Clue clue, Vector2 position)
         {
             _evidence.Collect(clue, boardPosition: position);
@@ -285,8 +258,7 @@ namespace _Project.Develop.UI.Evidence
             _cards.Add(clue, card);
             if (focusPage)
                 _pages.ShowCluePage(clue.hypothesis);
-            card.Initialize(clue, area, spawnPosition, SelectClue, hasIcon ? icon : GetSticker(clue.sticker), hasIcon,
-                _audioService, cluePickSound, clueReleaseSound);
+            card.Initialize(clue, area, spawnPosition, SelectClue, hasIcon ? icon : GetSticker(clue.sticker), hasIcon);
         }
 
         private Sprite GetSticker(ClueSticker sticker)
@@ -342,7 +314,6 @@ namespace _Project.Develop.UI.Evidence
 
             _isOpen = open;
             _input.SetNotebookOpen(open);
-            _audioService?.PlaySFX(open ? openSound : closeSound);
             _transition.Stop();
             _canvasGroup.SetInteractive(false);
             var duration = open ? openDuration : closeDuration;

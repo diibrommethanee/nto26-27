@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using _Project.Develop.Gameplay.Evidence;
-using _Project.Develop.Gameplay.Audio;
 using UnityEngine;
 
 namespace _Project.Develop.UI.Evidence
@@ -10,21 +9,16 @@ namespace _Project.Develop.UI.Evidence
         private readonly RectTransform _board;
         private readonly ClueThreadView _threadPrefab;
         private readonly EvidenceService _evidence;
-        private readonly IAudioService _audioService;
-        private readonly AudioClip _connectSound;
         private readonly HashSet<(ClueView, ClueView)> _combinedPairs = new();
         private readonly List<ClueThreadView> _threads = new();
         private ClueView _selected;
         private ClueThreadView _preview;
 
-        public ClueConnections(RectTransform board, ClueThreadView threadPrefab, EvidenceService evidence,
-            IAudioService audioService, AudioClip connectSound)
+        public ClueConnections(RectTransform board, ClueThreadView threadPrefab, EvidenceService evidence)
         {
             _board = board;
             _threadPrefab = threadPrefab;
             _evidence = evidence;
-            _audioService = audioService;
-            _connectSound = connectSound;
         }
 
         public void RefreshPages(NotebookPages pages)
@@ -59,7 +53,6 @@ namespace _Project.Develop.UI.Evidence
                 return;
 
             _combinedPairs.Add((first, second));
-            _audioService?.PlaySFX(_connectSound);
             _preview.Connect(first.Rect, second.Rect);
             _threads.Add(_preview);
             _preview = null;

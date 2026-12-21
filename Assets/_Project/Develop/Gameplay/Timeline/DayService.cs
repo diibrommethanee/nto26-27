@@ -65,8 +65,7 @@ namespace _Project.Develop.Gameplay.Timeline
         [_Project.Develop.Data.Save] public DayPhase Phase { get; private set; } = DayPhase.Morning;
         [_Project.Develop.Data.Save] public int RemainingMinutes { get; private set; }
         public int StartingMinutes => _settings.startingMinutes;
-        public int DayMinutes => _settings.startingMinutes;
-        public int StartMinutes => _settings.startingMinutes;
+        public int ElapsedMinutes => StartingMinutes - RemainingMinutes;
 
         public void AfterRestore() => _phaseChanged.Publish(new DayPhaseChanged(Phase));
 
@@ -92,10 +91,9 @@ namespace _Project.Develop.Gameplay.Timeline
 
         private void UpdatePhaseFromTimeSpent()
         {
-            var spentMinutes = _settings.startingMinutes - RemainingMinutes;
-            if (spentMinutes >= 2 * _settings.minutesPerPhase)
+            if (ElapsedMinutes >= 2 * _settings.minutesPerPhase)
                 AdvanceTo(DayPhase.Evening);
-            else if (spentMinutes >= _settings.minutesPerPhase)
+            else if (ElapsedMinutes >= _settings.minutesPerPhase)
                 AdvanceTo(DayPhase.Daytime);
         }
 

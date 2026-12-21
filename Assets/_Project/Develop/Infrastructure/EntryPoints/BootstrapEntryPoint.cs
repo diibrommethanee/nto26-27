@@ -4,7 +4,7 @@ using VContainer.Unity;
 
 namespace _Project.Develop.Infrastructure.EntryPoints
 {
-    public sealed class BootstrapEntryPoint : IStartable, System.IDisposable
+    public class BootstrapEntryPoint : IStartable, System.IDisposable
     {
         private bool _loadingGame;
 

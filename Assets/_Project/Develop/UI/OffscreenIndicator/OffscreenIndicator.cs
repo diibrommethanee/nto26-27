@@ -93,13 +93,18 @@ namespace _Project.Develop.UI
             _markers.Add(CreateMarker(subject, profile.surfaceStyle, BadgeScale, 20f));
         }
 
+        private IEnumerable<T> SceneTargets<T>() where T : Component
+        {
+            var scene = gameObject.scene;
+            foreach (var target in FindObjectsByType<T>(FindObjectsInactive.Include))
+                if (target.gameObject.scene == scene)
+                    yield return target;
+        }
+
         private void Start()
         {
-            foreach (var bed in FindObjectsByType<BedDayEndInteract>(FindObjectsInactive.Include))
+            foreach (var bed in SceneTargets<BedDayEndInteract>())
             {
-                if (bed.gameObject.scene != gameObject.scene)
-                    continue;
-
                 var marker = CreateMarker(bed.transform, profile.surfaceStyle, 1.2f, 22f);
                 marker.Bed = bed;
                 _markers.Add(marker);
@@ -128,10 +133,9 @@ namespace _Project.Develop.UI
                 if (quest.CurrentStep?.Data is { UsesObjectTarget: true, target: NpcData npc })
                     _targets.Add(npc);
 
-            foreach (var npc in FindObjectsByType<NpcInteract>(FindObjectsInactive.Include))
+            foreach (var npc in SceneTargets<NpcInteract>())
             {
-                if (npc.gameObject.scene != gameObject.scene || !_targets.Contains(npc.Data) ||
-                    _npcMarkers.ContainsKey(npc.Data))
+                if (!_targets.Contains(npc.Data) || _npcMarkers.ContainsKey(npc.Data))
                     continue;
 
                 var marker = CreateMarker(npc.transform, npc.Data.surfaceStyle, 1.2f, 22f);
@@ -156,18 +160,17 @@ namespace _Project.Develop.UI
 
             if (_activeSkill == SkillType.Hearing)
             {
-                foreach (var source in FindObjectsByType<HearingSource>(FindObjectsInactive.Include))
+                foreach (var source in SceneTargets<HearingSource>())
                 {
-                    if (source.gameObject.scene != gameObject.scene) continue;
                     var marker = GetAbilityMarker(source, source.transform, source.indicatorStyle ?? profile.surfaceStyle);
                     marker.Hearing = source;
                 }
             }
             else if (_activeSkill == SkillType.Smell)
             {
-                foreach (var trail in FindObjectsByType<ScentTrail>(FindObjectsInactive.Include))
+                foreach (var trail in SceneTargets<ScentTrail>())
                 {
-                    if (trail.gameObject.scene != gameObject.scene || !trail.StartPoint || !trail.EndPoint) continue;
+                    if (!trail.StartPoint || !trail.EndPoint) continue;
                     var marker = GetAbilityMarker(trail, trail.StartPoint, trail.IndicatorStyle ?? profile.surfaceStyle);
                     marker.TrailEnd = trail.EndPoint;
                 }

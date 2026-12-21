@@ -64,11 +64,11 @@ namespace _Project.Develop.Gameplay.Timeline.Lighting
             if (keyboard == null)
                 return;
 
-            if (keyboard.digit1Key.wasPressedThisFrame)
+            if (Application.isEditor && keyboard.digit1Key.wasPressedThisFrame)
                 ForcePhase();
-            if (keyboard.digit2Key.wasPressedThisFrame)
+            if (Application.isEditor && keyboard.digit2Key.wasPressedThisFrame)
                 EndDay();
-            if (keyboard.digit3Key.wasPressedThisFrame)
+            if (Application.isEditor && keyboard.digit3Key.wasPressedThisFrame)
                 StartNextDay();
 #if UNITY_EDITOR
             if (keyboard.digit9Key.wasPressedThisFrame)

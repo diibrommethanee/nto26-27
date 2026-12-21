@@ -1,6 +1,5 @@
 ﻿using System;
 using _Project.Develop.Data.Evidence;
-using _Project.Develop.Gameplay.Audio;
 using PrimeTween;
 using TMPro;
 using UnityEngine;
@@ -22,9 +21,6 @@ namespace _Project.Develop.UI.Evidence
 
         private RectTransform _board;
         private Action<ClueView> _onSelected;
-        private IAudioService _audioService;
-        private AudioClip _pickSound;
-        private AudioClip _releaseSound;
         private Vector2 _dragOffset;
         private int? _pointer;
         private bool _dragging;
@@ -41,14 +37,11 @@ namespace _Project.Develop.UI.Evidence
         public RectTransform Rect => (RectTransform)transform;
 
         public virtual void Initialize(Clue data, RectTransform board, Vector2 position, Action<ClueView> onSelected,
-            Sprite artwork, bool hasIcon, IAudioService audioService, AudioClip pickSound, AudioClip releaseSound)
+            Sprite artwork, bool hasIcon)
         {
             Data = data;
             _board = board;
             _onSelected = onSelected;
-            _audioService = audioService;
-            _pickSound = pickSound;
-            _releaseSound = releaseSound;
             var word = data as WordClue;
             icon.sprite = artwork != null ? artwork : data.icon;
             icon.enabled = true;
@@ -177,7 +170,6 @@ namespace _Project.Develop.UI.Evidence
             if (!_dragging)
             {
                 _dragging = true;
-                _audioService?.PlaySFX(_pickSound);
                 _spawnMove.Stop();
                 UpdateScale();
             }
@@ -216,7 +208,6 @@ namespace _Project.Develop.UI.Evidence
             if (_dragging)
             {
                 _dragging = false;
-                _audioService?.PlaySFX(_releaseSound);
                 var target = ClampToBoard(_board.InverseTransformPoint(Rect.position));
                 if (Rect.anchoredPosition != target)
                     _spawnMove = Tween.UIAnchoredPosition(Rect, target, 0.22f, Ease.OutCubic);

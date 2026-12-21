@@ -5,12 +5,9 @@ using System;
 using System.Collections.Generic;
 using _Project.Develop.Data.Npc;
 using _Project.Develop.Gameplay.Dialogue;
-using _Project.Develop.Gameplay.Audio;
 using _Project.Develop.Gameplay.Input;
 using _Project.Develop.Gameplay.Tea;
 using MessagePipe;
-using System.Linq;
-using System.Text;
 using _Project.Develop.Gameplay.Evidence;
 using _Project.Develop.Gameplay.Quests;
 using PrimeTween;
@@ -47,21 +44,16 @@ namespace _Project.Develop.UI.Timeline
         [SerializeField] private GameObject npcTeaCeremonyGroup;
         [SerializeField] private NpcTeaBrewingView npcTeaMiniGame;
 
-        [SerializeField] private AudioClip reportActionSound;
 
         private InputController _input;
-        private IAudioService _audio;
-        private DialogueRunner _dialogueRunner;
         private NextDayTransition _nextDay;
-        private NpcTeaService _npcTea;
+        private NpcTeaSession _guestTea;
         private NextDayBuffService _buffService;
         private IPublisher<DayEndingCutsceneFinished> _finished;
         private IPublisher<QuestEventType> _questActions;
         private IDisposable _subscription;
         private PlayableDirector _director;
-        private DayService _day;
-        private EvidenceService _evidence;
-        private QuestService _quests;
+        private DayReport _report;
         private CanvasGroup _summaryFade;
         private CanvasGroup _notebookFade;
         private CanvasGroup _teaFade;
@@ -86,13 +78,13 @@ namespace _Project.Develop.UI.Timeline
 
         private EndingStage _stage;
         private bool _hudWasEnabled;
-        private bool _teaForNpc;
 
-        private void Awake()
+        private void InitializeView()
         {
             _director = GetComponent<PlayableDirector>();
             _director.playOnAwake = false;
             _director.Stop();
+            _director.stopped += OnStopped;
 
             newDayButton.gameObject.SetActive(false);
             newDayButton.onClick.AddListener(OnNewDayButtonClicked);
@@ -116,35 +108,28 @@ namespace _Project.Develop.UI.Timeline
 
             if (teaMiniGame != null)
                 teaMiniGame.Completed += OnTeaCompleted;
-
-            if (npcTeaMiniGame != null)
-            {
-                npcTeaMiniGame.NpcCompleted += OnNpcTeaCompleted;
-            }
         }
 
         [Inject]
         private void Construct(IBufferedSubscriber<DayPhaseChanged> phases, InputController input, DialogueRunner dialogueRunner,
             IPublisher<DayEndingCutsceneFinished> finished, NextDayBuffService buffService,
             NpcTeaService npcTea, NextDayTransition nextDay, IPublisher<QuestEventType> questActions,
-            DayService day, EvidenceService evidence, QuestService quests, IAudioService audio)
+            DayService day, EvidenceService evidence, QuestService quests)
         {
-            _day = day;
-            _evidence = evidence;
-            _quests = quests;
-            _audio = audio;
-            teaMiniGame?.SetAudioService(audio);
-            npcTeaMiniGame?.SetAudioService(audio);
+            _report = new DayReport(day, quests, evidence);
             _nextDay = nextDay;
-            _npcTea = npcTea;
             _input = input;
-            _dialogueRunner = dialogueRunner;
+            if (npcTeaMiniGame != null)
+            {
+                var stage = npcTeaStage != null ? npcTeaStage : teaStage;
+                var group = npcTeaCeremonyGroup != null ? npcTeaCeremonyGroup : teaCeremonyGroup;
+                _guestTea = new NpcTeaSession(npcTeaMiniGame, stage, GetFadeGroup(group), hud,
+                    input, dialogueRunner, npcTea, questActions);
+            }
             _finished = finished;
             _questActions = questActions;
             _buffService = buffService;
-            _director = GetComponent<PlayableDirector>();
-            _director.playOnAwake = false;
-            _director.stopped += OnStopped;
+            InitializeView();
             ResetToIdleState();
             _subscription = phases.Subscribe(OnPhaseChanged);
         }
@@ -161,20 +146,21 @@ namespace _Project.Develop.UI.Timeline
             if (_stage != EndingStage.Idle)
                 return;
 
+            if (_guestTea?.Active == true) _guestTea.Hide();
             _stage = EndingStage.PlayingTimeline;
             _hudWasEnabled = hud.enabled;
             hud.enabled = false;
             _input.SetCutsceneActive(true);
 
-            if (teaStage != null) teaStage.SetActive(true);
+            teaStage.SetActive(true);
             _notebookFade.alpha = 0f;
             _summaryFade.alpha = 0f;
-            PopulateNotebook();
+            _report.Populate(notebookSummary);
             notebookSummary.gameObject.SetActive(true);
-            SetNotebookGroupActive(true);
+            notebookGroup.SetActive(true);
             _summaryTween = Tween.Alpha(_summaryFade, 1f, .65f, Ease.OutCubic,
                 startDelay: .25f, useUnscaledTime: true);
-            SetTeaCeremonyGroupActive(false);
+            teaCeremonyGroup.SetActive(false);
             if (teaMiniGame != null) teaMiniGame.HideImmediate();
 
             _director.time = 0;
@@ -186,57 +172,32 @@ namespace _Project.Develop.UI.Timeline
             _stage = EndingStage.Idle;
             _transition.Stop();
             _summaryTween.Stop();
-            if (_director != null && _director.state == PlayState.Playing)
+            if (_director.state == PlayState.Playing)
                 _director.Stop();
 
-            _teaForNpc = false;
-            if (_windowCurtain != null) _windowCurtain.gameObject.SetActive(false);
+            _windowCurtain.gameObject.SetActive(false);
             trainCamera.ReleaseTeaWindow();
 
-            if (_input != null)
-                _input.SetCutsceneActive(false);
+            _input.SetCutsceneActive(false);
 
-            if (teaStage != null) teaStage.SetActive(false);
-            SetNotebookGroupActive(false);
-            SetTeaCeremonyGroupActive(false);
+            teaStage.SetActive(false);
+            notebookGroup.SetActive(false);
+            teaCeremonyGroup.SetActive(false);
             if (teaMiniGame != null) teaMiniGame.HideImmediate();
 
-            HideNpcTeaCanvas();
+            _guestTea?.Hide();
 
-            if (newDayButton != null) newDayButton.gameObject.SetActive(false);
+            newDayButton.gameObject.SetActive(false);
 
-            if (hud != null && _hudWasEnabled)
-                hud.enabled = _hudWasEnabled;
+            if (_hudWasEnabled) hud.enabled = true;
         }
 
-        public bool CanServeTea(NpcData npc)
-        {
-            return _input.Progress.IsOpen(UnlockTarget.Tea) && npcTeaMiniGame != null && _stage == EndingStage.Idle && !_teaForNpc && _npcTea.CanServe(npc);
-        }
+        public bool CanServeTea(NpcData npc) =>
+            _stage == EndingStage.Idle && _guestTea != null && _guestTea.CanServe(npc);
 
         public void BeginNpcTea(NpcData npc)
         {
-            if (!CanServeTea(npc))
-                return;
-
-            _teaForNpc = true;
-            _hudWasEnabled = hud != null && hud.enabled;
-            if (_dialogueRunner != null && _dialogueRunner.IsRunning)
-                _dialogueRunner.Stop();
-
-            _input.SetCutsceneActive(true);
-            if (hud != null)
-                hud.enabled = false;
-
-            GetNpcTeaStage()?.SetActive(true);
-            SetNpcTeaCeremonyGroupActive(true);
-            npcTeaMiniGame.BeginForNpc(npc);
-            var fade = GetFadeGroup(GetNpcTeaCeremonyGroup());
-            fade.alpha = 0f;
-            fade.interactable = false;
-            _transition = Sequence.Create(useUnscaledTime: true)
-                .Chain(Tween.Alpha(fade, 1f, FadeIn, Ease.InOutSine))
-                .OnComplete(() => fade.interactable = true);
+            if (CanServeTea(npc)) _guestTea.Begin(npc);
         }
 
         private void OnStopped(PlayableDirector director)
@@ -270,73 +231,6 @@ namespace _Project.Develop.UI.Timeline
             ShowDayAction("Следующий день");
         }
 
-        private void OnNpcTeaCompleted(NpcData npc, IReadOnlyList<TeaIngredientType> ingredients)
-        {
-            if (!_teaForNpc)
-                return;
-
-            bool served = _npcTea.TryServe(npc, ingredients);
-
-            var fade = GetFadeGroup(GetNpcTeaCeremonyGroup());
-            fade.interactable = false;
-            _transition = Sequence.Create(useUnscaledTime: true)
-                .Chain(Tween.Alpha(fade, 0f, FadeOut, Ease.InOutSine))
-                .OnComplete(() =>
-                {
-                    _teaForNpc = false;
-                    hud.enabled = _hudWasEnabled;
-                    _input.SetCutsceneActive(false);
-                    HideNpcTeaCanvas();
-                    if (served) _questActions.Publish(QuestEventType.TeaServed);
-                });
-        }
-
-        private GameObject GetNpcTeaStage() => npcTeaStage != null ? npcTeaStage : teaStage;
-        private GameObject GetNpcTeaCeremonyGroup() => npcTeaCeremonyGroup != null ? npcTeaCeremonyGroup : teaCeremonyGroup;
-
-        private void SetNpcTeaCeremonyGroupActive(bool active)
-        {
-            var group = GetNpcTeaCeremonyGroup();
-            if (group != null)
-                group.SetActive(active);
-        }
-
-        private void HideNpcTeaCanvas()
-        {
-            npcTeaMiniGame?.HideImmediate();
-            SetNpcTeaCeremonyGroupActive(false);
-            GetNpcTeaStage()?.SetActive(false);
-        }
-
-        private void PopulateNotebook()
-        {
-            var text = new StringBuilder($"<size=70%><color=#765744>ДЕНЬ {_day.DayNumber}</color></size>\n");
-            text.Append("<size=145%><b>Итоги дня</b></size>\n\n");
-            AppendSection(text, "Завершённые дела", _quests.CompletedToday.Select(quest => quest.Data.questName),
-                "Сегодня дел не завершено.");
-            text.AppendLine();
-            AppendSection(text, "Новые улики", _evidence.CollectedToday.Select(clue => clue.title),
-                "Сегодня новых улик нет.");
-
-            notebookSummary.fontStyle &= ~FontStyles.Italic;
-            notebookSummary.alignment = TextAlignmentOptions.TopLeft;
-            notebookSummary.color = new Color32(58, 41, 32, 255);
-            notebookSummary.overflowMode = TextOverflowModes.Page;
-            notebookSummary.pageToDisplay = 1;
-            notebookSummary.text = text.ToString();
-        }
-
-        private static void AppendSection(StringBuilder report, string heading, IEnumerable<string> titles, string empty)
-        {
-            var entries = titles.ToArray();
-            report.AppendLine($"<b><color=#765744>{heading} · {entries.Length}</color></b>");
-            if (entries.Length == 0)
-                report.AppendLine(empty);
-
-            foreach (var title in entries)
-                report.AppendLine($"— <noparse>{title}</noparse>");
-        }
-
         private static CanvasGroup GetFadeGroup(GameObject target) =>
             target.TryGetComponent<CanvasGroup>(out var group) ? group : target.AddComponent<CanvasGroup>();
 
@@ -351,7 +245,7 @@ namespace _Project.Develop.UI.Timeline
             const float actionFadeIn = .22f;
             _actionFade.alpha = 0f;
             _actionRect.anchoredPosition = _actionPosition - Vector2.up * 18f;
-            SetButtonLabel(newDayButton, label);
+            ButtonLabel.Set(newDayButton, label);
             newDayButton.gameObject.SetActive(true);
 
             _transition = Sequence.Create(useUnscaledTime: true)
@@ -366,7 +260,6 @@ namespace _Project.Develop.UI.Timeline
                 return;
 
             newDayButton.interactable = false;
-            _audio.PlaySFX(reportActionSound);
 
             if (notebookGroup.activeSelf && HasMorePages)
             {
@@ -412,7 +305,7 @@ namespace _Project.Develop.UI.Timeline
                 .ChainCallback(() =>
                 {
                     newDayButton.gameObject.SetActive(false);
-                    SetNotebookGroupActive(false);
+                    notebookGroup.SetActive(false);
                     trainCamera.FrameTeaWindow(teaWindow, teaWindowZoom);
                 })
                 .ChainDelay(1.2f)
@@ -427,40 +320,13 @@ namespace _Project.Develop.UI.Timeline
         private void BeginEveningTea()
         {
             _stage = EndingStage.BrewingTea;
-            SetNotebookGroupActive(false);
             _teaFade.alpha = 0f;
             _teaFade.interactable = false;
-            SetTeaCeremonyGroupActive(true);
+            teaCeremonyGroup.SetActive(true);
             teaMiniGame.Begin();
             _transition = Sequence.Create(useUnscaledTime: true)
                 .Chain(Tween.Alpha(_teaFade, 1f, FadeIn, Ease.InOutSine))
                 .OnComplete(() => _teaFade.interactable = true);
-        }
-
-        private void SetNotebookGroupActive(bool active)
-        {
-            if (notebookGroup != null)
-                notebookGroup.SetActive(active);
-        }
-
-        private void SetTeaCeremonyGroupActive(bool active)
-        {
-            if (teaCeremonyGroup != null)
-                teaCeremonyGroup.SetActive(active);
-        }
-
-        private static void SetButtonLabel(Button button, string text)
-        {
-            var tmp = button.GetComponentInChildren<TMPro.TMP_Text>(true);
-            if (tmp != null)
-            {
-                tmp.text = text;
-                return;
-            }
-
-            var uiText = button.GetComponentInChildren<UnityEngine.UI.Text>(true);
-            if (uiText != null)
-                uiText.text = text;
         }
 
         private async void StartNewDay()
@@ -481,8 +347,7 @@ namespace _Project.Develop.UI.Timeline
             if (teaMiniGame != null)
                 teaMiniGame.Completed -= OnTeaCompleted;
 
-            if (npcTeaMiniGame != null)
-                npcTeaMiniGame.NpcCompleted -= OnNpcTeaCompleted;
+            _guestTea?.Dispose();
 
             _transition.Stop();
             _summaryTween.Stop();

@@ -1,6 +1,5 @@
 using System;
 using _Project.Develop.Data.Settings;
-using _Project.Develop.Gameplay.Audio;
 using _Project.Develop.Gameplay.Input;
 using TMPro;
 using PrimeTween;
@@ -8,7 +7,6 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
-using VContainer;
 
 namespace _Project.Develop.UI
 {
@@ -36,11 +34,6 @@ namespace _Project.Develop.UI
         [SerializeField] private Slider masterVolumeSlider;
         [SerializeField] private Slider musicVolumeSlider;
         [SerializeField] private Slider soundVolumeSlider;
-        [SerializeField] private AudioClip sliderSound;
-        [SerializeField] private AudioClip pauseOpenSound;
-        [SerializeField] private AudioClip pauseCloseSound;
-        [SerializeField] private AudioClip menuButtonSound;
-        [SerializeField] private AudioClip hoverSound;
         [SerializeField] private Button resolutionButton;
         [SerializeField] private TMP_Text resolutionValueText;
 
@@ -67,17 +60,11 @@ namespace _Project.Develop.UI
         public bool SettingsOverlayVisible => _settingsOpenedFromMainMenu;
         private Vector3 _settingsScale;
         private Vector2 _settingsPosition;
-        private IAudioService _audioService;
-        private float _nextSliderSoundTime;
-        private TMP_Text _gamepadStatus;
+        [SerializeField] private TMP_Text _gamepadStatus;
 
         private const float SettingsOpenDuration = 0.28f;
         private const float SettingsOpenOffset = 24f;
         private const float SettingsClosedScale = 0.96f;
-        private const float SliderSoundInterval = 0.12f;
-
-        [Inject]
-        private void Construct(IAudioService audioService) => _audioService = audioService;
 
         private void Awake()
         {
@@ -95,7 +82,7 @@ namespace _Project.Develop.UI
                 || fullscreenToggle == null || fullscreenTrack == null
                 || mouseSensitivitySlider == null || cursorScaleSlider == null || textSizeSlider == null
                 || masterVolumeSlider == null || musicVolumeSlider == null || soundVolumeSlider == null
-                || resolutionButton == null || resolutionValueText == null)
+                || resolutionButton == null || resolutionValueText == null || _gamepadStatus == null)
                 throw new InvalidOperationException(
                     $"Pause menu references are not fully assigned on {name}.");
 
@@ -109,21 +96,19 @@ namespace _Project.Develop.UI
             _settingsScale = _settingsRect.localScale;
             _settingsPosition = _settingsRect.anchoredPosition;
 
-            var settingsContent = settingsPanel.GetComponentInChildren<ScrollRect>(true).content;
-            _gamepadStatus = Instantiate(resolutionValueText, settingsContent);
-            _gamepadStatus.name = "Gamepad Status";
-            _gamepadStatus.alignment = TextAlignmentOptions.MidlineLeft;
-            _gamepadStatus.raycastTarget = false;
-            _gamepadStatus.richText = false;
+            BindControls();
+            ShowPause();
+            canvasGroup.alpha = 0f;
+            canvasGroup.interactable = false;
+            canvasGroup.blocksRaycasts = false;
+        }
 
+        private void BindControls()
+        {
             resumeButton.onClick.AddListener(OnResumeClicked);
             settingsButton.onClick.AddListener(ShowSettings);
             returnButton.onClick.AddListener(OnReturnClicked);
             settingsBackButton.onClick.AddListener(OnSettingsBackClicked);
-            BindHoverSound(resumeButton);
-            BindHoverSound(settingsButton);
-            BindHoverSound(returnButton);
-            BindHoverSound(settingsBackButton);
             invertMouseYToggle.onValueChanged.AddListener(OnInvertMouseYChanged);
             invertMouseXToggle.onValueChanged.AddListener(OnInvertMouseXChanged);
             mouseSensitivitySlider.onValueChanged.AddListener(OnMouseSensitivityChanged);
@@ -134,13 +119,7 @@ namespace _Project.Develop.UI
             musicVolumeSlider.onValueChanged.AddListener(OnMusicVolumeChanged);
             soundVolumeSlider.onValueChanged.AddListener(OnSoundVolumeChanged);
             resolutionButton.onClick.AddListener(OnResolutionNextClicked);
-            BindHoverSound(resolutionButton);
             _listenersBound = true;
-
-            ShowPause();
-            canvasGroup.alpha = 0f;
-            canvasGroup.interactable = false;
-            canvasGroup.blocksRaycasts = false;
         }
 
         private void OnEnable()
@@ -164,7 +143,7 @@ namespace _Project.Develop.UI
                 : "Gamepad (not found)";
         }
 
-        public void ShowPause(bool playOpenSound = false)
+        public void ShowPause()
         {
             _settingsTransition.Stop();
             _settingsOpenedFromMainMenu = false;
@@ -172,13 +151,10 @@ namespace _Project.Develop.UI
             pausePanel.SetActive(true);
             settingsPanel.SetActive(false);
             SetSelected(resumeButton);
-            if (playOpenSound)
-                PlayMenuSound(pauseOpenSound);
         }
 
         public void ShowSettings()
         {
-            PlayMenuSound(menuButtonSound);
             var shouldAnimate = !settingsPanel.activeSelf || canvasGroup.alpha <= 0f;
             _settingsOpenedFromMainMenu = false;
             IsPauseRootVisible = false;
@@ -238,17 +214,14 @@ namespace _Project.Develop.UI
             ResumeRequested?.Invoke();
         }
 
-        public void PlayPauseCloseSound() => PlayMenuSound(pauseCloseSound);
 
         private void OnReturnClicked()
         {
-            PlayMenuSound(menuButtonSound);
             ReturnRequested?.Invoke();
         }
 
         private void OnSettingsBackClicked()
         {
-            PlayMenuSound(menuButtonSound);
             if (_settingsOpenedFromMainMenu)
             {
                 SetVisible(false);
@@ -267,14 +240,12 @@ namespace _Project.Develop.UI
 
         private void OnInvertMouseXChanged(bool inverted)
         {
-            PlayMenuSound(menuButtonSound);
             InvertMouseXChanged?.Invoke(inverted);
             AnimateCheckbox(invertMouseXTrack, inverted, true);
         }
 
         private void OnInvertMouseYChanged(bool inverted)
         {
-            PlayMenuSound(menuButtonSound);
             InvertMouseYChanged?.Invoke(inverted);
             AnimateCheckbox(invertMouseYTrack, inverted, true);
         }
@@ -282,80 +253,41 @@ namespace _Project.Develop.UI
         private void OnMouseSensitivityChanged(float value)
         {
             MouseSensitivityChanged?.Invoke(value);
-            PlaySliderSound();
         }
 
         private void OnCursorScaleChanged(float value)
         {
             CursorScaleChanged?.Invoke(value);
-            PlaySliderSound();
         }
 
         private void OnTextSizeChanged(float value)
         {
             TextSizeChanged?.Invoke(value);
-            PlaySliderSound();
         }
 
         private void OnFullscreenChanged(bool fullscreen)
         {
-            PlayMenuSound(menuButtonSound);
             FullscreenChanged?.Invoke(fullscreen);
         }
 
         private void OnMasterVolumeChanged(float value)
         {
             MasterVolumeChanged?.Invoke(value);
-            PlaySliderSound();
         }
 
         private void OnMusicVolumeChanged(float value)
         {
             MusicVolumeChanged?.Invoke(value);
-            PlaySliderSound();
         }
 
         private void OnSoundVolumeChanged(float value)
         {
             SoundVolumeChanged?.Invoke(value);
-            PlaySliderSound();
-        }
-
-        private void PlaySliderSound()
-        {
-            if (sliderSound == null || _audioService == null || Time.unscaledTime < _nextSliderSoundTime)
-                return;
-
-            _nextSliderSoundTime = Time.unscaledTime + SliderSoundInterval;
-            _audioService.PlaySFX(sliderSound);
         }
 
         private void OnResolutionNextClicked()
         {
-            PlayMenuSound(menuButtonSound);
             ResolutionNextRequested?.Invoke();
-        }
-
-        private void PlayMenuSound(AudioClip clip)
-        {
-            if (clip != null)
-                _audioService?.PlaySFX(clip);
-        }
-
-        private void BindHoverSound(Button button)
-        {
-            var trigger = button.GetComponent<EventTrigger>();
-            if (trigger == null)
-                trigger = button.gameObject.AddComponent<EventTrigger>();
-
-            var entry = trigger.triggers.Find(item => item.eventID == EventTriggerType.PointerEnter);
-            if (entry == null)
-            {
-                entry = new EventTrigger.Entry { eventID = EventTriggerType.PointerEnter };
-                trigger.triggers.Add(entry);
-            }
-
-            entry.callback.AddListener(_ => PlayMenuSound(hoverSound));
         }
 
         private void AnimateSettingsOpen()
