@@ -1,0 +1,473 @@
+using System;
+using System.Collections.Generic;
+using _Project.Develop.Data.Evidence;
+using _Project.Develop.Gameplay.Evidence;
+using PrimeTween;
+using TMPro;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+
+namespace _Project.Develop.UI.Evidence
+{
+    internal class NotebookPages
+    {
+        [Serializable]
+        internal class Prefabs
+        {
+            public TMP_Text leftNumberPrefab;
+            public TMP_Text rightNumberPrefab;
+            public ClueTabView leftTabPrefab;
+            public ClueTabView rightTabPrefab;
+            public NotebookTurnShadow shadowPrefab;
+            public Image turningPagePrefab;
+        }
+
+        private const float PageTurnDuration = 0.66f;
+
+        private readonly List<(Hypothesis Data, HypothesisView View, CanvasGroup Group, RectTransform Clues)> _pages = new();
+        private readonly RectTransform _board;
+        private readonly Vector3[] _clueAreaCorners = new Vector3[4];
+        private readonly Dictionary<RectTransform, RectTransform> _threadAreas = new();
+        private readonly RectTransform _pendingClues;
+        private readonly Image _matLeft;
+        private readonly Image _matRight;
+        private readonly Image _surfaceLeft;
+        private readonly Image _surfaceRight;
+        private readonly Image _turningFace;
+        private readonly NotebookTurnShadow _shadow;
+        private readonly NotebookPageCurl _faceCurl;
+        private readonly NotebookPrintedText _printedText;
+        private readonly HypothesisView _template;
+        private readonly TMP_Text _leftNumber;
+        private readonly TMP_Text _rightNumber;
+        [Serializable]
+        internal class PageTemplates
+        {
+            public HypothesisView hypothesis;
+            public RectTransform leftClues;
+            public RectTransform rightClues;
+            public RectTransform leftThreads;
+            public RectTransform rightThreads;
+        }
+
+        private readonly PageTemplates _templates;
+        private readonly ClueTabView _previousClueTab;
+        private readonly ClueTabView _nextClueTab;
+        private readonly EvidenceService _evidence;
+        private readonly Action _clearSelection;
+
+        private Tween _turn;
+        private int _position;
+        private int? _dragPointer;
+        private readonly PageTurnGesture _gesture = new();
+        private int _turnOrigin;
+        private bool _turning;
+        private int TurnDestination => _turnOrigin + _gesture.Direction;
+
+        private bool HasPendingClues => _pendingClues.GetComponentInChildren<ClueView>(true) != null;
+        private int PageCount => _pages.Count + (HasPendingClues ? 1 : 0);
+        private int SpreadCount => Mathf.Max(1, (PageCount + 1) / 2);
+
+        public NotebookPages(RectTransform board,
+            Image matLeft, Image matRight, Image surfaceLeft, Image surfaceRight,
+            Prefabs prefabs, PageTemplates templates, EvidenceService evidence, Action clearSelection)
+        {
+            _board = board;
+
+            _matLeft = matLeft;
+            _matRight = matRight;
+            _surfaceLeft = surfaceLeft;
+            _surfaceRight = surfaceRight;
+            _templates = templates;
+            _pendingClues = CreateClueArea(0, "Pending");
+            _evidence = evidence;
+            _clearSelection = clearSelection;
+            _template = templates.hypothesis;
+            _template.gameObject.SetActive(false);
+            _leftNumber = UnityEngine.Object.Instantiate(prefabs.leftNumberPrefab, surfaceLeft.transform);
+            _rightNumber = UnityEngine.Object.Instantiate(prefabs.rightNumberPrefab, surfaceRight.transform);
+            _previousClueTab = UnityEngine.Object.Instantiate(prefabs.leftTabPrefab, surfaceLeft.transform);
+            _nextClueTab = UnityEngine.Object.Instantiate(prefabs.rightTabPrefab, surfaceRight.transform);
+            _shadow = UnityEngine.Object.Instantiate(prefabs.shadowPrefab, board);
+            _turningFace = UnityEngine.Object.Instantiate(prefabs.turningPagePrefab, board);
+            _faceCurl = _turningFace.GetComponent<NotebookPageCurl>();
+            _printedText = new NotebookPrintedText(_turningFace.rectTransform, _faceCurl);
+        }
+
+        public void Add(Hypothesis hypothesis)
+        {
+            if (hypothesis == null || IndexOf(hypothesis) >= 0)
+                return;
+
+            var view = UnityEngine.Object.Instantiate(_template, _board);
+            view.name = hypothesis.name;
+            var rect = (RectTransform)view.transform;
+            PositionPage(rect, _pages.Count);
+            view.Initialize(_evidence);
+            view.Show(hypothesis);
+            view.gameObject.SetActive(false);
+            var pageName = $"{_pages.Count + 1}_{hypothesis.name.Replace(' ', '_')}";
+            var clues = CreateClueArea(_pages.Count, pageName);
+            _pages.Add((hypothesis, view, rect.GetComponent<CanvasGroup>(), clues));
+        }
+
+        public RectTransform ClueArea(Hypothesis hypothesis)
+        {
+            var index = IndexOf(hypothesis);
+            return index < 0 ? _pendingClues : _pages[index].Clues;
+        }
+
+        public void ShowCluePage(Hypothesis hypothesis)
+        {
+            Stop();
+            var index = IndexOf(hypothesis);
+            if (index < 0) return;
+
+            _position = index / 2;
+            Render();
+        }
+
+        private RectTransform CreateClueArea(int index, string pageName)
+        {
+            var left = index % 2 == 0;
+            var parent = PageFace(left).transform;
+            var rect = UnityEngine.Object.Instantiate(left ? _templates.leftClues : _templates.rightClues, parent);
+            rect.name = $"ClueContainer_{pageName}";
+            var threads = UnityEngine.Object.Instantiate(left ? _templates.leftThreads : _templates.rightThreads, parent);
+            threads.name = $"ThreadContainer_{pageName}";
+            threads.gameObject.SetActive(false);
+            _threadAreas.Add(rect, threads);
+            rect.gameObject.SetActive(false);
+            return rect;
+        }
+        public RectTransform ThreadArea(RectTransform clueArea) => _threadAreas[clueArea];
+
+        public void ShowFirst() => Render();
+
+        public void Show(Hypothesis hypothesis)
+        {
+            Stop();
+            Add(hypothesis);
+            _position = hypothesis == null ? 0 : IndexOf(hypothesis) / 2;
+            Render();
+        }
+
+        public void RefreshClues()
+        {
+            foreach (var page in _pages)
+                page.View.RefreshClues();
+        }
+
+        public void Stop()
+        {
+            CancelAnimation();
+            CloseChoices();
+            Render();
+        }
+
+        public void CancelAnimation()
+        {
+            _turn.Stop();
+            _printedText.Detach();
+            _dragPointer = null;
+            if (_turning) _position = _turnOrigin;
+            _turning = false;
+        }
+
+        private int IndexOf(Hypothesis hypothesis) => _pages.FindIndex(page => page.Data == hypothesis);
+
+        private void CloseChoices()
+        {
+            foreach (var page in _pages)
+                page.View.CloseChoices();
+        }
+
+        private void Render()
+        {
+            _printedText.Detach();
+            _matLeft.gameObject.SetActive(true);
+            _matRight.gameObject.SetActive(true);
+            _surfaceLeft.gameObject.SetActive(true);
+            _surfaceRight.gameObject.SetActive(true);
+            _position = Mathf.Clamp(_position, 0, SpreadCount - 1);
+            for (var index = 0; index < _pages.Count; index++)
+            {
+                var view = _pages[index].View;
+                var rect = PlaceFlatPage(index);
+                rect.SetParent(index % 2 == 0 ? _surfaceLeft.transform : _surfaceRight.transform, true);
+                view.gameObject.SetActive(index / 2 == _position);
+            }
+            PlaceClueAreas(_position * 2, _position * 2 + 1, -1);
+            SetContentInteractive(true);
+            RefreshPageEdges();
+
+            _turningFace.gameObject.SetActive(false);
+            _faceCurl.SetBend(0f, .5f);
+            _shadow.gameObject.SetActive(false);
+        }
+
+        private void RefreshPageEdges()
+        {
+            int left = _position * 2;
+            SetPageNumber(_leftNumber, left);
+            SetPageNumber(_rightNumber, left + 1);
+            ShowClueTab(_previousClueTab, left - 1, -1);
+            ShowClueTab(_nextClueTab, left + 2, 1);
+        }
+
+        private void SetPageNumber(TMP_Text label, int index)
+        {
+            label.gameObject.SetActive(index < Mathf.Max(1, PageCount));
+            label.text = (index + 1).ToString();
+            label.transform.SetAsLastSibling();
+        }
+
+        private void ShowClueTab(ClueTabView tab, int first, int direction)
+        {
+            ClueView clue = null;
+            for (int index = first; index >= 0 && index < PageCount; index += direction)
+            {
+                var area = index == _pages.Count ? _pendingClues : _pages[index].Clues;
+                clue = area.GetComponentInChildren<ClueView>(true);
+                if (clue != null) break;
+            }
+
+            tab.Show(clue);
+        }
+
+        public void BeginDrag(PointerEventData eventData)
+        {
+            if (eventData.button != PointerEventData.InputButton.Left || _dragPointer.HasValue || _turn.isAlive)
+                return;
+
+            var direction = TurnDirectionFor(eventData.pointerPressRaycast.gameObject);
+            var destination = _position + direction;
+            if (direction == 0 || destination < 0 || destination >= SpreadCount)
+                return;
+
+            if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(_board, eventData.pressPosition,
+                    eventData.pressEventCamera, out var start))
+                return;
+
+            _dragPointer = eventData.pointerId;
+            _gesture.Begin(direction, start, PageFace(direction < 0).rectTransform);
+        }
+
+        private int TurnDirectionFor(GameObject pressed)
+        {
+            if (pressed == _surfaceLeft.gameObject || pressed == _matLeft.gameObject) return -1;
+            if (pressed == _surfaceRight.gameObject || pressed == _matRight.gameObject) return 1;
+            return 0;
+        }
+
+        public void Drag(PointerEventData eventData)
+        {
+            if (_dragPointer != eventData.pointerId ||
+                !RectTransformUtility.ScreenPointToLocalPointInRectangle(_board, eventData.position,
+                    eventData.pressEventCamera, out var cursor))
+                return;
+
+            var passedDeadZone = _gesture.Move(cursor.x);
+            if (passedDeadZone && !_turning) StartTurn();
+            if (_turning) PaintTurn(_gesture.Progress);
+        }
+
+        public void EndDrag(PointerEventData eventData)
+        {
+            if (_dragPointer != eventData.pointerId)
+                return;
+
+            Drag(eventData);
+            _dragPointer = null;
+            if (!_turning) return;
+
+            var flick = _gesture.IsFlick;
+            var commit = _gesture.Progress >= .5f || flick;
+
+            var goal = commit ? 1f : 0f;
+            var remainder = Mathf.Abs(goal - _gesture.Progress);
+            var duration = Mathf.Clamp(PageTurnDuration * remainder / (flick ? 1.2f : 1f), .22f, .49f);
+            _turn = Tween.Custom(_gesture.Progress, goal, duration, PaintTurn, flick ? Ease.OutSine : Ease.InOutSine,
+                    useUnscaledTime: true)
+                .OnComplete(() =>
+                {
+                    _position = commit ? TurnDestination : _turnOrigin;
+                    _turning = false;
+                    Render();
+                });
+        }
+
+        private void StartTurn()
+        {
+            _clearSelection();
+            CloseChoices();
+            _turning = true;
+            _turnOrigin = _position;
+            SetTurnFace(PageFace(_gesture.Direction < 0), 1f);
+            SetContentInteractive(false);
+            _leftNumber.gameObject.SetActive(false);
+            _rightNumber.gameObject.SetActive(false);
+            _previousClueTab.gameObject.SetActive(false);
+            _nextClueTab.gameObject.SetActive(false);
+            _turningFace.gameObject.SetActive(true);
+            PlaceTurnLayers(_turnOrigin, TurnDestination, _gesture.Direction, true);
+        }
+
+        private void PaintTurn(float progress)
+        {
+            var direction = _gesture.Direction;
+            var incoming = PageFace(direction > 0);
+            bool firstHalf = progress < .5f;
+            var turningLeaf = firstHalf ? PageFace(direction < 0) : incoming;
+            int spread = firstHalf ? _turnOrigin : TurnDestination;
+            if (_position != spread)
+            {
+                _position = spread;
+                SetTurnFace(turningLeaf, width: 0f);
+                PlaceTurnLayers(_turnOrigin, TurnDestination, direction, firstHalf);
+            }
+
+            float angle = Mathf.PI * progress;
+            SetTurnFace(turningLeaf, Mathf.Abs(Mathf.Cos(angle)));
+            float lift = Mathf.Sin(angle);
+            var receiver = incoming.rectTransform;
+            _shadow.SetPose(receiver, receiver.rect.width * Mathf.Lerp(.08f, .39f, lift), lift * .32f);
+        }
+
+        private Image PageFace(bool left) => left ? _surfaceLeft : _surfaceRight;
+
+        private void PositionPage(RectTransform rect, int index)
+        {
+            var template = (RectTransform)_template.transform;
+            var offset = index % 2 == 0 ? Vector2.zero : Vector2.right * .5f;
+            rect.anchorMin = template.anchorMin + offset;
+            rect.anchorMax = template.anchorMax + offset;
+            rect.offsetMin = template.offsetMin;
+            rect.offsetMax = template.offsetMax;
+        }
+
+        private RectTransform PlaceFlatPage(int index)
+        {
+            var rect = (RectTransform)_pages[index].View.transform;
+            rect.SetParent(_board, false);
+            PositionPage(rect, index);
+            rect.localScale = Vector3.one;
+            rect.SetAsLastSibling();
+            return rect;
+        }
+
+        private void PlaceTurnLayers(int origin, int destination, int direction, bool front)
+        {
+            _printedText.Detach();
+            var turningSide = direction > 0 ? 1 : 0;
+            var originRest = origin * 2 + 1 - turningSide;
+            var destinationRest = destination * 2 + turningSide;
+            var moving = front ? origin * 2 + turningSide : destination * 2 + 1 - turningSide;
+            var leaf = _turningFace.rectTransform;
+
+            for (var index = 0; index < _pages.Count; index++)
+            {
+                var rect = PlaceFlatPage(index);
+                var stationary = index == originRest || index == destinationRest;
+                rect.gameObject.SetActive(stationary || index == moving);
+                if (stationary)
+                    rect.SetSiblingIndex(leaf.GetSiblingIndex());
+                if (index != moving)
+                    continue;
+
+                AttachToTurningPage(rect, leaf);
+            }
+            PlaceClueAreas(originRest, destinationRest, moving);
+            _shadow.transform.SetAsLastSibling();
+            leaf.SetAsLastSibling();
+        }
+
+        private void PlaceClueAreas(int first, int second, int moving)
+        {
+            for (var index = 0; index <= _pages.Count; index++)
+            {
+                var pending = index == _pages.Count;
+                var rect = pending ? _pendingClues : _pages[index].Clues;
+                var surface = index % 2 == 0 ? _surfaceLeft : _surfaceRight;
+                AlignClueArea(rect, surface);
+                rect.gameObject.SetActive((!pending || HasPendingClues) &&
+                    (index == first || index == second || index == moving));
+                var threads = _threadAreas[rect];
+                threads.SetParent(moving == index ? _turningFace.transform : surface.transform, false);
+                threads.anchorMin = Vector2.zero;
+                threads.anchorMax = Vector2.one;
+                threads.offsetMin = threads.offsetMax = Vector2.zero;
+                threads.gameObject.SetActive(rect.gameObject.activeSelf);
+                if (moving == index)
+                    _printedText.Attach(threads);
+                if (moving < 0)
+                {
+                    rect.SetParent(surface.transform, true);
+                    rect.SetAsLastSibling();
+                    continue;
+                }
+
+                var leaf = _turningFace.rectTransform;
+                if (index != moving)
+                {
+                    rect.SetSiblingIndex(leaf.GetSiblingIndex());
+                    continue;
+                }
+
+                AttachToTurningPage(rect, leaf);
+            }
+        }
+
+        private void AttachToTurningPage(RectTransform rect, RectTransform leaf)
+        {
+            var size = rect.rect.size;
+            var offset = rect.localPosition - leaf.localPosition;
+            rect.SetParent(leaf, false);
+            rect.anchorMin = rect.anchorMax = leaf.pivot;
+            rect.sizeDelta = size;
+            rect.anchoredPosition = offset;
+            _printedText.Attach(rect);
+        }
+
+        private void AlignClueArea(RectTransform rect, Image surface)
+        {
+            var template = surface == _surfaceLeft ? _templates.leftClues : _templates.rightClues;
+            template.GetWorldCorners(_clueAreaCorners);
+            var minimum = (Vector2)_board.InverseTransformPoint(_clueAreaCorners[0]);
+            var maximum = (Vector2)_board.InverseTransformPoint(_clueAreaCorners[2]);
+            rect.SetParent(_board, false);
+            rect.anchorMin = rect.anchorMax = _board.pivot;
+            rect.pivot = new Vector2(.5f, .5f);
+            rect.sizeDelta = maximum - minimum;
+            rect.anchoredPosition = (minimum + maximum) * .5f;
+            rect.localScale = Vector3.one;
+        }
+
+        private void SetTurnFace(Image face, float width)
+        {
+            var rect = _turningFace.rectTransform;
+            var source = face.rectTransform;
+            _turningFace.sprite = face.sprite;
+            var shade = Mathf.Lerp(.79f, 1f, width);
+            _turningFace.color = new Color(shade, shade, shade);
+            rect.anchorMin = rect.anchorMax = source.anchorMin;
+            rect.sizeDelta = source.sizeDelta;
+            rect.pivot = source.pivot;
+            rect.anchoredPosition = source.anchoredPosition;
+            rect.localScale = new Vector3(width, 1f, 1f);
+            _faceCurl.SetBend(.36f * Mathf.Sqrt(Mathf.Max(0f, 1f - width * width)), rect.pivot.x, _gesture.GripHeight);
+            _printedText.Refresh();
+        }
+
+        private void SetContentInteractive(bool interactive)
+        {
+            _pendingClues.GetComponent<CanvasGroup>().SetInteractive(interactive);
+            foreach (var page in _pages)
+            {
+                page.Group.SetInteractive(interactive);
+                page.Clues.GetComponent<CanvasGroup>().SetInteractive(interactive);
+            }
+        }
+    }
+}

@@ -1,7 +1,0 @@
-{
-    "name": "Data",
-    "references": [
-        "NaughtyAttributes.Core",
-        "Unity.RenderPipelines.Core.Runtime"
-    ]
-}

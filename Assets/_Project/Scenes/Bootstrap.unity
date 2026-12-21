@@ -7090,6 +7090,7 @@ MonoBehaviour:
   backdropShader: {fileID: 4800000, guid: 15d07a51093f41e79e8121c32f3d536b, type: 3}
   starSprite: {fileID: 4738220515164933741, guid: 36cffcfa479bbb442a4643fc9f70e89a, type: 3}
   starIntensity: 0.85
+  revealPrefab: {fileID: 802030400111, guid: 692eebd0fe2e4993ae549ca4f8a6a462, type: 3}
 --- !u!225 &1311058388
 CanvasGroup:
   m_ObjectHideFlags: 0
@@ -7637,6 +7638,7 @@ MonoBehaviour:
   skyMaterial: {fileID: 2100000, guid: c88330333f527b14ba25d2b6e4c35bdf, type: 2}
   fadeDuration: 0.5
   displayDuration: 1.35
+  coverPrefab: {fileID: 802030400103, guid: 2d2f95f743ff43d68443a1ced6c652ea, type: 3}
 --- !u!225 &1379865671
 CanvasGroup:
   m_ObjectHideFlags: 0
@@ -8592,6 +8594,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1483677069}
+  - component: {fileID: 802030400345}
   m_Layer: 5
   m_Name: Settings Panel
   m_TagString: Untagged
@@ -11841,6 +11844,18 @@ MonoBehaviour:
   positionTilt: {x: 8, y: 8}
   rotationTilt: {x: 20, y: 20}
   smoothTilt: 8
+--- !u!225 &802030400345
+CanvasGroup:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1483677068}
+  m_Enabled: 1
+  m_Alpha: 1
+  m_Interactable: 1
+  m_BlocksRaycasts: 1
+  m_IgnoreParentGroups: 0
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

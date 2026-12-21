@@ -1,0 +1,11 @@
+{
+  "name": "Editor",
+  "references": [
+    "GUID:50ddb929c3eb0d149a0cbee484c053ae",
+    "GUID:66e68c260305fd64e8ad135516758905"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "autoReferenced": false
+}
